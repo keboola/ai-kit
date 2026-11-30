@@ -174,7 +174,7 @@ If migrating from `requirements.txt`, move all deps into the `dependencies` arra
 
 ## Default shape: React + Vite + Express in one Node container
 
-Every new Python/JS app starts from `templates/react-vite-app/` — whichever agent builds it, so the next one (Kai included) finds the layout it expects. Its README holds the layout, the dev/prod split and the dependency rules; SKILL.md hard rule 14 covers CDNs and apps already on another stack.
+Every new Python/JS app starts from `templates/react-vite-app/` — whichever agent builds it, so the next one (Kai included) finds the layout it expects. Its README holds the layout, the dev/prod split and the dependency rules; SKILL.md's hard rule "Nothing loads from a CDN at runtime" covers CDNs and apps already on another stack.
 
 Why it wins:
 
@@ -190,7 +190,7 @@ Pairs with [duckdb-caching.md](duckdb-caching.md) by default — for read-only d
 - On every page, in dev and in the build, it tells the preview whether the app rendered or crashed.
 - On the dev server, it lets the user pick parts of the page. Their message then names where each part is written (`src/File.tsx:line:col`) — edit there.
 
-How to add it, its options and what an error boundary reports through it are in `node_modules/@keboola/vite-plugin-kai-preview/README.md` (rule 21).
+How to add it, its options and what an error boundary reports through it are in `node_modules/@keboola/vite-plugin-kai-preview/README.md`.
 
 The template ships it. An existing Vite app without it gets it in the first change you make to that app, so it works the same as a new one:
 

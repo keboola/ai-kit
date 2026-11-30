@@ -132,7 +132,7 @@
 
 **Cause:** the workspace is governed and Query Service refused the query: no signed-in user (password login, a draft, a query at startup or in a timer, a Storage-token call), a query it cannot rewrite (not a plain `SELECT`, a table function, a write), or an invalid policy. The precise reason is only in the Query Service log.
 
-**Fix:** see [storage-access.md](storage-access.md) §Row-level security — "Who is refused", "Simple queries only", "Writes", "Turning row-level security on". An app built before `@keboola/api-client/sdk/dataAppServer` does not forward the user token at all: SKILL.md rule 19.
+**Fix:** see [storage-access.md](storage-access.md) §Row-level security — "Who is refused", "Simple queries only", "Writes", "Turning row-level security on". An app built before `@keboola/api-client/sdk/dataAppServer` does not forward the user token at all: see SKILL.md's hard rule "A Node app queries Query Service through `@keboola/api-client/sdk/dataAppServer`".
 
 ## A governed app shows no rows for a table
 
