@@ -13,7 +13,7 @@ one alternative, so the author's answer is "ok" or a correction, never a blank c
 after the type and page map, after the media decision, after the commit (push and PR are
 `docs-ship`, only on an explicit "ok").
 
-Rules: `${CLAUDE_PLUGIN_ROOT}/skills/docs-diataxis-check/references/rules.md` (D1–D17, G1–G4).
+Rules: `${CLAUDE_PLUGIN_ROOT}/skills/docs-diataxis-check/references/rules.md` (D1–D18, G1–G4).
 This file cites ids and never restates a rule. Long-form phase instructions:
 `references/phases.md`. Templates: `templates/<type>.md`, and `templates/<type>.mdx` for how-to, tutorial and a connector catalog page (`component.mdx`): every page with prerequisites carries the `<Prereqs>` box (D17).
 

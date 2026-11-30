@@ -76,6 +76,53 @@ per line.
   command output. Then `## If it goes wrong`: a list of `**The symptom.** The one fix.` Examples:
   `getting-started/load/database.mdx:208` and `:223`.
 
+## Check tabs: the reader checks without clicking (D18)
+
+- **Use** on every `**Check:**` (or Check it worked) whose answer lives in Keboola: a bucket, table, row
+  count, primary key, column types, a file and its tags, a job's status, a configuration, flow, schedule,
+  workspace, data app or stream. Not for warehouse SQL, a vendor's UI, a local file or terminal output.
+- **Markup** (blank lines as shown; labels and `syncKey` are the Getting Started contract):
+
+  ````mdx
+  **Check:**
+
+  <Tabs syncKey="howto">
+  <TabItem label="Prompt">
+
+  ```text title="Prompt" wrap
+  Did the latest job of my HTTP data source configuration succeed, and which tables did it load, with row counts?
+  ```
+
+  Kai only reads here, so it asks for no approval, and its answer links to what it found in your project.
+
+  </TabItem>
+  <TabItem label="UI">
+
+  The job ends with **Success**, and the tables are in the bucket `in.c-…`.
+
+  </TabItem>
+  <TabItem label="CLI / API">
+
+  ```bash
+  kbagent job list --component-id keboola.ex-http --limit 1
+  ```
+
+  The job's `status` shows `success`.
+
+  </TabItem>
+  </Tabs>
+  ````
+
+- **Prompt:** a question only; never ask Kai to change, run or delete. Kai answers with links into the
+  reader's own project, which is the deep link a static URL can't give.
+- **CLI / API:** read-only kbagent commands only, syntax exactly as in `_data/cli/command-reference.md`,
+  and name the output field (`status`, `rows_count`, `primary_key`, `tags`, `state`). Component IDs come
+  from the Developer Portal, never a guess. No command fits: drop this TabItem, keep Prompt and UI.
+- **The box:** `tabs={3}` on `<Prereqs>`, plus
+  `<span slot="cli"><a href="/cli/getting-started/">kbagent</a>, connected to your project. The checks only read.</span>`.
+- **Examples:** `storage/buckets/index.mdx`, `components/extractors/storage/aws-s3/index.mdx`
+  (connection-docs #1285, #1289).
+
 ## SampleData: the sample tables as cards
 
 - **Where:** `getting-started/SampleData.astro`, data in `sample.mjs` (the twin reads it too).

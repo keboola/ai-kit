@@ -290,6 +290,24 @@ function checkPage(file) {
     });
   }
 
+  // D18 a check of Keboola state is Prompt / UI / CLI / API tabs (a read-only Kai question, the sentence, a
+  // read-only kbagent command), so the reader checks it without clicking through the UI. "**Check:**" with text
+  // after it on the same line is the sentence form; the tab form puts the label alone on its line.
+  const KBC_STATE = /\b(storage|buckets?|tables?|rows?|jobs?|configurations?|flows?|workspaces?|data apps?|files?|tags?|streams?)\b/i;
+  // checks the reader runs outside Keboola stay sentences: warehouse SQL, cloud consoles, HTTP calls, a command already given
+  const OUTSIDE = /`(SHOW|SELECT|GRANT|kbagent|curl|GET|POST)\b|\b(Snowflake|BigQuery|Google Cloud|IAM|AWS|Azure|browser|terminal|JupyterLab|sign in)\b/i;
+  clean.forEach((l, i) => { const m = l.match(/^\*\*Check:\*\*\s*(\S.*)$/); if (m && KBC_STATE.test(m[1]) && !OUTSIDE.test(m[1])) add('D18', 'EVIDENCE', ln(i), `Check of Keboola state as a sentence: make it Prompt / UI / CLI / API tabs so the reader can ask Kai or run kbagent instead of clicking through the UI: "${m[1].slice(0, 50)}"`); });
+  if (isMdx) {
+    // the howto sync group's labels are a contract: a different spelling silently drops out of the sync
+    let inHowto = false;
+    clean.forEach((l, i) => {
+      const t = l.trim();
+      if (/^<Tabs\b/.test(t)) inHowto = /syncKey="howto"/.test(t);
+      else if (/^<\/Tabs>/.test(t)) inHowto = false;
+      else if (inHowto) { const m = t.match(/^<TabItem\b[^>]*label="([^"]*)"/); if (m && !['Prompt', 'UI', 'CLI / API'].includes(m[1])) add('D18', 'WARN', ln(i), `tab "${m[1]}" in a syncKey="howto" group: the labels are Prompt, UI and CLI / API, byte for byte`); }
+    });
+  }
+
   const fail = findings.filter((x) => x.level === 'FAIL').length, warn = findings.filter((x) => x.level === 'WARN').length, evidence = findings.filter((x) => x.level === 'EVIDENCE').length;
   const order = { FAIL: 0, WARN: 1, EVIDENCE: 2 };
   findings.sort((a, b) => order[a.level] - order[b.level] || a.id.localeCompare(b.id, undefined, { numeric: true }) || a.line - b.line);

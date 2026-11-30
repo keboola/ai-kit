@@ -62,6 +62,15 @@ The Getting Started, Apps and AI pages set the shape (`getting-started/load/`, `
    under each `**Result:**` is for a change that already edits the tasks. Every claim in both sections comes
    from the source, as the box items do: a sibling docs page is not a source, and the fact-checker in phase 4
    reads them.
+   A check of something in Keboola (a bucket, table, row count, file, job status, configuration, flow,
+   workspace, data app, stream) is Prompt / UI / CLI / API tabs, so the reader or their agent checks it
+   without clicking through the UI (Nikita, 2026-11-30; D18). Prompt: one read-only question for Kai, which
+   asks for no approval and answers with links into the reader's own project (a static deep link can't: the
+   UI URL holds the reader's stack and project ID). UI: the sentence. CLI / API: a read-only kbagent command
+   from `_data/cli/command-reference.md` and the output field to read. Run one prompt of each kind with
+   `kbagent kai ask` before the PR. The box then gets `tabs={3}` and a `cli` slot saying the checks only
+   read. A check of the warehouse, a vendor account, a local file or terminal output stays a sentence.
+   Markup and rules: `docs-visuals/references/catalog.md`, "Check tabs".
 5. Connector catalog pages (`components/extractors|writers|applications/`) get the box too (Nikita,
    2026-11-30): the page moves to `.mdx` (`git mv`, comments to `{/* */}`, braces in prose escaped) and its
    `## Prerequisites` or `## Before you start` list becomes `<Prereqs id="before-you-start" needs={[]}>`,

@@ -275,7 +275,7 @@ test('catalog prefixes live in one exported constant in check.mjs', () => {
 
 test('--paths selects every page under a prefix', () => {
   const { out } = run(['--paths', 'src/content/docs/guide']);
-  assert.equal(out.pages.length, 25);
+  assert.equal(out.pages.length, 27);
 });
 
 test('D17: a Before you start heading over a list is a FAIL; the box is not', () => {
@@ -310,6 +310,16 @@ test('D16: a TEMPLATE: leftover anywhere on the page is a FAIL with its line', (
   assert.equal(d16.length, 2);
   assert.deepEqual(d16.map((f) => f.line), [2, 13]);
   assert.ok(d16.every((f) => f.level === 'FAIL'));
+});
+
+test('D18: a Check of Keboola state as a sentence is EVIDENCE; the tab form is not', () => {
+  const plain = find(run([page('check-plain.md')]).first, 'D18');
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].level, 'EVIDENCE');
+  assert.equal(plain[0].line, 19);
+  const tabs = find(run([page('check-tabs.mdx')]).first, 'D18');
+  assert.equal(tabs.length, 1, 'only the misspelled label');
+  assert.match(tabs[0].msg, /tab "CLI"/);
 });
 
 test('--index reads the staged blob, not the working-tree file', () => {
