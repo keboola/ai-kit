@@ -3,7 +3,7 @@
 //
 // Fires only on `git commit` in a checkout that has src/content/docs and _data/navigation.yml,
 // and only when the staged set touches src/content/docs or public. Then:
-//   1. docs-diataxis-check on staged pages (added/modified/renamed): D1–D16, FAIL tier denies
+//   1. docs-diataxis-check on staged pages (added/modified/renamed): D1–D17, FAIL tier denies
 //   2. retired pages (deleted/renamed-from): some page must claim the old slug in redirect_from
 //   3. media deleted under public/ that a page still references
 //   4. docs-link-redirect-check, only when dist/ and scripts/convert-nav.mjs exist (never blocks on a missing build)

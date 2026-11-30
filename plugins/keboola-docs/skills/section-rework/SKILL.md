@@ -171,8 +171,11 @@ earns ~0 clicks while users search "deprecated".
   `**Next:** [Get started with kbagent →](/cli/getting-started/)`
 - **Copy-pasteable blocks stay** — code fences get copy buttons; an image never replaces a
   command. Transcribe code/values out of screenshots into fences.
-- **`.mdx` only when the page needs components** — `<Tabs syncKey>` for per-OS or per-client
-  steps (`cli/getting-started.mdx`). Plain `.md` otherwise. **Never link to content that lives
+- **Task pages are `.mdx`** — every how-to and tutorial opens with the `<Prereqs>` box
+  ("Before you start", `docs-visuals` catalog) and ends with "Check it worked" and "If it goes
+  wrong". A plain `## Before you start` / `## Prerequisites` list is the old shape: convert it.
+- **Other pages are `.mdx` only when they need components** — `<Tabs syncKey>` for per-OS or
+  per-client steps (`cli/getting-started.mdx`). Plain `.md` otherwise. **Never link to content that lives
   inside another tab**: synced tabs don't switch on anchor navigation, so the reader lands on
   the tab strip exactly where they were. Say "open the X tab above", or repeat the snippet.
 

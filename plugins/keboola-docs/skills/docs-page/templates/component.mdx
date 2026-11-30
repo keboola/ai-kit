@@ -5,21 +5,28 @@ description: 'TEMPLATE: Extract|Write <objects> from|to <service>, with <the one
 search_keywords: [TEMPLATE: vendor name, product aliases, misspellings]
 ---
 
+import Prereqs from '../../../../../../components/Prereqs.astro';
+
+{/* TEMPLATE: the import climbs from components/<kind>/<category>/<name>/index.mdx to src/: six ../ as written. Delete this line. */}
+
 TEMPLATE: lede: what the service is (link it), what this connector reads or writes and where (Storage), one sentence on what one configuration row covers, and a link to the opposite-direction connector (D3).
 
-<!-- Reference-type page. Source: the component registry copy of `TEMPLATE: keboola.ex-name` (/v2/storage longDescription, configurationDescription and config schema), verified TEMPLATE: YYYY-MM-DD. -->
+{/* Reference-type page. Source: the component registry copy of `TEMPLATE: keboola.ex-name` (/v2/storage longDescription, configurationDescription and config schema), verified TEMPLATE: YYYY-MM-DD. */}
 
-<!-- TEMPLATE: keep the next block only when the component is flagged beta in the registry; delete it otherwise. -->
+{/* TEMPLATE: keep the next block only when the component is flagged beta in the registry; delete it otherwise. */}
 :::caution[Public Beta]
 This connector is in public beta. Send feedback using the feedback button in your project.
 :::
 
 TEMPLATE: one paragraph on how records land: table shape, primary key, child tables, incremental loading.
 
-## Prerequisites
+<Prereqs id="before-you-start" needs={[]}>
+  <li><strong>TEMPLATE: the account, edition or plan the service needs,</strong> and why the connector needs it.</li>
+  <li><strong>TEMPLATE: the credential,</strong> and where in the service it is generated (<strong>Menu → Item</strong> as the service shows it), with the role that may create it.</li>
+  <li><strong>TEMPLATE: what must exist first</strong> (a bucket, a dataset, an allowlisted IP), only when the first run fails without it.</li>
+</Prereqs>
 
-- TEMPLATE: the edition, plan or role the service needs.
-- TEMPLATE: the credential and where in the service it is generated (**Menu → Item** as the service shows it).
+{/* TEMPLATE: keep an item only when the first run fails without it, checked against the component code, its configSchema or the vendor docs; a requirement the steps already state lives in one place. VERIFY and Checked comments go here, under the box. Delete this line. */}
 
 ## Configuration
 
@@ -49,4 +56,4 @@ TEMPLATE: the tables produced (or consumed), their names, keys and what incremen
 |---|---|---|
 | TEMPLATE | TEMPLATE | TEMPLATE |
 
-<!-- TEMPLATE: catalog pages have no Next footer (D5/D12 exemption, 2026-10-13). Delete this line. -->
+{/* TEMPLATE: catalog pages have no Next footer (D5/D12 exemption, 2026-10-13). Delete this line. */}

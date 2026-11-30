@@ -15,7 +15,7 @@ in the Why column; links and paths in backticks. No ASCII alignment, no "→" ch
 | Slug | `data-apps/pause` | reader's words, singular, "app" not "data app" (D14) | `data-apps/pause-and-start` |
 | Nav | Apps › Run & share, after `operate/` | D12: reading order; `operate/` Next → here, here → `troubleshooting/` | before `operate/` |
 | Redirects | none | new page | |
-| Visuals | Before you start box, Prompt/UI/CLI tabs | task page with three ways through (`docs-visuals` catalog) | plain lists |
+| Visuals | Prompt/UI/CLI tabs (the Before you start box is in the template) | task page with three ways through (`docs-visuals` catalog) | one way through, no tabs |
 | Media | states GIF under step 2 | Apps rule: a menu and what it opens; `clip-grammar.md` | none |
 
 Add a one-line **Finding** above the table when something changes the picture (a page that

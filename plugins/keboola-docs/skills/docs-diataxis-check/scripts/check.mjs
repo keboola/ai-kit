@@ -218,8 +218,10 @@ function checkPage(file) {
   const sections = []; clean.forEach((l, i) => { const m = l.match(/^##\s+(.*)/); if (m) sections.push({ title: m[1].trim(), start: i }); });
   // A how-to with no `##` at all writes its tasks as `###`; those are the task level then.
   const tasks = sections.length ? sections : clean.flatMap((l, i) => { const m = l.match(/^###\s+(.*)/); return m ? [{ title: m[1].trim(), start: i }] : []; });
+  // Closing sections of a how-to are not tasks: the check, the troubleshooting and the way on.
+  const CLOSING = /^(check it worked|if it goes wrong|going further|run it and check the result)$/i;
   if (declared === 'how-to' && tasks.length) {
-    const lacking = tasks.filter((s, k) => { const end = tasks[k + 1]?.start ?? clean.length; const chunk = clean.slice(s.start, end).join('\n'); return !(/\*\*Goal:\*\*/.test(chunk) && /\*\*Result:\*\*/.test(chunk)); }).map((s) => s.title);
+    const lacking = tasks.filter((s) => !CLOSING.test(s.title)).filter((s, k) => { const end = tasks[tasks.indexOf(s) + 1]?.start ?? clean.length; const chunk = clean.slice(s.start, end).join('\n'); return !(/\*\*Goal:\*\*/.test(chunk) && /\*\*Result:\*\*/.test(chunk)); }).map((s) => s.title);
     if (lacking.length) add('D7', 'WARN', ln(tasks[0].start), `how-to sections without **Goal:** → steps → **Result:**: ${lacking.join(' · ')}`);
   }
 
@@ -273,6 +275,20 @@ function checkPage(file) {
 
   // D11 "plugin" for a component
   clean.forEach((l, i) => { if (/\bplugins?\b/i.test(l) && !/kbagent|dataapp-developer|claude|cowork|chrome|vs code|ide\b|remark|rehype|astro|starlight|\bmcp\b|windsurf|cursor|copilot|jetbrains|browser/i.test(l)) add('D11', 'WARN', ln(i), `"plugin": say connector or component: "${l.trim().slice(0, 70)}"`); });
+
+  // D17 prerequisites: the <Prereqs id="before-you-start"> box (page in .mdx), as Getting Started and Apps
+  // lay them out, not a "Before you start" / "Prerequisites" heading over a list (FAIL; the gate reports
+  // it as WARN on a page that already had the heading on main). Each item opens with the thing in <strong>.
+  clean.forEach((l, i) => { if (/^##\s+(before you start|prerequisites)\s*$/i.test(l.trim())) add('D17', 'FAIL', ln(i), `"${l.trim()}" over a list: put the items in <Prereqs id="before-you-start" needs={[…]}> (page in .mdx), as Getting Started and Apps do`); });
+  if (isMdx) {
+    let inBox = false;
+    clean.forEach((l, i) => {
+      const t = l.trim();
+      if (/^<Prereqs\b/.test(t)) inBox = !/\/>\s*$/.test(t);
+      else if (/^<\/Prereqs>/.test(t)) inBox = false;
+      else if (inBox && /^<li\b/.test(t) && !/^<li\b[^>]*>\s*<strong>/.test(t)) add('D17', 'WARN', ln(i), `Before you start item does not open with the thing in <strong>: "${t.slice(0, 60)}"`);
+    });
+  }
 
   const fail = findings.filter((x) => x.level === 'FAIL').length, warn = findings.filter((x) => x.level === 'WARN').length, evidence = findings.filter((x) => x.level === 'EVIDENCE').length;
   const order = { FAIL: 0, WARN: 1, EVIDENCE: 2 };

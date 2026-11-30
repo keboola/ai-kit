@@ -1,6 +1,6 @@
 # keboola-docs
 
-**Version**: 0.17.0
+**Version**: 0.18.0
 
 Write, update, retire and ship pages on help.keboola.com (keboola/connection-docs, Astro +
 Starlight) by the Diátaxis rules, with the checks, the media tooling and a commit gate in one
@@ -64,7 +64,7 @@ Agents: `diataxis-checker` (type and shape judge), `checker` (independent check 
 clips, screenshots and pages), `fact-checker`, `guide-tester`.
 
 The rules live in one file: `skills/docs-diataxis-check/references/rules.md`
-(D1–D16, G1–G4 with tiers, who checks them and a live example each). Every other skill cites ids.
+(D1–D17, G1–G4 with tiers, who checks them and a live example each). Every other skill cites ids.
 
 ## The three authoring skills share one contract
 
@@ -78,7 +78,7 @@ directory, keyed by checkout and branch, so a page can be resumed later.
 
 | Event | What happens |
 |---|---|
-| PreToolUse on Bash, `git commit` in a docs checkout | Commit gate (`scripts/gate.mjs`): Diátaxis D1–D16 on staged pages, a retired page must have a `redirect_from` somewhere, deleted media must be unreferenced, the link check when `dist/` exists. FAIL denies the commit with the findings; WARN is printed. `DOCS_GATE=skip git commit …` bypasses it (say so in the handoff); `DOCS_GATE=strict` turns child timeouts into FAIL. The gate judges the staged blobs (what the commit will contain), or the working tree for `git commit -a`; FAILs that are already on main show as WARN; a change of line endings alone is denied. Every decision is logged; `scripts/gate-verdict.mjs` reads it before a push. |
+| PreToolUse on Bash, `git commit` in a docs checkout | Commit gate (`scripts/gate.mjs`): Diátaxis D1–D17 on staged pages, a retired page must have a `redirect_from` somewhere, deleted media must be unreferenced, the link check when `dist/` exists. FAIL denies the commit with the findings; WARN is printed. `DOCS_GATE=skip git commit …` bypasses it (say so in the handoff); `DOCS_GATE=strict` turns child timeouts into FAIL. The gate judges the staged blobs (what the commit will contain), or the working tree for `git commit -a`; FAILs that are already on main show as WARN; a change of line endings alone is denied. Every decision is logged; `scripts/gate-verdict.mjs` reads it before a push. |
 | PostToolUse on Write/Edit of `_data/navigation.yml` | `npm run gen:sidebar` (never hand-edit `src/sidebar.mjs`) |
 | PostToolUse on Bash `gh pr create` | labels the new PR (`docs-pr-label/rules.json` names the authors it labels for) |
 

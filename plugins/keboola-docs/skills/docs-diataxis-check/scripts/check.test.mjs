@@ -275,7 +275,25 @@ test('catalog prefixes live in one exported constant in check.mjs', () => {
 
 test('--paths selects every page under a prefix', () => {
   const { out } = run(['--paths', 'src/content/docs/guide']);
-  assert.equal(out.pages.length, 23);
+  assert.equal(out.pages.length, 25);
+});
+
+test('D17: a Before you start heading over a list is a FAIL; the box is not', () => {
+  const list = run([page('prereqs-list.md')]).first;
+  const d17 = find(list, 'D17');
+  assert.equal(d17.length, 1);
+  assert.equal(d17[0].level, 'FAIL');
+  assert.equal(d17[0].line, 11);
+  const box = run([page('prereqs-box.mdx')]).first;
+  assert.deepEqual(find(box, 'D17').filter((f) => f.level === 'FAIL'), []);
+});
+
+test('D17: a box item that does not open with <strong> is a WARN with its line', () => {
+  const { first } = run([page('prereqs-box.mdx')]);
+  const d17 = find(first, 'D17');
+  assert.equal(d17.length, 1);
+  assert.equal(d17[0].level, 'WARN');
+  assert.equal(d17[0].line, 15);
 });
 
 test('text output names the rule, the level and the line', () => {

@@ -10,7 +10,7 @@
 
 | Page | Type | Template | Check | Agent |
 |---|---|---|---|---|
-| `<src/content/docs/section/page.md>` | <how-to> | <templates/how-to.md> | <PASS> | <diataxis-checker PASS> |
+| `<src/content/docs/section/page.mdx>` | <how-to> | <templates/how-to.mdx> | <PASS> | <diataxis-checker PASS> |
 
 ## Media
 

@@ -39,11 +39,12 @@ per element across the site: reuse the component, never restyle it on one page.
 ## How to build one
 
 1. Read the catalog entry and the live example it points to.
-2. Check availability: `StageStrip` and the site-wide `Prereqs` are on main; the Getting Started
-   set (`PageMeta`, `CourseLine`, `PathIntro`, `FlowStrip`, `FromTo`, `SampleData`) lives under
-   `src/components/getting-started/` on the Getting Started branch (PR #1144) until it merges. A page
-   on main that needs one waits for that merge or uses the main-only alternative named in the catalog.
-3. The page becomes `.mdx` when it uses a component; add the import line the catalog shows.
+2. Everything is on main: `Prereqs` and `StageStrip` in `src/components/`, the Getting Started set
+   (`PageMeta`, `CourseLine`, `PathIntro`, `FlowStrip`, `FromTo`, `SampleData`) in
+   `src/components/getting-started/`.
+3. The page becomes `.mdx` when it uses a component, and every how-to and tutorial uses `Prereqs`.
+   On a rename, turn `<!-- -->` into `{/* */}` and check the prose for `{`, `}`, `<https://`. Add the
+   import line with one `../` per folder between the page and `src/`.
 4. Keep every prop a plain string on one line, and every `<li>` on one line: the markdown twin
    (`src/integrations/page-markdown.mjs`) reads them off the tag for agents and View as Markdown.
 5. Styles live only in `src/styles/custom.css` under the component's class (`.gs-flow`,

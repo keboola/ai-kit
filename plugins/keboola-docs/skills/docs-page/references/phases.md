@@ -36,11 +36,14 @@ Then look for the home:
 - Open `_data/navigation.yml` around the section; the new page's neighbours decide its `Next`
   and who points at it (D12: nav order is the reading order).
 - Slug = section/page, the page's words, singular nouns, no "data-app" (say "app").
-- `.mdx` only when the page needs a component (Tabs, PageMeta, StageStrip, a video with
-  controls); otherwise `.md`.
-- A page under `getting-started/` carries G1–G4 and uses the course bar; propose the GS
-  variant of the tutorial template.
-- A component catalog page (`components/<kind>/<cat>/<name>/index.md`) uses `component.md`,
+- A how-to or tutorial is `.mdx`: it opens with the `<Prereqs>` box ("Before you start") and
+  ends with "Check it worked" and "If it goes wrong", as Getting Started, Apps and AI do. Never a
+  plain `## Before you start` or `## Prerequisites` list on a task page.
+- Any other page is `.mdx` only when it needs a component (Tabs, PageMeta, StageStrip, a video
+  with controls); otherwise `.md`.
+- A page under `getting-started/` carries G1–G4 and uses the course bar: the tutorial template
+  with PageMeta and CourseLine added, as its comment says.
+- A component catalog page (`components/<kind>/<cat>/<name>/index.mdx`) uses `component.mdx`,
   has no `Next` (catalog exemption, 2026-10-13) and gets `search_keywords`.
 - A page ported from developers.keboola.com uses `dev-reference.md` and keeps the old URL in
   `redirect_from` (`/extend/…` or `/integrate/…`); read devdocs-rework for anchors.
@@ -49,8 +52,10 @@ Stop with the proposal block. Record `stops.type_ok` with the timestamp of the a
 
 ## Phase 2: shape
 
-1. `cp "${CLAUDE_PLUGIN_ROOT}/skills/docs-page/templates/<type>.md" <file>` and fill the
-   frontmatter and the lede; set the type marker's `Source:` and `Verified <date>`.
+1. `cp "${CLAUDE_PLUGIN_ROOT}/skills/docs-page/templates/<type>.mdx" <file>.mdx` for a how-to,
+   tutorial or connector page (`<type>.md` for the other types) and fill the frontmatter and the lede; set the type
+   marker's `Source:` and `Verified <date>`. Fix the `Prereqs` import depth (the template's first
+   comment says how) and fill the box: shared items by `needs`, the page's own as one-line `<li>`.
 2. Nav: add `- url: /<slug>/` + `title:` at the agreed place in `_data/navigation.yml`. The
    plugin's PostToolUse hook runs `npm run gen:sidebar`; do not hand-edit `src/sidebar.mjs`.
 3. Re-point the previous page's `**Next:**` at the new page when the map said so.
@@ -72,8 +77,8 @@ Stop with the proposal block. Record `stops.type_ok` with the timestamp of the a
 ## Phase 4: visuals and media
 
 First the page elements: read `${CLAUDE_PLUGIN_ROOT}/skills/docs-visuals/references/catalog.md` and pick by what the reader
-needs (a task page gets the Before you start box and, with more than one way through, the Prompt /
-UI / CLI tabs; a "how it works" passage becomes a FlowStrip; 3 to 6 ordered stages a StageStrip; an
+needs (a task page already has the Before you start box from its template; with more than one way
+through it gets the Prompt / UI / CLI tabs; a "how it works" passage becomes a FlowStrip; 3 to 6 ordered stages a StageStrip; an
 end with several destinations a CardGrid). Then motion and screenshots. Decide from the page, not from habit:
 
 | Page type / place | Default | Earns more when… |
@@ -122,7 +127,7 @@ that stop's table again with the change marked, and wait for the answer.
 Handoff block (goes into the commit body and later the PR body):
 
 ```
-Diátaxis: how-to · templates/how-to.md · check PASS · diataxis-checker PASS
+Diátaxis: how-to · templates/how-to.mdx · check PASS · diataxis-checker PASS
 Media: public/data-apps/pause-menu.png (UI-locator, 2x, names cropped)
 VERIFY: VERIFY(Michal): the 15-minute default (data-apps/pause.md:41)
 Open questions: none
