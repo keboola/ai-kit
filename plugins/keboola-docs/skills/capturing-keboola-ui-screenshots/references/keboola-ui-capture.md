@@ -50,6 +50,13 @@ pages: bold labels, a link straight to the screen, and an API path beside the cl
 A crop down to one menu or one table row, with no ring and no surroundings, shows what a control
 looks like, not where it is (the Storage pilot: a lone file row left Nikita asking what to click).
 
+**No UI task without a picture.** Levels 1 to 3 never replace the picture on a task the reader does
+by clicking: every such task keeps at least one ringed still, at the step where the reader most needs
+to find the control (the head of product wants a human approach, with screenshots for people, not
+bare text; Nikita, 2026-11-30). The cleanup removes pictures that are wrong, not Keboola, or leak
+names, and then gives every task left without one a ringed still. Tasks done only through the API or
+in code need none.
+
 - **Keep the capture plan next to the media** (`notes/<section>/shots/<name>.json` in
   connection-docs, with a README naming the output, the page and the step). When the UI changes,
   re-run the plan; a step that fails names the control that moved. Masks in a plan are patterns
