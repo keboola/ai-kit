@@ -50,7 +50,10 @@ worktree pass `--root <worktree>` (or set `KEBOOLA_DOCS_ROOT`).
 `${CLAUDE_PLUGIN_ROOT}/skills/docs-clip/scripts/capture-states.mjs` instead of a driver of your own.
 It takes the steps as JSON, opens its own tab (2x, focus emulation, fronted before every shot so a
 covered window does not hang it), removes the promo toast, masks the project schema and closes the
-tab. One `shot` without a ring gives a single UI-locator screenshot; copy it to `public/<section>/`.
+tab. A UI-locator screenshot is one `shot` with a `ring` on the control the step says to click, at
+760 px, then `docs-clip/scripts/ring-frames.py <out>`; copy the held frame `ring-frames/g009.png` to
+`public/<section>/` and the plan to `notes/<section>/shots/` in the docs repo. Which form a step gets
+(text, link, ringed still, clip): "Which form a UI step gets" in `references/keboola-ui-capture.md`.
 Its header has the plan format.
 
 ## Place & verify

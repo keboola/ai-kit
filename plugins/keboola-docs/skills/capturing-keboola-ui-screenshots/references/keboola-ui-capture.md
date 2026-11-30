@@ -18,6 +18,74 @@ Rules and gotchas learned on the Apps and Getting Started reshoots (2026-09/10).
 - UI-locator shots only: the reader needs to find the screen, not read it. Code in a screenshot
   goes into a fenced block on the page instead.
 
+## A shot that survives the next UI change
+
+A shot has two jobs: show the reader where to click, and stay true when the UI changes. On main on
+2026-11-30, 728 of the 1210 media files had not changed since the March migration.
+
+### Which form a UI step gets (Nikita, 2026-11-30)
+
+Cheapest to keep correct first. Use the first that does the job; add the next only when it is not
+enough. Stripe and the Claude Console docs (checked 2026-11-30) use no images or video on their UI
+pages: bold labels, a link straight to the screen, and an API path beside the clicks.
+
+1. **Text with the exact labels.** "Click **⋮** (**More actions**) and select **Create alias
+   table**." A renamed label is found by `git grep` and `media-inventory.mjs --text`, and fixed in
+   one line.
+2. **A link to the screen**, where the product has a URL that works for every reader. Keboola URLs
+   carry the project ID (`/admin/projects/<id>/…`), so this needs a project-independent link; until
+   the UI team names one, write the path in words (**Storage → Files**).
+3. **A way that needs no clicks** beside the UI steps: the Prompt (Kai) and CLI / API tabs
+   (`docs-visuals`, `syncKey="howto"`). A separate pass from the screenshot work (connection-docs
+   CLAUDE.md: Kai-weaving is its own stage).
+4. **One still with a ring** where finding the control is the hard part: the control in its place,
+   a blue ring on it, the whole screen at 760 px (`capture-states.mjs` plan with a `ring`, then
+   `docs-clip/scripts/ring-frames.py`; the held frame `ring-frames/g009.png` of a one-state plan).
+   Put it under the step that says to click. The dialog that opens needs no picture when the next
+   step names its fields.
+5. **A clip only for what moves by itself**: Kai building, a job running, a draft updating. Not for
+   click → menu → dialog: in a clip the reader cannot tell when the click happens (Nikita,
+   2026-11-30), and a still with a ring says it at once.
+
+A crop down to one menu or one table row, with no ring and no surroundings, shows what a control
+looks like, not where it is (the Storage pilot: a lone file row left Nikita asking what to click).
+
+- **Keep the capture plan next to the media** (`notes/<section>/shots/<name>.json` in
+  connection-docs, with a README naming the output, the page and the step). When the UI changes,
+  re-run the plan; a step that fails names the control that moved. Masks in a plan are patterns
+  (e-mail, relative times), never a literal person's name: the repo is public. Prefer a viewport where
+  the name column is hidden, or `redact` it by CSS. Open the frame before copying it: a page that had
+  not finished loading once gave a scrolled frame without the menu.
+- **Leave out what the step doesn't need.** The top bar (`"top": 52`), promo toasts, open chat
+  panels. Keep the side navigation and the page header when they show where the reader is.
+- **Leave out anything that changes by itself.** Counters, dates, "N minutes ago", job lists, row
+  counts and usage figures go outside the crop, or get a fixed placeholder from `mask` when they sit
+  inside the subject.
+- **Hide clutter inside the crop** (a floating help button, a promo badge) through the CSSOM:
+  `el.style.setProperty('display', 'none', 'important')`. Never restyle the subject: the reader has
+  to recognise it in the product.
+- **One shot per screen a step ends on.** A second state of the same screen (a menu open, a
+  dialog) gets its own ringed still only when the text cannot name the control; otherwise drop it.
+- **Don't shoot what the text already says.** A form whose fields the step lists, or a menu whose
+  item the step names in bold, needs no picture. Keep a shot only where finding the control is the
+  hard part.
+- **Draw a mechanism, don't screenshot it.** How data flows or what calls what is a `docs-visuals`
+  element (SVG, FlowStrip), and it does not go stale when the UI changes.
+
+### Verdict on a shot already on a page
+
+`docs-update` phase 1 gives every old or stale shot one verdict and the reason:
+
+| Verdict | When |
+|---|---|
+| keep | the subject matches today's UI and the frame already follows the rules above |
+| crop | the subject matches, but the frame holds clutter or things that change, or gives no ring on the control: re-crop the file if it is 2x, sharp and still shows the control in its place, otherwise reshoot from a plan with a ring. Open the screen before you choose crop: a sharp 2x shot can still be an old UI (the Storage pilot, 2026-11-30, found four 2x shots from the 2025 top-navigation UI whose menu had since gained items) |
+| reshoot | the subject itself changed (a label, a field, the layout) |
+| delete | the text already says it, or the screen no longer exists; the sentence takes over |
+| replace | a mechanism shown as a screen: a `docs-visuals` element instead |
+
+When the rules allow delete or replace, choose them over reshoot: a shot you remove can't go stale.
+
 ## Nothing in frame that is not ours to publish (PRDCT-616)
 
 - Colleague names: Versions lines render as `<span>N minutes ago</span> by <Name>`; blur the text

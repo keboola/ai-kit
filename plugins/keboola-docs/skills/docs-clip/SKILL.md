@@ -18,6 +18,13 @@ when a single screenshot says the same thing, and a numbered list plus a still i
 correct than a video. One clip per page, maximum. Stripe's docs, which people hold up as the bar,
 have almost none: the code beside the prose does the work.
 
+A click step (a button, a ⋮ menu and the item in it, a tab) is **not** a clip: in a clip the reader
+cannot tell when the click happens (Nikita, 2026-11-30). It gets one still with a ring on the
+control, captured from a plan; the order of forms is "Which form a UI step gets" in
+`${CLAUDE_PLUGIN_ROOT}/skills/capturing-keboola-ui-screenshots/references/keboola-ui-capture.md`.
+A states clip stays for what a still cannot carry: a hover-only control, a transient toast, a state
+that changes by itself.
+
 Which form the page gets (states GIF, narrated recording, or an explainer)
 is decided first, from `references/clip-grammar.md`. A how-to step gets a states GIF or a
 narrated recording placed under the step; a hub gets an explainer; words never sit on the UI.

@@ -204,7 +204,9 @@ const listNow = async (label) => {
           const role = el.getAttribute('role') || ({ A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox' }[el.tagName] ?? (el.tagName === 'INPUT' ? `input[${el.type}]` : el.tagName.toLowerCase()));
           const name = (label(el) || el.innerText || el.getAttribute('title') || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
           const hint = name ? '' : `  css: ${el.tagName.toLowerCase()}${el.dataset.testid ? `[data-testid="${el.dataset.testid}"]` : el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0].replace(/:/g, '\\:') : ''}`;
-          const href = el.tagName === 'A' ? `  → ${el.getAttribute('href')}` : '';
+          // the path only: a Files row's download link is a signed URL whose query is a credential
+          const raw = el.tagName === 'A' ? (el.getAttribute('href') ?? '') : '';
+          const href = el.tagName === 'A' ? `  → ${raw.split(/[?#]/)[0]}${/[?#]/.test(raw) ? '?…' : ''}` : '';
           out.push(`    ${role.padEnd(14)} ${JSON.stringify(name)}  @${Math.round(r.x)},${Math.round(r.y - top)}${href}${hint}`);
         }
         for (const t of document.querySelectorAll('[role=tooltip]')) if (t.innerText.trim()) out.push(`    tooltip        ${JSON.stringify(t.innerText.trim().slice(0, 60))}`);
