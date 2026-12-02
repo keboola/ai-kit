@@ -28,7 +28,7 @@ Skip Kai when:
 
 ## Turn Kai on for the app (`runtime.kai.enabled`)
 
-Kai in an app is a platform feature. In the Keboola UI it is the **Kai in the app** switch in the Data App's settings: it shows only in a project with the `data-apps-kai` feature and can be turned on only while **Storage access** is on. The switch writes this to the app's configuration, which is what to set when you configure the app through the API or MCP:
+In the Keboola UI, Kai in an app is the **Kai in the app** switch in the Data App's settings: it can be turned on only while **Storage access** is on. The switch writes this to the app's configuration, which is what to set when you configure the app through the API or MCP:
 
 ```json
 {
@@ -40,7 +40,6 @@ Kai in an app is a platform feature. In the Keboola UI it is the **Kai in the ap
 ```
 
 Requirements — the deploy is refused without them, except the last one, which Kai itself checks:
-- The project has the `data-apps-kai` feature.
 - The app has a workspace: `runtime.workspace.enabled: true`. For python-js apps that is `storage_access=True` — see [storage-access.md](storage-access.md) §Enabling Storage access on a deployed app.
 - No row- or column-level security: `runtime.kai` cannot be combined with `runtime.workspace.rlsPolicies` or `runtime.workspace.clsPolicies`.
 - A project member deploys it, with a role that can create Storage API tokens.
