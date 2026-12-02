@@ -21,7 +21,6 @@
 - `Row-level security does not allow this query` (403)
 - A governed app shows no rows for a table
 - 500 after login: `Error while parsing OAuth2 state: invalid length`
-- Deploy refused: `runtime.kai` requires the `data-apps-kai` project feature
 - Kai chat returns 400 / 401 / 403
 - Kai's answer shows raw JSON blocks or `icon:` words
 - Reading logs (incl. Streamlit silent exceptions)
@@ -147,12 +146,6 @@
 **Cause:** the browser reached the login callback (`/_proxy/callback?continue_auth=true`) without a valid OAuth `state`, typically after reloading or going back to the callback page. Not the app's config.
 
 **Fix:** open the app's URL again to start a fresh login. If it fails on a fresh login every time, report it with the exception ID shown on the page.
-
-## Deploy refused: `runtime.kai` requires the `data-apps-kai` project feature
-
-**Cause:** the deploy returns 400 `Kai in data apps ("runtime.kai") requires the "data-apps-kai" project feature, which this project does not have.` The configuration turns Kai on in a project without the feature. A 400 `… is not available for this app: it mounts no configuration or has no workspace` means `runtime.workspace.enabled` is missing.
-
-**Fix:** the project feature is added by Keboola, not from inside the project: ask Keboola support, then deploy again. Until then take `runtime.kai` out of the configuration to deploy the app without Kai. See [kai-integration.md](kai-integration.md) §Turn Kai on for the app.
 
 ## Kai chat returns 400 / 401 / 403
 
