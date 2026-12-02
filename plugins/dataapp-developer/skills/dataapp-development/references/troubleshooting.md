@@ -22,7 +22,6 @@
 - A governed app shows no rows for a table
 - 500 after login: `Error while parsing OAuth2 state: invalid length`
 - Kai chat returns 400 / 401 / 403
-- Kai's answer shows raw JSON blocks or `icon:` words
 - Reading logs (incl. Streamlit silent exceptions)
 
 ## "Cannot POST /" / "Method Not Allowed" on startup
@@ -159,12 +158,6 @@
 - 401 `Invalid storage API token` — the Kai token expired (90 days after the deploy) or was revoked.
 
 **Fix:** Send `KAI_STORAGE_API_TOKEN` (with `runtime.kai.enabled`) and `x-workspace-id: $WORKSPACE_ID` on every Kai request (a JS app's api-client relay sends both); redeploy the app for a fresh token. See [kai-integration.md](kai-integration.md) §Token and headers.
-
-## Kai's answer shows raw JSON blocks or `icon:` words
-
-**Cause:** the app prints Kai's text as it comes. The text carries blocks for the Keboola UI's chat: ```` ```next_actions ````, ```` ```flint ```` charts, ```` ```mermaid ```` and `icon:<name>`.
-
-**Fix:** turn the blocks into buttons and charts, or cut them out. See [kai-integration.md](kai-integration.md) §Rendering Kai's answer.
 
 ## Reading logs
 
