@@ -267,7 +267,7 @@ elif prompt := st.chat_input("Ask about your project data"):
 The backend mounts the Kai relay from `@keboola/api-client`, and the page renders `<KaiChat />` (or the headless `useKaiChat()`) from `@keboola/kai-app-chat`. The relay picks the token and sends the headers by §Token and headers, keeps each visitor's chats apart, and declines every approval.
 
 ```bash
-npm i @keboola/kai-app-chat@^0.1.0   # the relay (kbc.kai) needs @keboola/api-client 62 or newer; an app on an older one takes the template's version
+npm i @keboola/kai-app-chat@^0.2.0   # the relay (kbc.kai) needs @keboola/api-client 62 or newer; an app on an older one takes the template's version
 ```
 
 How to wire them, after the install (the installed version's own docs, so read them rather than guess):
