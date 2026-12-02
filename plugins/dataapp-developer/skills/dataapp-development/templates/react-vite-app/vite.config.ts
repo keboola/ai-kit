@@ -10,6 +10,12 @@ export default defineConfig({
     // Tells Keboola's app preview whether the page rendered or crashed; in dev, lets it pick parts of the page.
     kaiPreview(),
   ],
+  // An import written after the dev server started makes Vite re-optimize on the next page load, which mixes
+  // two copies of React (`reading 'useContext'` of null): list every browser package in package.json, used yet
+  // or not (react() already adds react, react-dom and the JSX runtimes).
+  optimizeDeps: {
+    include: ['react-dom/client', '@tanstack/react-query', 'lucide-react', 'recharts'],
+  },
   server: {
     host: '127.0.0.1',
     port: 3000,
