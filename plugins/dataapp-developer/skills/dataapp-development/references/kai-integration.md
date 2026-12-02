@@ -278,6 +278,7 @@ How to wire them, after the install (the installed version's own docs, so read t
 What the package docs don't say:
 
 - In `templates/react-vite-app`, mount the relay in `server/index.ts` on the `kbc` from `server/kbcQuery.ts`, before the `/api` 404 catch-all.
+- Add `'@keboola/kai-app-chat'` to `optimizeDeps.include` in `vite.config.ts`, as for any package the browser imports (the template README §Dependencies says why).
 - In the Python+Node template Python owns `/api/*`, and `KaiChat` needs this relay; there relay Kai from Python (Pattern C) and draw your own chat (§Rendering Kai's answer).
 - No nginx change: the relay turns off buffering for its stream.
 - Local dev without `runtime.kai` may use a project member's token through the relay's personal-token option. Remove the option before you deploy (§Token and headers, rule 3).
