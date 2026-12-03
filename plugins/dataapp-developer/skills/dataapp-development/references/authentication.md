@@ -90,8 +90,9 @@ and keeps it on save; MCP takes it in the `oidc` argument. Per-provider setup of
 - Google: no `groups` claim and no field in the UI (a save in its form drops stored roles).
 - Auth0: the field exists, but leave it empty. `groups` is a restricted claim in Auth0, so an
   Action cannot add it and the field denies everyone. Restrict access in Auth0 instead.
-- No `allowed_roles` (key absent) lets in any user the IdP logs in. Never write `[]`: the proxy
-  rejects an empty list (a config error today, a 403 for everyone later).
+- No `allowed_roles` (key absent) lets in any user the IdP logs in. Never write `[]` into the
+  config directly: the proxy rejects an empty list (a config error today, a 403 for everyone later).
+  In MCP's `oidc` argument, `allowed_roles=[]` is fine: it removes the key.
 
 ## Basic auth gotcha
 
