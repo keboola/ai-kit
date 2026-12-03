@@ -17,7 +17,7 @@ and do not require any code changes inside the app.
   is not a concern.
 - **OIDC** — SSO via Auth0, Google Cloud, Microsoft Entra ID, or Okta. Pick
   this if your organization already runs one of these identity providers.
-  Generic OIDC, Entra ID, Okta and Auth0 can also restrict by IdP groups
+  Generic OIDC, Azure OIDC (Entra ID), Okta and Auth0 can also restrict by IdP groups
   ("Allowed Roles"); see "Restricting OIDC to groups" below.
 - **GitHub OAuth** — restrict access by organization, team, repository, or
   allowed users. Pick this if your audience is a developer org and access
@@ -70,7 +70,7 @@ With row-level security, set `runtime.workspace.rlsPolicies` in the same config 
  "auth_rules": [{"type": "pathPrefix", "value": "/", "auth_required": true, "auth": ["google"]}]}
 ```
 
-To restrict a Generic OIDC, Entra ID, Okta or Auth0 provider to IdP groups, add
+To restrict a Generic OIDC, Azure OIDC (Entra ID), Okta or Auth0 provider to IdP groups, add
 `"allowed_roles": ["<group>", …]` to it (rules below). Not on Google: it sends no `groups` claim, so
 every user would get 403.
 
@@ -78,7 +78,7 @@ Encrypt the secret before you write it (`POST https://encryption.<stack>/encrypt
 
 ## Restricting OIDC to groups
 
-`allowed_roles` (UI: "Allowed Roles", on Generic OIDC, Entra ID, Okta and Auth0) lists the IdP
+`allowed_roles` (UI: "Allowed Roles", on Generic OIDC, Azure OIDC, Okta and Auth0) lists the IdP
 groups that may open the app. The UI shows it and keeps it on save; MCP takes it in the `oidc`
 argument. Google has no such field: the UI opens a Google issuer in the Google form, and a save
 there drops stored roles.
@@ -87,7 +87,7 @@ there drops stored roles.
 - Values must match the claim exactly. Entra ID sends group object IDs, not names, unless the app
   registration emits names. Okta sends group names; Auth0 sends what your Action adds.
 - No `allowed_roles` lets in any user the IdP logs in. Leave the key out rather than writing `[]`:
-  the proxy reads an empty list as "nobody".
+  the proxy rejects an empty list (a config error today, a 403 for everyone later).
 
 ## Basic auth gotcha
 
