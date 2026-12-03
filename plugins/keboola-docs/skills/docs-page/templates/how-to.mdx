@@ -1,0 +1,49 @@
+---
+title: 'TEMPLATE: the task, verb first, in the reader''s words (D14)'
+slug: 'TEMPLATE: section/page (equals the file path without .mdx, D1)'
+description: 'TEMPLATE: one sentence with the words a reader would search for, synonyms included (D1)'
+---
+
+import Prereqs from '../../../components/Prereqs.astro';
+
+{/* TEMPLATE: the import path climbs one ../ per folder from the page to src/: three for section/page.mdx, four for section/sub/page.mdx or section/page/index.mdx. */}
+
+TEMPLATE: lede, one or two sentences before the first `##`: what this page lets you do, who it is for, and links to the explanation and reference siblings (D3).
+
+{/* How-to-type page. Source: TEMPLATE: the screen, API or repo the steps were checked against. Verified TEMPLATE: YYYY-MM-DD. */}
+
+<Prereqs id="before-you-start" needs={['project']}>
+  <li><strong>TEMPLATE: the thing the reader needs</strong>, then where to get it, with a link. One item per line, the whole <code>&lt;li&gt;</code> on one line. Shared items (project, Kai, a Google account) come from <code>needs</code>, never retyped here; a page that needs only its own items passes an empty list to <code>needs</code>.</li>
+</Prereqs>
+
+## TEMPLATE: Task one, as a verb phrase
+
+**Goal:** TEMPLATE: what the reader has when this task is done (D7).
+
+1. TEMPLATE: one action per step. UI labels in **bold** exactly as the UI shows them, commands in fences.
+2. TEMPLATE: step.
+
+**Result:** TEMPLATE: what changed and how the reader can see it.
+
+## TEMPLATE: Task two
+
+**Goal:** TEMPLATE
+
+1. TEMPLATE
+2. TEMPLATE
+
+**Result:** TEMPLATE
+
+## Check it worked
+
+TEMPLATE: how the reader knows the whole task succeeded: a value, a table and its row count, a screen to open, or a command whose output is quoted here.
+
+{/* TEMPLATE: when the answer lives in Keboola (a table, row count, file, job status, configuration), write the check as Prompt / UI / CLI / API tabs: a read-only question for Kai, the sentence, a read-only kbagent command. Markup: docs-visuals catalog, "Check tabs" (D18). Delete this line. */}
+
+## If it goes wrong
+
+- **TEMPLATE: the symptom the reader sees.** TEMPLATE: the one fix.
+
+{/* TEMPLATE: a fact you did not observe gets its own marker next to the sentence: VERIFY(<Owner>): what to check. Delete this line. (D9) */}
+
+**Next:** [TEMPLATE: the next page in the nav, reader's words →](/TEMPLATE/section/next-page/)
