@@ -70,7 +70,9 @@ With row-level security, set `runtime.workspace.rlsPolicies` in the same config 
  "auth_rules": [{"type": "pathPrefix", "value": "/", "auth_required": true, "auth": ["google"]}]}
 ```
 
-Add `"allowed_roles": ["<group>", …]` to the provider to restrict it to IdP groups (rules below).
+To restrict a Generic OIDC, Entra ID, Okta or Auth0 provider to IdP groups, add
+`"allowed_roles": ["<group>", …]` to it (rules below). Not on Google: it sends no `groups` claim, so
+every user would get 403.
 
 Encrypt the secret before you write it (`POST https://encryption.<stack>/encrypt?componentId=keboola.data-apps&projectId=<id>`, body = the secret as `text/plain`); a config written outside the UI is stored as sent. Ask the user for the client ID and secret, never search for them.
 
@@ -78,7 +80,8 @@ Encrypt the secret before you write it (`POST https://encryption.<stack>/encrypt
 
 `allowed_roles` (UI: "Allowed Roles", on Generic OIDC, Entra ID, Okta and Auth0) lists the IdP
 groups that may open the app. The UI shows it and keeps it on save; MCP takes it in the `oidc`
-argument.
+argument. Google has no such field: the UI opens a Google issuer in the Google form, and a save
+there drops stored roles.
 
 - The IdP must put a `groups` claim in the ID token. A user in none of the listed groups gets 403.
 - Values must match the claim exactly. Entra ID sends group object IDs, not names, unless the app
