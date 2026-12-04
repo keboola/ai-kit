@@ -50,7 +50,7 @@ Both buttons are on the organization's GitHub tab: `https://connection.<stack>/c
 | Short-lived push token | `create_python_js_data_app_git_credential` returns a token valid for about an hour (`expires_at`), for that one repository. On a 401/403, mint a new one and `git remote set-url`. It needs the GitHub organization owner to approve the GitHub App's write access |
 | The draft flow assumes prod on `main` | Drafts and their preview links work as on a managed repo, branched off `main`, and promote pushes back to `main`. For an app on another branch, push to its branch and redeploy prod |
 | `main` may move and may be protected | Before promote, merge `origin/main` into the draft branch. When the push to `main` is refused, open a pull request with the push token and redeploy prod once it is merged |
-| Not for an app on a Keboola-managed repo | The managed repo is fixed when the app is created. That app can't be switched to org auth (see below) |
+| An app on a Keboola-managed repo moves in two steps | `modify_python_js_data_app` rebind refuses it. Move it with `change_python_js_data_app_git_repository` after the code is copied (see below) |
 | Exclusive with credentials | A `git` block with `authType: organization` and a `username` / `#password` / `#sshKey` is rejected |
 
 When one of these rules it out (a GitLab repo, say), fall back to the Keboola-managed repo (`keboola-git` skill) or to a PAT or SSH key.
@@ -75,12 +75,27 @@ deploy_data_app(action="deploy", configuration_id="<id-from-above>")   # prod mo
 
 The same call with the app's `configuration_id` rebinds an existing prod app, but **only an app that is already on an external repo** (bound with a PAT or SSH key). Check first: rebind only when `get_data_apps` shows the app with `is_managed_git_repo: false`. Its stored credentials are dropped.
 
-**An app on a Keboola-managed repo can't be rebound** (`is_managed_git_repo: true`, or not reported). That covers every app created from the Keboola Apps page or by Kai. The MCP and kbagent both refuse it. You have two options:
+**An app on a Keboola-managed repo isn't rebound with this call** (`is_managed_git_repo: true`, or not reported). That covers every app created from the Keboola Apps page or by Kai. `modify_python_js_data_app` and `kbagent data-app git-auth-set` both refuse it. Move it with `change_python_js_data_app_git_repository` instead. It changes only where the app reads its code from: it does not copy code and does not deploy. So the order matters:
 
-- **Stay on the managed repo.** Push the code from GitHub into it (the `keboola-git` skill). That keeps drafts and previews.
-- **Create a new app on the GitHub repo**, but only after the user agrees to it. Say in your reply why: the existing app's managed repo can't be swapped for an external one. Also say that this makes a second app next to the managed one, and that the managed app stays until they delete it.
+1. **Get the user's yes.** After the move, the managed repo is no longer the app's repo, and its push tokens stop working. Drafts and previews then need a GitHub repo with organization auth.
+2. **Close open drafts** (delete or publish them). The change is refused while a draft exists.
+3. **Copy the code into the GitHub repo** with all branches and tags. The `keboola-git` skill shows how. The call checks that Keboola can read the repo and branch, but it can't tell whether the code is there.
+4. **Switch:**
 
-The "resolve before you create" rules in [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) still apply. This is the one case where a create can be the right answer when an app already exists, and it needs the user's yes.
+```python
+change_python_js_data_app_git_repository(
+    configuration_id="<id>",
+    target="external",
+    repository="https://github.com/acme/revenue-dashboard",
+    branch="main",
+    auth_type="organization",
+)
+```
+
+   `target` is `managed` or `external`. `auth_type` is `organization`, `password`, `ssh_key` or `none`. The `password` type takes `username` and `password`, and `ssh_key` takes `ssh_key`. A field you leave out keeps its stored value.
+5. **Deploy prod** (`deploy_data_app(action="deploy", ...)`).
+
+When the user wants to stay on the managed repo, push the code from GitHub into it instead (the `keboola-git` skill). That keeps drafts and previews. Creating a second app on the GitHub repo is no longer the way to move: it leaves the user two apps.
 
 **kbagent:**
 
@@ -100,7 +115,7 @@ kbagent data-app git-auth-set --project P --app-id N --git-auth organization
 kbagent data-app deploy --project P --app-id N --wait
 ```
 
-It sets `authType` and removes `username` / `#password` / `#sshKey` in one write. Unlike `create`, it never deploys, so the explicit deploy is needed. An app with an `ssh://` URL also needs `--git-repo https://github.com/<org>/<repo>`. It refuses an app on a Keboola-managed repo (see above). Don't switch with `kbagent config update --merge`: the merge can't delete keys, so the old credentials stay next to `authType`, and the deploy fails.
+It sets `authType` and removes `username` / `#password` / `#sshKey` in one write. Unlike `create`, it never deploys, so the explicit deploy is needed. An app with an `ssh://` URL also needs `--git-repo https://github.com/<org>/<repo>`. It refuses an app on a Keboola-managed repo: move that one with `kbagent data-app git-change` (see `--help` for its flags), after the code is copied and the drafts are closed, then deploy. Don't switch with `kbagent config update --merge`: the merge can't delete keys, so the old credentials stay next to `authType`, and the deploy fails.
 
 `kbagent data-app validate-repo` never uses the organization connection. To validate an org-auth repo with it, use a PAT that can read the repo, or check the layout from a local clone.
 
@@ -136,7 +151,10 @@ The **When** column says where each error shows up:
 | Deploy | The organization is not connected, or the App is not installed on the GitHub account | A Keboola organization admin who owns the GitHub organization installs the Keboola GitHub App, then connects the GitHub organization, on `https://connection.<stack>/control/organizations/<org-id>?tab=github` (see Prerequisites) |
 | Create / rebind | URL not `https://HOST/OWNER/REPO`, or (MCP only) a host other than `github.com` / `*.ghe.com`. kbagent doesn't check the host; a host the stack has no GitHub App for fails at deploy (the HTTP 412 row) | Use the `https://github.com/<org>/<repo>` form. Other hosts need a PAT or SSH key |
 | Create / rebind | Org auth combined with credentials | Remove `username` / `#password` / `#sshKey` (kbagent `data-app git-auth-set` does it in one write) |
-| Create / rebind | Rebind or `git-auth-set` refused for a managed repo | Expected: an app on a Keboola-managed repo can't switch. Stay on the managed repo, or create a new app with the user's agreement |
+| Create / rebind | Rebind or `git-auth-set` refused for a managed repo | Expected. Move the app with `change_python_js_data_app_git_repository` or `kbagent data-app git-change` after the code is copied, or stay on the managed repo |
+| Change repository | Refused because drafts are open (HTTP 409) | Delete or publish the drafts, then run the change again |
+| Change repository | The repository or branch can't be read (HTTP 409) | Check the URL, the branch and the access. With organization auth, check the Prerequisites |
+| Change repository | The app is busy (HTTP 409) | Another change, draft or deploy is running for this app. Wait a moment and try again |
 | Deploy | `deploy_data_app(mode='dev')` refused | Expected for every app: deploy prod without `mode`, and preview a change in a draft (`create_python_js_data_app_draft`) |
 | Push token | Write access is waiting for approval (HTTP 400 "not approved") | An owner of the GitHub organization approves the Keboola GitHub App's write access in the organization's GitHub Apps settings. No draft until then |
 | Push token | Read-only role, or a broken organization connection (other HTTP 400) | A read-only role can't push: someone with a write role does it. For a broken connection, the Prerequisites again |
