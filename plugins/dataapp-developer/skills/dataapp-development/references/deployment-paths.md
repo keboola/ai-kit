@@ -201,7 +201,7 @@ kbagent data-app password --app-id N    # if basic-auth
     --git-repo https://github.com/<org>/<repo> --git-auth organization --git-branch main --type python-js --wait
   ```
 
-  It needs the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization ([how](https://help.keboola.com/management/organization/#connect-github)). It takes https GitHub/GHE URLs only. kbagent has no draft command: drafts and previews of such an app go through the MCP. `create` deploys as part of the call, so no separate deploy is needed. To move an existing app on an external repo (PAT or SSH key) over, run `kbagent data-app git-auth-set --app-id N --git-auth organization`, then `data-app deploy --wait`. It refuses an app on a Keboola-managed repo. A missing organization connection only fails at deploy, so confirm it before you create. `create --wait` then deletes the new app unless `--keep-on-failure` is passed. Prerequisites, limits and errors: [github-organization-auth.md](github-organization-auth.md).
+  It needs the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization ([how](https://help.keboola.com/management/organization/#connect-github)). It takes https GitHub/GHE URLs only. kbagent has no draft command: drafts and previews of such an app go through the MCP. `create` deploys as part of the call, so no separate deploy is needed. To move an existing app on an external repo (PAT or SSH key) over, run `kbagent data-app git-change --app-id N --git-repo URL --git-auth organization --deploy`. The same command moves an app off the managed repo, after the code is copied. A missing organization connection only fails at deploy, so confirm it before you create. `create --wait` then deletes the new app unless `--keep-on-failure` is passed. Prerequisites, limits and errors: [github-organization-auth.md](github-organization-auth.md).
 
 - When org auth doesn't fit (GitLab or another host, the organization isn't connected), `--git-pat-env GITHUB_PAT_DATAAPP` is the preferred PAT auth — the plaintext token never appears in argv:
 
@@ -210,7 +210,7 @@ kbagent data-app password --app-id N    # if basic-auth
   kbagent data-app create --project P --git-repo URL --git-username myuser --git-pat-env GITHUB_PAT_DATAAPP ...
   ```
 
-- For Storage config fields (size, auto-suspend, git block), use `kbagent config update` then `kbagent data-app deploy`:
+- For Storage config fields (size, auto-suspend), use `kbagent config update` then `kbagent data-app deploy`. Never use it on the Git section: that goes through `kbagent data-app git-change` (see the table above, and [github-organization-auth.md](github-organization-auth.md)):
 
   ```bash
   kbagent config update --component-id keboola.data-apps --config-id ID --set 'runtime.backend.size="medium"' --merge

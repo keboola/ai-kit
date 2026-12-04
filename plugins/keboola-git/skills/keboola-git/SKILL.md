@@ -24,12 +24,13 @@ If the app's source is in a GitHub repo (`github.com`, or a GHE host the stack i
 kbagent data-app create --project <alias> --name "<Display Name>" --slug <slug> \
   --git-repo https://github.com/<org>/<repo> --git-auth organization --git-branch main --type python-js --wait
 
-# an existing app already on an EXTERNAL repo (PAT / SSH key) -- git-auth-set never deploys
-kbagent data-app git-auth-set --project <alias> --app-id <id> --git-auth organization
-kbagent data-app deploy --project <alias> --app-id <id> --wait
+# an existing app already on an EXTERNAL repo (PAT / SSH key) -- git-change deploys only with --deploy
+kbagent data-app git-change --project <alias> --app-id <id> --git-repo https://github.com/<org>/<repo> --git-branch main --git-auth organization --deploy
 ```
 
-**An app on a Keboola-managed repo moves with its own command.** `git-auth-set` and the MCP rebind refuse it. Every app created from the Keboola Apps page is one. To move it, copy the code to the GitHub repo first (clone the managed repo with `git clone --mirror` and push all branches and tags). Then run `kbagent data-app git-change --project <alias> --app-id <id> --git-repo <url> --git-branch main --git-auth organization --deploy` (`--dry-run` shows the change first), or the MCP tool `change_data_app_git_repository` followed by a deploy. The change doesn't copy code, and without `--deploy` it doesn't deploy. Close open drafts first, and tell the user that the managed repo's push tokens stop working. Or keep the app on the managed repo and copy the code into it (the rest of this skill).
+Change an existing app's Git setup (repository, managed or external, branch, authentication or credentials) only with `git-change` (or the UI action, or the MCP tool `change_data_app_git_repository`), never by editing the configuration's Git section. The call checks that Keboola can read the repository, keeps the managed credentials consistent and takes the app lock.
+
+**An app on a Keboola-managed repo moves with its own command.** `git-auth-set` and `modify_python_js_data_app` refuse it. Every app created from the Keboola Apps page is one. To move it, copy the code to the GitHub repo first (clone the managed repo with `git clone --mirror` and push all branches and tags). Then run `kbagent data-app git-change --project <alias> --app-id <id> --git-repo <url> --git-branch main --git-auth organization --deploy` (`--dry-run` shows the change first), or the MCP tool `change_data_app_git_repository` followed by a deploy. The change doesn't copy code, and without `--deploy` it doesn't deploy. Close open drafts first, and tell the user that the managed repo's push tokens stop working. Or keep the app on the managed repo and copy the code into it (the rest of this skill).
 
 Confirm the prerequisites before creating: a missing connection only shows up at deploy time. `create --wait` then deletes the new app again (unless `--keep-on-failure`), so the user ends up with nothing deployed.
 

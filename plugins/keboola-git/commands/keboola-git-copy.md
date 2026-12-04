@@ -45,8 +45,9 @@ that drives it.
    - **No app yet** (or the user agrees to a new one): `kbagent data-app create --project <alias> --name <app-name>
      --slug <slug> --git-repo <url> --git-auth organization --git-branch <branch> --type python-js --wait`.
      It deploys as part of the call.
-   - **An existing app on an external repo (PAT / SSH key):** `kbagent data-app git-auth-set --project <alias>
-     --app-id <id> --git-auth organization`, then `kbagent data-app deploy --project <alias> --app-id <id> --wait`.
+   - **An existing app on an external repo (PAT / SSH key):** `kbagent data-app git-change --project <alias>
+     --app-id <id> --git-repo <url> --git-branch <branch> --git-auth organization --deploy`. Never edit the
+     configuration's Git section directly: `git-change` checks that the repository can be read and takes the app lock.
    - **An existing app on a Keboola-managed repo** (`--app-id` given, or one found in step 1) moves in two
      steps: copy the code to the GitHub repo, then `kbagent data-app git-change --project <alias> --app-id <id> --git-repo <url> --git-branch <branch> --git-auth organization --deploy`.
      Close open drafts first, and get the user's yes: the managed repo's push tokens stop working. A new app
