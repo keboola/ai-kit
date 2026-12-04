@@ -21,7 +21,7 @@ An empty `configuration_id` is a create, whatever you concluded earlier in the s
 
 > **Never send an empty `configuration_id` without a sentence in your reply saying you are creating a new app and why no existing one fits.**
 
-A stray prod app is a stray repo, and a new app can't take over another app's repo. To move an app to another repository, use `change_python_js_data_app_git_repository`, not a new app.
+A stray prod app is a stray repo, and a new app can't take over another app's repo. To move an app to another repository, use `change_data_app_git_repository`, not a new app.
 
 ## The model: one prod app, its drafts
 
