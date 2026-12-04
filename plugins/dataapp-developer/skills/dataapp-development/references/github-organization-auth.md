@@ -115,7 +115,14 @@ kbagent data-app git-auth-set --project P --app-id N --git-auth organization
 kbagent data-app deploy --project P --app-id N --wait
 ```
 
-It sets `authType` and removes `username` / `#password` / `#sshKey` in one write. Unlike `create`, it never deploys, so the explicit deploy is needed. An app with an `ssh://` URL also needs `--git-repo https://github.com/<org>/<repo>`. It refuses an app on a Keboola-managed repo: move that one with `kbagent data-app git-change` (see `--help` for its flags), after the code is copied and the drafts are closed, then deploy. Don't switch with `kbagent config update --merge`: the merge can't delete keys, so the old credentials stay next to `authType`, and the deploy fails.
+It sets `authType` and removes `username` / `#password` / `#sshKey` in one write. Unlike `create`, it never deploys, so the explicit deploy is needed. An app with an `ssh://` URL also needs `--git-repo https://github.com/<org>/<repo>`. It refuses an app on a Keboola-managed repo: move that one with `kbagent data-app git-change`, after the code is copied and the drafts are closed. It changes only the repository; pass `--deploy` to deploy after, or run `data-app deploy`. Example:
+
+```bash
+kbagent data-app git-change --project P --app-id N --git-repo https://github.com/acme/revenue-dashboard --git-branch main --git-auth organization --dry-run   # inspect first
+kbagent data-app git-change --project P --app-id N --git-repo https://github.com/acme/revenue-dashboard --git-branch main --git-auth organization --deploy
+```
+
+For a PAT use `--git-pat-env`, `--git-pat-file` or `--git-pat-stdin`; for an SSH key `--git-ssh-key-file` or `--git-ssh-key-env`. `--managed` moves an external app back to a new, empty managed repository. `--yes` skips the confirmation. `--entrypoint` is for Streamlit apps only. Don't switch with `kbagent config update --merge`: the merge can't delete keys, so the old credentials stay next to `authType`, and the deploy fails.
 
 `kbagent data-app validate-repo` never uses the organization connection. To validate an org-auth repo with it, use a PAT that can read the repo, or check the layout from a local clone.
 
