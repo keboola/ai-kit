@@ -103,7 +103,7 @@ kbagent data-app create --project <alias> --name "MCP Data App" --slug mcp-data-
 # create deploys the app; run `data-app deploy --wait` only for later redeploys
 ```
 
-An existing MCP app on a Keboola-managed repo isn't rebound with `modify_python_js_data_app`. Copy its code to the GitHub repo, close its drafts, then move it with `change_data_app_git_repository` and deploy. A new app would be a second one. Confirm the organization connection first: a missing one only fails at deploy. On the MCP path the app already exists by then and has to be deleted; kbagent `create --wait` deletes it itself unless `--keep-on-failure` is passed.
+An existing MCP app isn't rebound with `modify_python_js_data_app`, and its configuration's Git section is never edited directly: `change_data_app_git_repository` checks the repository, keeps the managed credentials consistent and takes the app lock. An app on a Keboola-managed repo moves in order: copy its code to the GitHub repo, close its drafts, move it with `change_data_app_git_repository` and deploy. A new app would be a second one. Confirm the organization connection first: a missing one only fails at deploy. On the MCP path the app already exists by then and has to be deleted; kbagent `create --wait` deletes it itself unless `--keep-on-failure` is passed.
 
 To redeploy after a change, push to that GitHub branch and deploy again. `create_python_js_data_app_git_credential` doesn't apply: the app has no managed repo. Errors and limits: `plugins/dataapp-developer/skills/dataapp-development/references/github-organization-auth.md`. Then continue with Secrets and App-level auth below.
 
