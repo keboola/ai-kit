@@ -11,6 +11,7 @@
 - Service discovery
 - Pattern A — Streamlit embed
 - Pattern B — JS data-app embed (`KaiChat`)
+- Kai's text in a chat you draw yourself
 - Tool approval
 - Pre-built skills
 - DIY alternative — Anthropic SDK directly
@@ -96,6 +97,7 @@ What Kai reaches depends on the app's input mapping:
 
 - **Direct-grant input mapping** (`storage.input.read_only_storage_access: false`) — Kai runs in strict mode:
   - It sees only the buckets of the tables named by `source` in the input mapping and `destination` in the output mapping that exist at deploy time, and queries only the tables mapped into the workspace. A table mapped with `source_search` and file input never get a grant. An app with no mapping gives Kai no data at all.
+  - The grant is per bucket, not per table. Kai lists every table of such a bucket with its columns and row count, also the ones the app does not map, and the token itself can read their rows through the Storage API. Only Kai's SQL is limited to the mapped tables. Keep a table the app must not expose in a bucket the app does not map.
   - It gets only read tools: `query_data` (read-only SQL), `get_buckets`, `get_tables`, `get_project_info` and `docs_query`.
   - Kai can still ask the user a question (`AskUserQuestion`), which waits for a decision like a write (see §Tool approval).
 - **Read-only Storage access** (the default) — Kai's token reads every bucket that exists in the app's branch at deploy time, and its queries run in the app's workspace, which reads the whole project's Storage (also a bucket created after the deploy, which Kai's token does not list). Kai is still offered its write tools, which ask for approval (see §Tool approval), but Storage refuses them. Use strict mode to keep Kai to the app's own data and to the read tools.
@@ -260,6 +262,14 @@ What the package docs don't say:
 - In the Python+Node template Python owns `/api/*`, and `KaiChat` needs this relay; there call Kai with kai-client from Python and draw your own chat.
 - No nginx change: the relay turns off buffering for its stream.
 - Local dev without `runtime.kai` may use a project member's token through the relay's personal-token option. Remove the option before you deploy (§Token and headers, rule 3).
+
+## Kai's text in a chat you draw yourself
+
+This applies to a chat the app draws itself: Streamlit (Pattern A, `st.markdown`) or a Python backend with its own chat UI. `<KaiChat />` (Pattern B) draws Kai's answer itself.
+
+Kai's text is GitHub-flavoured markdown, tables included. It can also carry a fenced `next_actions` block at the end of an answer (suggested follow-up questions, one per `- ` line), a fenced `flint` block (a chart as JSON), a fenced `mermaid` block (a diagram), and inline `icon:<name>` words (for example `icon:lock`).
+
+Printed as it comes, these show to the user as raw JSON and stray words. Cut them out of the text before showing it, or render them, e.g. `next_actions` lines as buttons that send the question. While the answer streams, a fenced block can be incomplete: hide it until its closing fence arrives.
 
 ## Tool approval
 
