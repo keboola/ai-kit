@@ -19,7 +19,7 @@ A data app config can read its repo through the Keboola organization's GitHub Ap
 
 At each deploy the platform mints a short-lived, read-only token from oauth-service through that connection. To push, `create_python_js_data_app_git_credential` mints a short-lived write token the same way. Nothing is stored in the configuration: no `username`, no `#password`, no `#sshKey`. Nobody has to create, paste or rotate a PAT.
 
-**Change an existing app's Git setup only with the change call:** the UI action, `kbagent data-app git-change` or `change_data_app_git_repository`. That covers the repository URL, managed or external, the branch, the entrypoint, authentication and credentials. Never edit the Git section of the configuration directly (`update_config`, `kbagent config update`, the JSON editor). The call checks that Keboola can read the repository, keeps the managed credentials consistent and takes the app lock.
+**Change an existing app's Git setup only with the change call:** the **Use your own Git repository** button on the app's page (managed to external only), `kbagent data-app git-change` or `change_data_app_git_repository`. That covers the repository URL, managed or external, the branch, the entrypoint, authentication and credentials. Never edit the Git section of the configuration directly (`update_config`, `kbagent config update`, the JSON editor). The call checks that Keboola can read the repository, keeps the managed credentials consistent and takes the app lock.
 
 ## Contents
 - Prerequisites
