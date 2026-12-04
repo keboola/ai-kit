@@ -70,6 +70,7 @@ Available tools:
 - `create_python_js_data_app_draft`, `delete_python_js_data_app_draft`, `get_data_app_preview_link` — a draft of a Python/JS prod app on a pushed branch, its removal, and a link to look at it.
   With `git_repository="https://github.com/<org>/<repo>"` and `git_auth="organization"` it instead creates a prod app on the customer's private GitHub repo, read through the organization's GitHub connection: no managed repo, no PAT. Drafts and previews work as on a managed repo when prod deploys from `main`. With a `configuration_id` it rebinds an app that is already on an external repo: rebind only when `get_data_apps` shows `is_managed_git_repo: false`. It refuses an app on a Keboola-managed repo, which covers every app created from the Apps page or by Kai. There, a new app needs the user's yes, and your reply has to say why. See [github-organization-auth.md](github-organization-auth.md).
 - `create_python_js_data_app_git_credential(configuration_id)` — mints a push `git_clone_url` for a prod app: a one-time secret on a managed repo, or a token that expires in about an hour (`expires_at`) on an org-auth repo.
+- `change_data_app_git_repository(configuration_id, target, repository, branch, entrypoint, auth_type, username, password, ssh_key)` — moves an existing Python/JS or Streamlit app to another repository (`entrypoint` is for Streamlit only; Python/JS refuses it): `target` is `managed` or `external`, `auth_type` is `organization`, `password`, `ssh_key` or `none`. It does not copy code and does not deploy, and it is refused while drafts are open. Copy the code first, then deploy after. Steps: [github-organization-auth.md](github-organization-auth.md).
 - `query_data`, `get_table`, `get_project_info` — for validating data before writing code.
 
 After `modify_streamlit_data_app`, ALWAYS call `deploy_data_app(action="deploy")` — without this, changes do not take effect. The existing running app keeps serving the previous code.
@@ -170,6 +171,7 @@ Commands:
 | Create new app from git repo    | `kbagent data-app create ...`                                                                      |
 | Create app with a Keboola-managed repo | `kbagent data-app create --project P --name "My App" --slug my-app --type python-js --use-managed-git-repo --no-deploy` |
 | Git credential for a managed repo | `kbagent data-app git-credentials-create --project P --app-id N --type http_token --permissions readWrite --yes` (never print it)|
+| Move an app to another repo | `kbagent data-app git-change --project P --app-id N --git-repo URL --git-branch main --git-auth organization` (add `--dry-run` to inspect, `--deploy` to deploy after a real change, `--managed` instead of `--git-repo` to go back to managed). Copy the code and close drafts first |
 | Redeploy latest code            | `kbagent data-app deploy --project P --app-id N --wait`                                            |
 | Wake auto-suspended app         | `kbagent data-app start --app-id N`                                                                |
 | Suspend                         | `kbagent data-app stop --app-id N`                                                                 |
@@ -199,7 +201,7 @@ kbagent data-app password --app-id N    # if basic-auth
     --git-repo https://github.com/<org>/<repo> --git-auth organization --git-branch main --type python-js --wait
   ```
 
-  It needs the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization ([how](https://help.keboola.com/management/organization/#connect-github)). It takes https GitHub/GHE URLs only. kbagent has no draft command: drafts and previews of such an app go through the MCP. `create` deploys as part of the call, so no separate deploy is needed. To move an existing app on an external repo (PAT or SSH key) over, run `kbagent data-app git-auth-set --app-id N --git-auth organization`, then `data-app deploy --wait`. It refuses an app on a Keboola-managed repo. A missing organization connection only fails at deploy, so confirm it before you create. `create --wait` then deletes the new app unless `--keep-on-failure` is passed. Prerequisites, limits and errors: [github-organization-auth.md](github-organization-auth.md).
+  It needs the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization ([how](https://help.keboola.com/management/organization/#connect-github)). It takes https GitHub/GHE URLs only. kbagent has no draft command: drafts and previews of such an app go through the MCP. `create` deploys as part of the call, so no separate deploy is needed. To move an existing app on an external repo (PAT or SSH key) over, run `kbagent data-app git-change --app-id N --git-repo URL --git-auth organization --deploy`. The same command moves an app off the managed repo, after the code is copied. A missing organization connection only fails at deploy, so confirm it before you create. `create --wait` then deletes the new app unless `--keep-on-failure` is passed. Prerequisites, limits and errors: [github-organization-auth.md](github-organization-auth.md).
 
 - When org auth doesn't fit (GitLab or another host, the organization isn't connected), `--git-pat-env GITHUB_PAT_DATAAPP` is the preferred PAT auth — the plaintext token never appears in argv:
 
@@ -208,7 +210,7 @@ kbagent data-app password --app-id N    # if basic-auth
   kbagent data-app create --project P --git-repo URL --git-username myuser --git-pat-env GITHUB_PAT_DATAAPP ...
   ```
 
-- For Storage config fields (size, auto-suspend, git block), use `kbagent config update` then `kbagent data-app deploy`:
+- For Storage config fields (size, auto-suspend), use `kbagent config update` then `kbagent data-app deploy`. Never use it on the Git section: that goes through `kbagent data-app git-change` (see the table above, and [github-organization-auth.md](github-organization-auth.md)):
 
   ```bash
   kbagent config update --component-id keboola.data-apps --config-id ID --set 'runtime.backend.size="medium"' --merge
