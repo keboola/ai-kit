@@ -19,7 +19,7 @@ A data app config can read its repo through the Keboola organization's GitHub Ap
 
 At each deploy the platform mints a short-lived, read-only token from oauth-service through that connection. To push, `create_python_js_data_app_git_credential` mints a short-lived write token the same way. Nothing is stored in the configuration: no `username`, no `#password`, no `#sshKey`. Nobody has to create, paste or rotate a PAT.
 
-**Change an existing app's Git setup only with the change call:** the app's page (**Use your own Git repository** on a managed repo, **Use a Keboola-managed repository** below the Git form on an external repo; to change an external repo's settings, use the Git form), `kbagent data-app git-change` or `change_data_app_git_repository`. That covers the repository URL, managed or external, the branch, the entrypoint, authentication and credentials. Never edit the Git section of the configuration directly (`update_config`, `kbagent config update`, the JSON editor). The call checks that Keboola can read the repository, keeps the managed credentials consistent and takes the app lock.
+**Change an existing app's Git setup only with the change call:** the app's page (**Use your own Git repository** on a managed repo, **Use a Keboola-managed repository** below the Git form on an external repo; to change an external repo's settings, use the Git form), `kbagent data-app git-change` or `change_data_app_git_repository`. That covers the repository URL, managed or external, the branch, the entrypoint, authentication and credentials. Never edit the Git section of the configuration directly (`update_config`, `kbagent config update`, `kbagent sync push`, the JSON editor). `modify_python_js_data_app` and `kbagent data-app git-auth-set` go through the same change call, so they are fine. The call checks that Keboola can read the repository, keeps the managed credentials consistent and takes the app lock.
 
 ## Contents
 - Prerequisites
@@ -52,7 +52,7 @@ Both buttons are on the organization's GitHub tab: `https://connection.<stack>/c
 | Short-lived push token | `create_python_js_data_app_git_credential` returns a token valid for about an hour (`expires_at`), for that one repository. On a 401/403, mint a new one and `git remote set-url`. It needs the GitHub organization owner to approve the GitHub App's write access |
 | The draft flow assumes prod on `main` | Drafts and their preview links work as on a managed repo, branched off `main`, and promote pushes back to `main`. For an app on another branch, push to its branch and redeploy prod |
 | `main` may move and may be protected | Before promote, merge `origin/main` into the draft branch. When the push to `main` is refused, open a pull request with the push token and redeploy prod once it is merged |
-| An app on a Keboola-managed repo moves in two steps | `modify_python_js_data_app` rebind refuses it. Move it with `change_data_app_git_repository` after the code is copied (see below) |
+| An app on a Keboola-managed repo moves in two steps | Move it with `change_data_app_git_repository` or `kbagent data-app git-change` after the code is copied (see below) |
 | Exclusive with credentials | A `git` block with `authType: organization` and a `username` / `#password` / `#sshKey` is rejected |
 
 When one of these rules it out (a GitLab repo, say), fall back to the Keboola-managed repo (`keboola-git` skill) or to a PAT or SSH key.
@@ -75,9 +75,9 @@ modify_python_js_data_app(
 deploy_data_app(action="deploy", configuration_id="<id-from-above>")   # prod mode
 ```
 
-`modify_python_js_data_app` with a `configuration_id` doesn't change an app's Git setup: use `change_data_app_git_repository` for every existing app. That covers an app already on an external repo (`is_managed_git_repo: false`): call it with `target="external"`, the repository and `auth_type="organization"`. Its stored credentials are dropped.
+For an existing app, `modify_python_js_data_app` with a `configuration_id` (`git_repository`, `git_auth`, `branch`) and `kbagent data-app git-auth-set` go through the same change call as `change_data_app_git_repository`, so they are fine for a repository or sign-in change on an app already on an external repo (`is_managed_git_repo: false`). `change_data_app_git_repository` with `target="external"`, the repository and `auth_type="organization"` does the same. Its stored credentials are dropped.
 
-**An app on a Keboola-managed repo** (`is_managed_git_repo: true`, or not reported) is the case that needs care. That covers every app created from the Keboola Apps page or by Kai. `modify_python_js_data_app` and `kbagent data-app git-auth-set` both refuse it. `change_data_app_git_repository` changes only where the app reads its code from: it does not copy code and does not deploy. So the order matters:
+**An app on a Keboola-managed repo** (`is_managed_git_repo: true`, or not reported) is the case that needs care. That covers every app created from the Keboola Apps page or by Kai. Move it with `change_data_app_git_repository` or `kbagent data-app git-change`. It changes only where the app reads its code from: it does not copy code and does not deploy. So the order matters:
 
 1. **Get the user's yes.** After the move, the managed repo is no longer the app's repo, and its push tokens stop working. Drafts and previews then need a GitHub repo with organization auth.
 2. **Close open drafts** (delete or publish them). The change is refused while a draft exists.
@@ -109,7 +109,7 @@ kbagent data-app create --project P --name "Revenue Dashboard" --slug revenue-da
 
 `create` deploys the app as part of the call, so don't run a separate `data-app deploy` after it. `--slug` is required. `--git-auth organization` excludes `--git-public`, `--git-username`, the `--git-pat-*` flags and `--use-managed-git-repo`.
 
-To switch an existing app (on an external repo with a PAT or SSH key, or on the managed repo) to org auth, use `git-change`. Don't use `git-auth-set` or `config update` for it: they write the configuration directly. For an app on the managed repo, copy the code and close the drafts first. Example:
+To switch an existing app (on an external repo with a PAT or SSH key, or on the managed repo) to org auth, use `git-change` or `git-auth-set`. Don't use `config update`, `sync push` or a hand edit for it: they write the configuration directly. For an app on the managed repo, copy the code and close the drafts first. Example:
 
 ```bash
 kbagent data-app git-change --project P --app-id N --git-repo https://github.com/acme/revenue-dashboard --git-branch main --git-auth organization --dry-run   # inspect first
@@ -142,7 +142,7 @@ Without the MCP (kbagent has no draft command), or for an app on another branch:
 
 The **When** column says where each error shows up:
 
-- **Create / rebind:** `modify_python_js_data_app`, `kbagent data-app create` or `git-auth-set`. These refuse the request before anything is written.
+- **Create / rebind:** `modify_python_js_data_app`, `kbagent data-app create` or `git-auth-set`. On a refusal nothing is written.
 - **Change repository:** `change_data_app_git_repository` or `kbagent data-app git-change`.
 - **Deploy:** `deploy_data_app`, the deploy inside `kbagent data-app create --wait`, `deploy --wait`, or `kbagent data-app runs`.
 - **Push token:** `create_python_js_data_app_git_credential`, before a draft or a promote.
@@ -153,7 +153,7 @@ The **When** column says where each error shows up:
 | Deploy | The organization is not connected, or the App is not installed on the GitHub account | A Keboola organization admin who owns the GitHub organization installs the Keboola GitHub App, then connects the GitHub organization, on `https://connection.<stack>/control/organizations/<org-id>?tab=github` (see Prerequisites) |
 | Create / rebind | URL not `https://HOST/OWNER/REPO`, or (MCP only) a host other than `github.com` / `*.ghe.com`. kbagent doesn't check the host; a host the stack has no GitHub App for fails at deploy (the HTTP 412 row) | Use the `https://github.com/<org>/<repo>` form. Other hosts need a PAT or SSH key |
 | Create / rebind | Org auth combined with credentials | Remove `username` / `#password` / `#sshKey` (`kbagent data-app git-change --git-auth organization` does it in one call) |
-| Create / rebind | Rebind or `git-auth-set` refused for a managed repo, or any request to change an app's Git setup through `modify_python_js_data_app` | Expected. Move the app with `change_data_app_git_repository` or `kbagent data-app git-change` after the code is copied, or stay on the managed repo |
+| Create / rebind | Rebind or `git-auth-set` refused on an app that is on a managed repo | To leave the managed repo, use `change_data_app_git_repository` or `kbagent data-app git-change` after the code is copied, or stay on the managed repo |
 | Change repository | Refused because drafts are open (HTTP 409) | Delete or publish the drafts, then run the change again |
 | Change repository | The repository or branch can't be read (HTTP 409) | Check the URL, the branch and the access. With organization auth, check the Prerequisites |
 | Change repository | The app is busy (HTTP 409) | Another change, draft or deploy is running for this app. Wait a moment and try again |
