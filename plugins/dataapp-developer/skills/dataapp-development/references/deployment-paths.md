@@ -171,7 +171,7 @@ Commands:
 | Create new app from git repo    | `kbagent data-app create ...`                                                                      |
 | Create app with a Keboola-managed repo | `kbagent data-app create --project P --name "My App" --slug my-app --type python-js --use-managed-git-repo --no-deploy` |
 | Git credential for a managed repo | `kbagent data-app git-credentials-create --project P --app-id N --type http_token --permissions readWrite --yes` (never print it)|
-| Move an app to another repo | `kbagent data-app git-change --project P --app-id N --git-repo URL --git-branch main --git-auth organization` (add `--dry-run` to inspect, `--deploy` to deploy after a real change, `--managed` instead of `--git-repo` to go back to managed). Copy the code and close drafts first |
+| Move an app to another repo | `kbagent data-app git-change --project P --app-id N --git-repo URL --git-branch main --git-auth organization` (add `--dry-run` to inspect, `--deploy` to deploy right after the change; it always deploys, `--managed` instead of `--git-repo` to go back to managed). Copy the code and close drafts first |
 | Redeploy latest code            | `kbagent data-app deploy --project P --app-id N --wait`                                            |
 | Wake auto-suspended app         | `kbagent data-app start --app-id N`                                                                |
 | Suspend                         | `kbagent data-app stop --app-id N`                                                                 |

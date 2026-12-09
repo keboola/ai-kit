@@ -50,7 +50,7 @@ that drives it.
      configuration's Git section directly: `git-change` checks that the repository can be read and takes the app lock.
    - **An existing app on a Keboola-managed repo** (`--app-id` given, or one found in step 1) moves in two
      steps: copy the code to the GitHub repo, then `kbagent data-app git-change --project <alias> --app-id <id> --git-repo <url> --git-branch <branch> --git-auth organization --deploy`.
-     Close open drafts first, and get the user's yes: the managed repo's push tokens stop working. A new app
+     Close open drafts first, and get the user's yes: the managed repo is deleted and its push tokens stop working at once. A new app
      would be a second app next to it, so don't create one. Otherwise continue with step 1.
 
    Stop here once the org-auth app deploys. Details: the `keboola-git` skill, §Source already on GitHub?
