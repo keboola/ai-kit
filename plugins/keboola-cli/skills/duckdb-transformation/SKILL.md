@@ -25,6 +25,8 @@ designed for fast SQL analytics. It is a cost-effective alternative to Snowflake
 - Parallel execution of independent scripts
 - Rich SQL dialect with modern quality-of-life extensions
 
+DuckDB is OLAP: it suits batch `SELECT`-heavy transformations, not frequent row-level `INSERT`/`UPDATE`.
+
 ## Configuration
 
 ### Component ID

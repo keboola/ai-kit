@@ -249,7 +249,7 @@ You can combine both: DuckDB for the shared cache + `@st.cache_data` for derived
 
 ## Verifying the cache is complete
 
-A cache silently holding a fraction of the table is worse than no cache — the dashboard stays fast and green while every KPI built on it is wrong. After each `refresh()`, compare `rowCount`/`_row_count` against the table's real row count from `get_tables`' `rows_count` field (with the table in `table_ids`) (or `SELECT COUNT(*)` against the source), and log/alert on a mismatch instead of trusting the pull silently succeeded:
+A cache silently holding a fraction of the table is worse than no cache — the dashboard stays fast and green while every KPI built on it is wrong. After each `refresh()`, compare `rowCount`/`_row_count` against the table's real row count from `get_tables`' `rows_count` field (with the table in `table_ids`) or from `SELECT COUNT(*)` against the source — use the count where `rows_count` is null, as it is in a row-level-security project — and log/alert on a mismatch instead of trusting the pull silently succeeded:
 
 ```javascript
 const expected = await getExpectedRowCount(); // e.g. mcp get_tables(table_ids=[...]) → rows_count
