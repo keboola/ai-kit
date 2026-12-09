@@ -574,7 +574,13 @@ def cmd_push(client: Client, args: argparse.Namespace) -> Any:
     uuid = args.model
     if not uuid and not (isinstance(model.get("name"), str) and model["name"].strip()):
         raise MetastoreError("The model file needs a non-empty name (or pass --model UUID)", 1)
-    if not uuid:
+    if uuid:
+        found = next((m for m in client.get("semantic-model") if m.get("id") == uuid), None)
+        if found is None:
+            raise MetastoreError(f"No semantic model {uuid}", 1)
+        if attrs(found).get("sql_dialect") != "Snowflake":
+            raise MetastoreError("push writes Snowflake FQNs; this model is not Snowflake (UT-6676)", 1)
+    else:
         # Snowflake only: fqn() builds the Snowflake form; BigQuery needs the table's
         # backendPath (UT-6676).
         uuid = create_model(client, model.get("name"), model.get("description"), "Snowflake")

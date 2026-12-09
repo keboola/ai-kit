@@ -260,12 +260,24 @@ def test_push_retries_only_retryable_errors(tmp_path, monkeypatch):
     monkeypatch.setattr(ms.time, "sleep", lambda _s: None)
     f = tmp_path / "m.json"
     f.write_text(json.dumps({"name": "M", "metrics": [{"name": "A"}, {"name": "B"}]}))
-    c = FakeClient({}, {("POST", "semantic-metric"): [ms.MetastoreError("503", retryable=True),
+    c = FakeClient({"semantic-model": [{"id": "U", "attributes": {"sql_dialect": "Snowflake"}}]},
+                   {("POST", "semantic-metric"): [ms.MetastoreError("503", retryable=True),
                                                        ms.MetastoreError("422 bad")]})
     out = ms.cmd_push(c, _args(file=str(f), model="U"))
     res = out["results"]["semantic-metric"]
     assert res["ok"] == 1 and [x["error"] for x in res["failed"]] == ["422 bad"]
     assert sum(1 for call in c.calls if call[1] == "semantic-metric") == 3  # one retry, one give-up
+
+
+@pytest.mark.parametrize("models", [[], [{"id": "U", "attributes": {"sql_dialect": "BigQuery"}}],
+                                    [{"id": "U", "attributes": None}]])
+def test_push_into_existing_model_needs_snowflake(tmp_path, models):
+    f = tmp_path / "m.json"
+    f.write_text(json.dumps({"name": "M", "metrics": [{"name": "A"}]}))
+    c = FakeClient({"semantic-model": models})
+    with pytest.raises(ms.MetastoreError):
+        ms.cmd_push(c, _args(file=str(f), model="U"))
+    assert not c.calls
 
 
 @pytest.mark.parametrize("model", [[], {"metrics": "x"}, {"metrics": [1]},
