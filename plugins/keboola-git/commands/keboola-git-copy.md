@@ -40,7 +40,7 @@ that drives it.
    straight from that repo with organization auth instead: no copy, no PAT, no 15MB cap, and drafts and
    previews through the MCP draft flow (`dataapp-developer`). It needs the Keboola GitHub App installed on the GitHub organization and that
    organization connected to the Keboola organization, by a Keboola organization admin who owns the GitHub
-   organization (https://help.keboola.com/management/organization/#connect-github). Have the user confirm both: a missing connection only fails at
+   organization (https://help.keboola.com/management/organization/#connect-github). With the MCP connected, check first with `check_data_app_git_repository` and stop if `can_change` is false. Otherwise have the user confirm both: a missing connection only fails at
    deploy (`create --wait` then deletes the new app unless `--keep-on-failure`). If they choose it:
    - **No app yet** (or the user agrees to a new one): `kbagent data-app create --project <alias> --name <app-name>
      --slug <slug> --git-repo <url> --git-auth organization --git-branch <branch> --type python-js --wait`.
