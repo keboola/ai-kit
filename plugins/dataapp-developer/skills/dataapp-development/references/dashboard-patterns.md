@@ -34,7 +34,7 @@ query = f'''
 result = execute_query(query)
 ```
 
-`table_fqn` is the fully qualified name from `mcp__keboola__get_table`'s `fully_qualified_name` field — `"<DATABASE>"."<BUCKET>"."<TABLE>"`. Always use the full FQN with the database prefix; without it, Data Catalog (cross-project linked) tables don't resolve.
+`table_fqn` is the fully qualified name from `mcp__keboola__get_tables`' `fully_qualified_name` field (with the table in `table_ids`) — `"<DATABASE>"."<BUCKET>"."<TABLE>"`. Always use the full FQN with the database prefix; without it, Data Catalog (cross-project linked) tables don't resolve. If the field is null (on BigQuery, alias tables linked from another project), the table is not queryable from this project.
 
 Why aggregate in SQL: Snowflake (and similar warehouses) are optimised for this. Loading rows into Python serializes them over the network and burns app memory. SQL aggregation stays in the engine where the data already lives.
 

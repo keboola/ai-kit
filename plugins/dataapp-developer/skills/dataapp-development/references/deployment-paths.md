@@ -70,7 +70,7 @@ Available tools:
 - `create_python_js_data_app_draft`, `delete_python_js_data_app_draft`, `get_data_app_preview_link` — a draft of a Python/JS prod app on a pushed branch, its removal, and a link to look at it.
   With `git_repository="https://github.com/<org>/<repo>"` and `git_auth="organization"` it instead creates a prod app on the customer's private GitHub repo, read through the organization's GitHub connection: no managed repo, no PAT. Drafts and previews work as on a managed repo when prod deploys from `main`. With a `configuration_id` it rebinds an app that is already on an external repo: rebind only when `get_data_apps` shows `is_managed_git_repo: false`. It refuses an app on a Keboola-managed repo, which covers every app created from the Apps page or by Kai. There, a new app needs the user's yes, and your reply has to say why. See [github-organization-auth.md](github-organization-auth.md).
 - `create_python_js_data_app_git_credential(configuration_id)` — mints a push `git_clone_url` for a prod app: a one-time secret on a managed repo, or a token that expires in about an hour (`expires_at`) on an org-auth repo.
-- `query_data`, `get_table`, `get_project_info` — for validating data before writing code.
+- `query_data`, `get_tables`, `get_project_info` — for validating data before writing code.
 
 After `modify_streamlit_data_app`, ALWAYS call `deploy_data_app(action="deploy")` — without this, changes do not take effect. The existing running app keeps serving the previous code.
 
@@ -143,7 +143,7 @@ Best fit for:
 
 **Typical loop:**
 
-1. Validate data with `query_data` / `get_table` (MCP).
+1. Validate data with `query_data` / `get_tables` (MCP).
 2. Edit code locally with Read/Edit/Write.
 3. Push to the draft branch (Python/JS) or paste via `modify_streamlit_data_app` (Streamlit Code mode).
 4. Streamlit: `deploy_data_app(action="deploy", ...)` via MCP, or `kbagent data-app deploy --wait` if Path C. Python/JS: no deploy; the draft serves the push.

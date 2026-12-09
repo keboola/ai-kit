@@ -61,7 +61,7 @@ See `skills/mcp-data-app/SKILL.md` for the full workflow.
 **What it covers:**
 
 - The semantic layer already carries the physical mapping (`semantic-dataset` `tableId`/`fqn`, `semantic-metric` SQL) — the business-facing display names are labels, not physical columns
-- The one rule the MCP system-prompt workflow doesn't spell out: confirm the real columns via Keboola MCP (e.g. `get_table` on the dataset's `tableId`) and use the metric SQL verbatim before embedding any query
+- The one rule the MCP system-prompt workflow doesn't spell out: confirm the real columns via Keboola MCP (e.g. `get_tables` with the dataset's `tableId` in `table_ids`) and use the metric SQL verbatim before embedding any query
 - A worked example of the failure it prevents (dashboard built from semantic display names ≠ physical columns in `out.c-nyc-aggregations-duckdb.rpt_*`)
 
 ## MCP Servers
