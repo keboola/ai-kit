@@ -86,9 +86,19 @@ All properties should be at the same level in the schema. Don't nest conditional
 }
 ```
 
-### 3. Test the Schema with `/schema-test`
+### 3. Test the Schema with the schema tester
 
-Test the schema with `/schema-test` (runs `scripts/component_schema_tester.py`), which renders `component_config/` with the Keboola form renderer so you can check conditional fields and sync actions. See [references/schema-tester.md](references/schema-tester.md).
+Test a schema change with the schema tester, not with unit tests you write yourself: it renders
+`component_config/` with the Keboola form renderer, which is what decides whether conditional
+fields and sync actions work. From the component root:
+
+```bash
+uv run --with flask --with flask-cors python "${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/component_schema_tester.py" component_config --port 8000
+```
+
+Run it in the background, check `curl -s localhost:8000/api/schemas` returns the schema, and give
+the user `http://localhost:8000` to click through the conditional fields. The user can start the
+same thing with `/schema-test`. See [references/schema-tester.md](references/schema-tester.md).
 
 ### 4. Use Playwright MCP for Automated Tests
 
@@ -285,7 +295,7 @@ When a user asks you to work on configuration schemas, follow this workflow:
 - Use `#` prefix for encrypted fields
 
 ### 3. Test
-Test the schema with `/schema-test` (runs `scripts/component_schema_tester.py`).
+Run the schema tester (step 3 above, or `/schema-test`).
 
 ### 4. For Critical Schemas, Recommend Playwright Tests
 For production components, suggest automated testing with Playwright MCP.

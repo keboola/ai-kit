@@ -599,7 +599,8 @@ To improve this plugin:
 
 ### 3.6.0 (2026-12-09)
 - **REMOVED**: `component-builder`, `tester` and `ui-developer` stub agents; skills no longer force delegation through the Task tool and point at sibling skills instead
-- **FIXED**: build-component-ui pointed at a non-existent `tools/schema-tester/start-server.sh`; it now uses `/schema-test`
+- **FIXED**: build-component-ui pointed at a non-existent `tools/schema-tester/start-server.sh`; it now runs the schema tester itself (and the user can use `/schema-test`) instead of writing its own tests
+- **FIXED**: `/schema-test` installed Flask with `pip3`, which fails on a PEP 668 system Python; it now runs the tester with `uv run --with flask`
 - **FIXED**: `/schema-test` resolved the tester script from an unset `$PLUGIN_PATH` and parsed `--port` with GNU-only `grep -P`; it now uses `${CLAUDE_PLUGIN_ROOT}` and a bash regex
 - **BREAKING**: the removed agents (`@component-builder`, `@tester`, `@ui-developer`) are gone; use the `develop-component`, `test-component` and `build-component-ui` skills
 - **FIXED**: debug-component uses the current Keboola MCP tool names (`get_jobs`, `get_configs`) and re-runs a job with `run_job` only after the user agrees

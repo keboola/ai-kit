@@ -30,20 +30,15 @@ python3 -m json.tool "$COMPONENT_CONFIG/configSchema.json" > /dev/null || { echo
 python3 -m json.tool "$COMPONENT_CONFIG/configRowSchema.json" > /dev/null 2>&1 || true
 ```
 
-### 3. Ensure Flask is available
-
-```bash
-python3 -c "import flask" 2>/dev/null || pip3 install flask flask-cors -q
-```
-
-### 4. Start server and open browser
+### 3. Start server and open browser
 
 ```bash
 PORT=8000
 [[ "$ARGUMENTS" =~ --port[[:space:]]+([0-9]+) ]] && PORT="${BASH_REMATCH[1]}"
 
 SCRIPT="${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/component_schema_tester.py"
-python3 "$SCRIPT" "$COMPONENT_CONFIG" --port "$PORT" &
+# uv supplies Flask without touching the system Python (pip3 install fails under PEP 668).
+uv run --with flask --with flask-cors python "$SCRIPT" "$COMPONENT_CONFIG" --port "$PORT" &
 
 sleep 2
 
