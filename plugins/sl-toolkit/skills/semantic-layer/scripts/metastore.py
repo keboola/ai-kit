@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -55,8 +56,9 @@ class MetastoreError(Exception):
     def __init__(self, message: str, exit_code: int = 2, retryable: bool = False) -> None:
         super().__init__(message)
         self.exit_code = exit_code
-        # True only when the request surely did not take effect (no connection,
-        # or a gateway error), so repeating it cannot create a duplicate.
+        # True only when the request surely did not take effect (no connection, or
+        # 503 Service Unavailable), so repeating it cannot create a duplicate. 502/504
+        # are not retried: the metastore may have created the item behind the gateway.
         self.retryable = retryable
 
 
@@ -203,11 +205,11 @@ class Client:
         except urllib.error.HTTPError as e:
             detail = e.read().decode(errors="replace")[:500]
             raise MetastoreError(f"{method} {url} → {e.code}: {detail}",
-                                 retryable=e.code in (502, 503, 504)) from None
+                                 retryable=e.code == 503) from None
         except urllib.error.URLError as e:
-            # Raised before a response arrived (DNS, refused connection).
+            # Only DNS failures and refused connections surely happened before the request was sent.
             raise MetastoreError(f"{method} {url} failed: {e.reason}",
-                                 retryable=not isinstance(e.reason, TimeoutError)) from None
+                                 retryable=isinstance(e.reason, (socket.gaierror, ConnectionRefusedError))) from None
         except (TimeoutError, OSError) as e:
             raise MetastoreError(f"{method} {url} failed: {e}") from None
         try:
@@ -570,6 +572,8 @@ def cmd_push(client: Client, args: argparse.Namespace) -> Any:
     model = check_model_shape(load_json_arg("@" + args.file))
     db = db_name(client.project_id())
     uuid = args.model
+    if not uuid and not (isinstance(model.get("name"), str) and model["name"].strip()):
+        raise MetastoreError("The model file needs a non-empty name (or pass --model UUID)", 1)
     if not uuid:
         uuid = create_model(client, model.get("name"), model.get("description"), args.dialect)
     report: dict[str, Any] = {"model": uuid, "db": db, "results": {}}
