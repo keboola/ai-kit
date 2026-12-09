@@ -15,8 +15,8 @@ Schema discovery → SQL context → business questions → generate → validat
 
 ## Step 0 — Setup
 
-Load the `semantic-layer` skill; `MS` below stands for `python3 <skill>/scripts/metastore.py`
-with the skill's base directory.
+Load the `semantic-layer` skill; `MS` below stands for
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py"` (scripts/metastore.py of that skill).
 
 ```bash
 export KBAGENT_CONVERSATION_ID="$(uuidgen)"

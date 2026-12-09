@@ -9,8 +9,8 @@ argument-hint: "[project-alias] [--deep]"
 
 # Validate Semantic Layer Model
 
-Load the `semantic-layer` skill; `MS` below stands for `python3 <skill>/scripts/metastore.py`
-with the skill's base directory.
+Load the `semantic-layer` skill; `MS` below stands for
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py"` (scripts/metastore.py of that skill).
 
 ## 1. Resolve project + model
 

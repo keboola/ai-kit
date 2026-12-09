@@ -26,7 +26,7 @@ files → user confirms → push via `sl-toolkit` or direct REST. Companion to
 ## Working Directory Context
 
 Run everything from the **user's project root**. `scripts/migrate.py` lives in the plugin
-directory (`<plugin>`, two levels above this skill's base directory) and writes only to the
+directory (`${CLAUDE_PLUGIN_ROOT}`) and writes only to the
 `--output` directory you pass, by default `./out/` in the user's project.
 
 ---
@@ -71,7 +71,7 @@ Persist answers as `BUCKET_PREFIX`, `MODEL_NAME`, `MODEL_DISPLAY`, `DIALECT`.
 ## Step 2 — Run the migrator
 
 ```bash
-python3 <plugin>/scripts/migrate.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/migrate.py" \
   --input "<INPUT_DIR>" \
   --input-format "$FORMAT" \
   --bucket-prefix "$BUCKET_PREFIX" \

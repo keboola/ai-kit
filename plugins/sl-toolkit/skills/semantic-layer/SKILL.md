@@ -21,7 +21,7 @@ For **add / edit / remove** operations, work conversationally with `scripts/meta
 ## Working Directory Context
 
 Run `scripts/metastore.py` from the **user's project root** as
-`python3 <skill>/scripts/metastore.py …`, where `<skill>` is this skill's base directory. It
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py" …` (written `MS` below). It
 writes only where you point it (`snapshot --out`), never into the skill directory.
 
 ---
@@ -31,13 +31,13 @@ writes only where you point it (`snapshot --out`), never into the skill director
 `metastore.py` resolves credentials itself, first match wins:
 
 1. `--project ALIAS` — a project registered in kbagent. List them with
-   `python3 <skill>/scripts/metastore.py projects` (runs `kbagent --json project list`).
+   `MS projects` (runs `kbagent --json project list`).
    Use the alias the user names, the only one if there is one, otherwise ask. **Never
    auto-select among several.**
 2. `KBC_TOKEN` + `KBC_STACK_URL` (or `KBC_URL`) environment variables.
 3. Neither: ask the user for a **Storage API token** (Keboola UI → Settings → API Tokens) and
    the **connection URL** (e.g. `connection.eu-central-1.keboola.com`), then pass them as
-   `KBC_TOKEN=… KBC_STACK_URL=… python3 <skill>/scripts/metastore.py …`.
+   `KBC_TOKEN=… KBC_STACK_URL=… MS …`.
 
 Check the result with `whoami`: it prints the stack, the metastore URL, the project id and the
 Snowflake DB. The metastore host is the connection host with `connection.` swapped for
