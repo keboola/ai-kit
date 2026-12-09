@@ -24,7 +24,7 @@ CRUD operations don't need a slash command — just work conversationally:
 > *"Rename the Revenue metric to Total Revenue"*
 > *"Remove the test_metric constraint"*
 
-The `semantic-layer` skill auto-loads and provides the full API procedures, payload shapes, rollback logic, and cascade-rename handling.
+The `semantic-layer` skill auto-loads; it runs `skills/semantic-layer/scripts/metastore.py` for every metastore call and documents the payload shapes, validation rules and cascade-rename handling.
 
 ## Requirements
 
@@ -33,12 +33,12 @@ The `semantic-layer` skill auto-loads and provides the full API procedures, payl
 
 ## Auth
 
-Credentials resolved automatically via 3-step fallback:
-1. `KBC_TOKEN` + `KBC_STACK_URL` / `KBC_URL` environment variables
-2. kbagent config (`~/Library/Application Support/keboola-agent-cli/config.json`)
-3. Prompted interactively
+`scripts/metastore.py` resolves credentials, first match wins:
+1. `--project ALIAS` — a project registered in kbagent (`metastore.py projects` lists them via `kbagent --json project list`; the token comes from kbagent's config, found the way kbagent finds it on macOS, Linux and Windows)
+2. `KBC_TOKEN` + `KBC_STACK_URL` / `KBC_URL` environment variables
+3. Otherwise Claude asks for a token and connection URL
 
-Supports GCP, AWS, and Azure stacks — metastore region derived automatically from the connection URL.
+The metastore URL is the connection URL with `connection.` swapped for `metastore.`, on GCP, AWS and Azure alike (`connection.keboola.com` → `metastore.keboola.com`). A host that does not start with `connection.` is an error.
 
 ## Key design decisions
 
@@ -52,8 +52,9 @@ Supports GCP, AWS, and Azure stacks — metastore region derived automatically f
 
 ## Versioning
 
-Current version: **3.0.0**
+Current version: **3.1.0**
 
 - v1.0.0 — single monolithic `semantic-layer` build-wizard skill (as `sl-builder`)
 - v2.0.0 — 3 focused commands + CRUD in reference skill; multi-cloud auth; constraint push fix; cascade rename with rollback (as `sl-builder`)
 - v3.0.0 — renamed `sl-builder` → `sl-toolkit` to reflect the expanded scope (build + show + validate + conversational CRUD). No functional changes from v2.0.0; reinstall under the new slug.
+- v3.1.0 — AWS stacks reach their own metastore (they used to go to `us-east4.gcp`). Metastore code moved from the markdown into the tested `scripts/metastore.py`; no macOS-only kbagent config path.

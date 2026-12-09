@@ -38,6 +38,22 @@ jobs:
       - name: Run the consistency checks of the rls-toolkit skill
         run: uv run --with pytest --with jsonschema pytest -q plugins/rls-toolkit/tests
 
+  semantic-layer-tests:
+    name: "sl-toolkit and powerbi-to-sl tests"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Python
+        run: uv python install 3.12
+
+      # Both suites have a test_smoke.py; importlib mode lets one session hold both.
+      - name: Run the sl-toolkit and powerbi-to-sl tests
+        run: uv run --python 3.12 --with-requirements plugins/sl-toolkit/tests/requirements.txt pytest -q --import-mode=importlib plugins/sl-toolkit/tests plugins/powerbi-to-sl/tests
+
   python-template-tests:
     name: "Python data app template tests"
     runs-on: ubuntu-latest
