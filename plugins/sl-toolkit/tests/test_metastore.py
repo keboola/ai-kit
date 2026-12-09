@@ -224,7 +224,7 @@ def test_push_posts_every_type_with_project_fqn(tmp_path):
         glossary=[{"term": "ARR", "definition": "x"}],
         relationships=[{"name": "r", "from": "out.c-g.FACT", "to": "out.c-g.FACT", "on": "1=1"}])}))
     c = FakeClient({})
-    out = ms.cmd_push(c, _args(file=str(f), model=None, dialect="Snowflake"))
+    out = ms.cmd_push(c, _args(file=str(f), model=None))
     posted = [(call[1], call[2]["name"]) for call in c.calls]
     assert posted[0] == ("semantic-model", "M")
     assert {t for t, _ in posted[1:]} == set(ms.ITEM_TYPES)  # constraints included
@@ -262,7 +262,7 @@ def test_push_retries_only_retryable_errors(tmp_path, monkeypatch):
     f.write_text(json.dumps({"name": "M", "metrics": [{"name": "A"}, {"name": "B"}]}))
     c = FakeClient({}, {("POST", "semantic-metric"): [ms.MetastoreError("503", retryable=True),
                                                        ms.MetastoreError("422 bad")]})
-    out = ms.cmd_push(c, _args(file=str(f), model="U", dialect="Snowflake"))
+    out = ms.cmd_push(c, _args(file=str(f), model="U"))
     res = out["results"]["semantic-metric"]
     assert res["ok"] == 1 and [x["error"] for x in res["failed"]] == ["422 bad"]
     assert sum(1 for call in c.calls if call[1] == "semantic-metric") == 3  # one retry, one give-up

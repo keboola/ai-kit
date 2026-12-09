@@ -67,7 +67,7 @@ errors.
 | Edit an item | `update <type> <id-or-name> --model UUID --data JSON --dry-run`, then without `--dry-run` |
 | Remove an item | `delete <type> <id-or-name> --model UUID --dry-run`, then without `--dry-run` |
 | Back up everything | `snapshot --out DIR` |
-| Push a /sl-build model file | `push --file MODEL.json [--model UUID]` |
+| Push a /sl-build model file (Snowflake only; BigQuery FQNs need UT-6676) | `push --file MODEL.json [--model UUID]` |
 
 `<type>` is `dataset`, `metric`, `relationship`, `glossary` or `constraint`.
 

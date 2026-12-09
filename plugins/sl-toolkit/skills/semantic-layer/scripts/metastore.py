@@ -575,7 +575,9 @@ def cmd_push(client: Client, args: argparse.Namespace) -> Any:
     if not uuid and not (isinstance(model.get("name"), str) and model["name"].strip()):
         raise MetastoreError("The model file needs a non-empty name (or pass --model UUID)", 1)
     if not uuid:
-        uuid = create_model(client, model.get("name"), model.get("description"), args.dialect)
+        # Snowflake only: fqn() builds the Snowflake form; BigQuery needs the table's
+        # backendPath (UT-6676).
+        uuid = create_model(client, model.get("name"), model.get("description"), "Snowflake")
     report: dict[str, Any] = {"model": uuid, "db": db, "results": {}}
     def post(type_: str, item: dict[str, Any]) -> dict[str, Any] | None:
         data = {**item, "modelUUID": uuid}
@@ -658,10 +660,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("snapshot", help="save every item of every type to a directory")
     s.add_argument("--out", required=True)
 
-    s = sub.add_parser("push", help="push a /sl-build model file")
+    s = sub.add_parser("push", help="push a /sl-build model file (Snowflake models only)")
     s.add_argument("--file", required=True)
-    s.add_argument("--model", help="existing model UUID to add the items to")
-    s.add_argument("--dialect", choices=DIALECTS, default="Snowflake")
+    s.add_argument("--model", help="existing Snowflake model UUID to add the items to")
     return p
 
 
