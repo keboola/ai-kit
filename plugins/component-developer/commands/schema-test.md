@@ -40,9 +40,9 @@ python3 -c "import flask" 2>/dev/null || pip3 install flask flask-cors -q
 
 ```bash
 PORT=8000
-[[ "$ARGUMENTS" == *"--port"* ]] && PORT=$(echo "$ARGUMENTS" | grep -oP '(?<=--port )\d+')
+[[ "$ARGUMENTS" =~ --port[[:space:]]+([0-9]+) ]] && PORT="${BASH_REMATCH[1]}"
 
-SCRIPT="$PLUGIN_PATH/skills/build-component-ui/scripts/component_schema_tester.py"
+SCRIPT="${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/component_schema_tester.py"
 python3 "$SCRIPT" "$COMPONENT_CONFIG" --port "$PORT" &
 
 sleep 2

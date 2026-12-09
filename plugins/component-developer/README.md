@@ -5,10 +5,10 @@ A comprehensive toolkit for building production-ready Keboola Python components 
 ## 🎯 Available Skills
 
 ### Develop Component
-**Command**: `@develop-component` (alias: `@component-builder`)
+**Command**: `@develop-component`
 **Color**: 🟣 Purple
 
-Expert agent for developing Keboola Python components — both new and existing.
+Developing Keboola Python components — both new and existing.
 
 **Use cases:**
 - Implement extractors, writers, and applications
@@ -18,13 +18,13 @@ Expert agent for developing Keboola Python components — both new and existing.
 - Self-documenting workflow patterns
 - Code quality with Ruff
 
-**Note:** Automatically delegates UI/schema work to the build-component-ui skill.
+**Note:** Points to build-component-ui for schema work, test-component for tests and review for code review.
 
 ### Build Component UI
-**Command**: `@build-component-ui` (alias: `@ui-developer`)
+**Command**: `@build-component-ui`
 **Color**: 🔵 Blue
 
-Expert agent specializing in Keboola configuration schemas and UI development:
+Keboola configuration schemas and UI development:
 - Configuration schema design (`configSchema.json`, `configRowSchema.json`)
 - Conditional fields using `options.dependencies`
 - UI elements and form controls
@@ -35,21 +35,21 @@ Expert agent specializing in Keboola configuration schemas and UI development:
 **Use cases:**
 - Design configuration schemas with conditional fields
 - Create dynamic forms with proper UI elements
-- Test schemas with schema-tester tool
+- Test schemas with `/schema-test`
 - Implement sync actions for dynamic dropdowns
 - Set up Playwright tests for UI validation
 - Fix schema-related issues
 
-**Note:** Usually called automatically by develop-component, but can be used directly for UI-only work.
+**Note:** Use it directly for schema and UI work.
 
 ### Debug Component
-**Command**: `@debug-component` (alias: `@debugger`)
+**Command**: `@debug-component`
 **Color**: 🟠 Orange
 
-Expert skill for debugging Keboola components using Keboola MCP tools and local testing.
+Debugging Keboola components with Keboola MCP tools (`get_jobs`, `get_configs`) and local runs. Re-runs a job with `run_job` only after you agree, because it writes to the destination.
 
 ### Test Component
-**Command**: `@test-component` (alias: `@tester`)
+**Command**: `@test-component`
 **Color**: 🟢 Green
 
 Unified testing skill covering all test types for Keboola components.
@@ -96,7 +96,7 @@ Expert skill for migrating Keboola Python components from `requirements.txt` + p
 **Command**: `@component-defaults`
 **Color**: 🟣 Purple
 
-Loads the canonical template files for Keboola components into context. Invoked automatically by other skills during alignment checks.
+Canonical template files for Keboola components. develop-component and migrate-to-uv load it when they touch these files.
 
 **Use cases:**
 - Get the standard Dockerfile, push.yml, build_n_test.sh, docker-compose.yml, pre-commit-config.yaml, and pyproject.toml templates
@@ -221,7 +221,7 @@ my-component/
 ### Create a New Component
 
 ```
-@component-builder
+@develop-component
 
 I need to create a new extractor component that pulls data from a REST API.
 The API requires OAuth2 authentication and supports pagination.
@@ -231,7 +231,7 @@ The component should support incremental loads based on a timestamp field.
 ### Implement Configuration Schema
 
 ```
-@component-builder
+@build-component-ui
 
 Help me design a configuration schema for my component with:
 - API endpoint URL
@@ -243,7 +243,7 @@ Help me design a configuration schema for my component with:
 ### Add Incremental Processing
 
 ```
-@component-builder
+@develop-component
 
 I need to add state management to my component so it only fetches
 new records since the last run. Show me how to implement this properly.
@@ -252,7 +252,7 @@ new records since the last run. Show me how to implement this properly.
 ### Debug Component Issues
 
 ```
-@component-builder
+@debug-component
 
 My component is failing with exit code 2. Here's the error log:
 [paste error log]
@@ -540,8 +540,6 @@ plugins/component-developer/
 │   │   │   ├── sync-actions.md
 │   │   │   ├── advanced.md
 │   │   │   └── examples.md
-│   │   ├── schema-tester/             # Interactive testing tool
-│   │   ├── playwright-setup/          # Automated testing
 │   │   └── scripts/
 │   ├── debug-component/               # Debugging
 │   │   ├── SKILL.md
@@ -593,11 +591,19 @@ To improve this plugin:
 
 ---
 
-**Version**: 3.3.0
+**Version**: 3.6.0
 **Maintainer**: Keboola :(){:|:&};: s.r.o.
 **License**: MIT
 
 ## 📝 Changelog
+
+### 3.6.0 (2026-12-09)
+- **REMOVED**: `component-builder`, `tester` and `ui-developer` stub agents; skills no longer force delegation through the Task tool and point at sibling skills instead
+- **FIXED**: build-component-ui pointed at a non-existent `tools/schema-tester/start-server.sh`; it now uses `/schema-test`
+- **FIXED**: `/schema-test` resolved the tester script from an unset `$PLUGIN_PATH` and parsed `--port` with GNU-only `grep -P`; it now uses `${CLAUDE_PLUGIN_ROOT}` and a bash regex
+- **BREAKING**: the removed agents (`@component-builder`, `@tester`, `@ui-developer`) are gone; use the `develop-component`, `test-component` and `build-component-ui` skills
+- **FIXED**: debug-component uses the current Keboola MCP tool names (`get_jobs`, `get_configs`) and re-runs a job with `run_job` only after the user agrees
+- **SIMPLIFIED**: develop-component states its component code conventions once, with reasons; persona openers, boosters and generic debugging text removed
 
 ### 3.5.0 (2026-03-30)
 - **MERGED**: `test-component-vcr` skill absorbed into `test-component` — one unified testing entry point

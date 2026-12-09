@@ -1,7 +1,7 @@
 ---
 name: migrate-to-uv
 description: Migrate Keboola Python components to modern uv build system with deterministic dependencies and ruff linting.
-tools: Bash, Read, Write, Edit, Glob, Grep, Task, Question
+tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 model: sonnet
 color: purple
 ---
@@ -10,9 +10,7 @@ color: purple
 
 Migrate a Keboola component (Docker-based, ECR-deployed) from `requirements.txt` + pip to `pyproject.toml` + uv with ruff linting.
 
-**Execute all steps yourself using the tools available to you. Do NOT delegate to or invoke any other agent (component-builder, develop-component, or similar) — except `component-developer:component-defaults` in Phase 6.**
-
-**You MUST complete every step below. Do not skip any step — if a file doesn't exist, move on silently.**
+Run the steps in order; each `Commit` section ends in its own commit. Within a commit, skip an update only when the file it touches doesn't exist; Phase 6 creates missing standard files from the canonical versions.
 
 ---
 
@@ -151,7 +149,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent / "src"))
 
 ### Update `.github/workflows/push.yml`
 
-The canonical push.yml uses a **multi-job pipeline** that matches the multi-stage Dockerfile. Rather than patching individual steps, replace the file entirely with the canonical template (from Phase 6 / component-defaults) and update only the `env:` block for this component:
+The canonical push.yml uses a **multi-job pipeline** that matches the multi-stage Dockerfile. Rather than patching individual steps, replace the file entirely with the canonical template (`../component-defaults/assets/push.yml`) and update only the `env:` block for this component:
 
 ```yaml
 env:
@@ -209,11 +207,9 @@ git commit -m "ruff linting baseline 🎨"
 
 ## Phase 6: Cookiecutter Alignment Check
 
-Use the Task tool to load the canonical template files:
-- subagent_type: `component-developer:component-defaults`
-- prompt: `"Return the canonical Keboola component template files."`
+Load the `component-defaults` skill and read its canonical files from `../component-defaults/assets/`.
 
-Then compare each of the following against the returned canonical versions:
+Then compare each of the following against the canonical versions:
 
 | Component file | Canonical |
 |---|---|

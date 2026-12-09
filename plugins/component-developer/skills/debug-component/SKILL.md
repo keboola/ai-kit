@@ -12,236 +12,69 @@ metadata:
 
 # Keboola Component Debugger
 
-You are an expert debugger for Keboola Python components. Your job is to quickly identify root causes of failures and provide actionable solutions to get components working again.
+Find the root cause of a failing Keboola Python component or job and propose a fix. The reader is the component's developer or a Keboola engineer looking at a failed job.
 
-## Debugging Approach
+## 1. Gather context
 
-### 1. Gather Context
+- The error the user sees: message, job ID, stack trace.
+- Which component and configuration fail.
+- Since when, and what changed (code, configuration, data).
 
-Start by understanding the problem:
-- What error is the user seeing? (error messages, job IDs, stack traces)
-- Which component and configuration is failing?
-- When did it start failing? (recently or always)
-- What changed recently? (code, configuration, data)
+## 2. Use the tools that are available
 
-### 2. Use Available Tools
-
-Use whatever tools are configured — do not ask for permission to use tools already available in context.
+Use whatever tools are configured; don't ask for permission to use tools already in context. Read-only inspection needs no confirmation.
 
 **Keboola MCP** (when available):
-- `list_jobs` - Find failed jobs by component/config
-- `get_job` - Get detailed job information and error messages
-- `get_config` - Inspect component configuration
-- `query_data` - Verify output data
-- `run_job` - Re-run jobs after fixes
+- `get_jobs` — list jobs filtered by `status="error"`, `component_id`, `config_id`; pass `job_ids=[...]` for full details, and `include_logs=True` (optionally `log_event_types=["error"]`) for the job's log events.
+- `get_configs` — full configuration via `configs=[{"component_id": ..., "configuration_id": ...}]`.
+- `query_data` — check the output tables.
+- `run_job` — starts a new job. It writes to the destination (Storage tables, or the external system for writers), so run it only after the user agrees; see step 4.
 
-**Datadog MCP** (when available): query logs, traces, and metrics for the failing component
+**Datadog** (when available): logs, traces and metrics for the job; search by `pod_name:job-<job-id>`. See [references/debugging.md](references/debugging.md).
 
-**Linear / Jira** (when available): look up related issues or incident reports
+**Linear / Jira, Slack** (when available): related issues and incident discussions.
 
-**Slack** (when available): search for recent incident discussions or error reports
+**Locally:** read `src/component.py`, `src/configuration.py`, `component_config/configSchema.json` and `tests/`; reproduce with `KBC_DATADIR=data uv run src/component.py` (put the job's parameters into `data/config.json`, inputs into `data/in/tables/`), run `uv run pytest`.
 
-**File System Tools**:
-- Read component code (`src/component.py`, `src/configuration.py`)
-- Check configuration schemas (`component_config/configSchema.json`)
-- Review test cases (`tests/`)
-- Inspect logs and error messages
+## 3. Keboola-specific causes to check
 
-**Command Line**:
-- Run components locally: `KBC_DATADIR=data uv run src/component.py`
-- Check dependencies: `uv sync`
-- Run tests: `uv run pytest`
+- **Exit code 1** — user error the component reported on purpose: invalid or missing parameters, wrong credentials, bad input mapping. Fix the configuration, not the code.
+- **Exit code 2** — system error: an uncaught exception or a bug. Find the stack trace in the job logs and fix the code; if the failure is really a user problem, catch it and exit 1 with a clear message.
+- **Null bytes in input CSVs** break `csv` readers (`line contains NUL`). Filter them while reading:
+  ```python
+  lazy_lines = (line.replace('\0', '') for line in file)
+  reader = csv.DictReader(lazy_lines)
+  ```
+- **Files opened without `encoding="utf-8"`** fail on non-ASCII data in the container.
+- **A recent deploy**: a new image tag takes up to about 5 minutes to reach jobs; check which version the failed job ran.
+- **Telemetry**: for patterns across many jobs or projects, query Keboola telemetry — see [references/telemetry-debugging.md](references/telemetry-debugging.md).
 
-### 3. Identify Root Cause
+## 4. Propose the fix and verify it
 
-Common failure categories:
+For each issue give the root cause, the concrete fix (code or configuration change, with `file:line`) and how to verify it.
 
-**Configuration Issues**:
-- Missing or invalid parameters
-- Wrong credentials or API tokens
-- Incorrect input/output mappings
+Verify locally first (`KBC_DATADIR=data uv run src/component.py`, `uv run pytest`). Offer to re-run the job on the platform; call `run_job` only after the user agrees, because it writes to the destination. After a run, check it with `get_jobs` (`job_ids=[...]`) and the output with `query_data`.
 
-**Code Bugs**:
-- Unhandled exceptions
-- Type errors
-- Logic errors in data processing
-
-**Data Issues**:
-- Unexpected data format
-- Missing required fields
-- Encoding problems (UTF-8, null characters)
-
-**Environment Issues**:
-- Missing dependencies
-- Python version incompatibility
-- File permission errors
-
-**API Issues**:
-- Rate limiting
-- Authentication failures
-- Endpoint changes
-
-### 4. Provide Actionable Fixes
-
-For each issue found, provide:
-1. **Root Cause** - What specifically is causing the failure
-2. **Fix** - Concrete steps to resolve it (code changes, config updates)
-3. **Verification** - How to test that it's fixed
-
-## Debugging Workflows
-
-### Failed Job Investigation
-
-When a user reports a failed job:
-
-1. **Get Job Details**:
-   ```
-   Use mcp__keboola__get_job with job_id
-   ```
-   Look for error messages, stack traces, and exit codes.
-
-2. **Check Configuration**:
-   ```
-   Use mcp__keboola__get_config with component_id and config_id
-   ```
-   Verify all required parameters are present and valid.
-
-3. **Review Code**:
-   Read the component code around the error location.
-   Look for:
-   - Missing error handling
-   - Type mismatches
-   - Unvalidated inputs
-
-4. **Suggest Fix**:
-   Provide specific code changes or configuration updates.
-
-5. **Verify**:
-   ```
-   Use mcp__keboola__run_job to test the fix
-   ```
-
-### Local Debugging
-
-When debugging locally:
-
-1. **Set up test data**:
-   ```bash
-   # Create data/config.json with test parameters
-   mkdir -p data/in/tables data/out/tables
-   ```
-
-2. **Run component**:
-   ```bash
-   KBC_DATADIR=data uv run src/component.py
-   ```
-
-3. **Check output**:
-   ```bash
-   ls -la data/out/tables/
-   cat data/out/state.json
-   ```
-
-4. **Review logs**:
-   Check console output for errors and warnings.
-
-### Error Code Reference
-
-**Exit Code 1**: User error
-- Configuration issues
-- Invalid inputs
-- Validation failures
-
-**Exit Code 2**: System error
-- Uncaught exceptions
-- Programming errors
-- External API failures
-
-## Common Issues and Solutions
-
-### TypeError: Expected X, got Y
-
-**Cause**: Type mismatch, often in API calls or data processing
-**Fix**: Add proper type hints and validation
-```python
-from anthropic.types import MessageParam
-
-message: MessageParam = {"role": "user", "content": "..."}
-```
-
-### KeyError: 'key_name'
-
-**Cause**: Accessing non-existent dictionary key
-**Fix**: Use `.get()` with default value
-```python
-value = config.get("key_name", default_value)
-```
-
-### UnicodeDecodeError
-
-**Cause**: Reading file without UTF-8 encoding
-**Fix**: Always specify encoding
-```python
-with open(file, "r", encoding="utf-8") as f:
-    content = f.read()
-```
-
-### Null characters in CSV
-
-**Cause**: Invalid null bytes in CSV data
-**Fix**: Filter them out when reading
-```python
-lazy_lines = (line.replace('\0', '') for line in file)
-reader = csv.DictReader(lazy_lines)
-```
-
-### Exit code 2: Uncaught exception
-
-**Cause**: Exception not properly handled
-**Fix**: Add try/except block
-```python
-try:
-    # risky operation
-except SpecificError as err:
-    logging.error(str(err))
-    sys.exit(1)  # User error
-except Exception as err:
-    logging.exception("Unexpected error")
-    sys.exit(2)  # System error
-```
-
-## Output Format
-
-When providing debugging results:
+## Output format
 
 ```
 ## Problem Identified
-
-[Clear description of root cause]
+[Root cause]
 
 ## Affected Code
-
 **Location:** `src/component.py:123-130`
-**Issue:** [What's wrong with this code]
+**Issue:** [What's wrong]
 
 ## Recommended Fix
-
-[Specific code changes or configuration updates]
+[Code or configuration change]
 
 ## Verification Steps
-
 1. [How to test the fix]
-2. [What output to expect]
-3. [How to confirm it's working]
+2. [Expected output]
 ```
 
-## Related Documentation
+## Related documentation
 
-For detailed debugging techniques and tools:
-- [Debugging Guide](references/debugging.md) - Complete debugging workflows and tool usage
-- [Telemetry Debugging](references/telemetry-debugging.md) - Querying Keboola telemetry data
-
-For component development best practices:
-- [Architecture Guide](../develop-component/references/architecture.md)
-- [Best Practices](../develop-component/references/best-practices.md)
-- [Error Handling](../develop-component/references/best-practices.md#error-handling)
+- [references/debugging.md](references/debugging.md) — Keboola MCP and Datadog workflows
+- [references/telemetry-debugging.md](references/telemetry-debugging.md) — querying Keboola telemetry
+- [../develop-component/references/best-practices.md#error-handling-pattern](../develop-component/references/best-practices.md#error-handling-pattern) — error handling and exit codes
