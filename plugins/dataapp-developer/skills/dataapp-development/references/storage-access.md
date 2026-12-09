@@ -202,7 +202,7 @@ df = query_data('SELECT * FROM "KBC_REGION_PROJID"."in.c-main"."customers" LIMIT
 st.dataframe(df)
 ```
 
-**On Snowflake, always use the full fully-qualified name** — `"<DATABASE>"."<BUCKET>"."<TABLE>"`. Get the exact string from `mcp__keboola__get_tables`' `fully_qualified_name` field (with the table in `table_ids`) (or the equivalent `fqn` field returned by other MCP tools). The database prefix is required: without it, the session default database only sees in-project tables, so any Data Catalog (cross-project linked) tables fail to resolve. Data apps always run in the production branch, so the FQN you get from MCP against main is the right one for the deployed app.
+**On Snowflake, always use the full fully-qualified name** — `"<DATABASE>"."<BUCKET>"."<TABLE>"`. Get the exact string from `mcp__keboola__get_tables`' `fully_qualified_name` field (with the table in `table_ids`) (or the equivalent `fqn` field returned by other MCP tools). The database prefix is required: without it, the session default database only sees in-project tables, so any Data Catalog (cross-project linked) tables fail to resolve. A null `fully_qualified_name` means the table cannot be queried from this project — on BigQuery that is every alias table linked from another project; say so instead of building an FQN by hand. Data apps always run in the production branch, so the FQN you get from MCP against main is the right one for the deployed app.
 
 On **BigQuery** the identifier syntax and dataset names differ — backticks, and the bucket's `in`/`out` stage stays inside the single mangled dataset name (e.g. `in_c_main`), never a separate segment. See "BigQuery SQL dialect" below before writing any query.
 
