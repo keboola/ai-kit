@@ -32,7 +32,7 @@ Before writing any code, use Keboola MCP to confirm assumptions about the data:
 mcp__keboola__get_project_info()
 → Returns SQL dialect (Snowflake / BigQuery), project metadata, available data sources.
 
-mcp__keboola__get_table(table_id="out.c-analysis.usage_data")
+mcp__keboola__get_tables(table_ids=["out.c-analysis.usage_data"])
 → Returns column names (exact case), data types, fully qualified table name for queries.
 
 mcp__keboola__query_data(
@@ -50,7 +50,7 @@ Sample sequence:
 
 ```text
 1. get_project_info()                    → "Snowflake" dialect, double-quote identifiers
-2. get_table("out.c-analysis.usage")     → "user_type" column exists, VARCHAR
+2. get_tables(["out.c-analysis.usage"])  → "user_type" column exists, VARCHAR
 3. query_data("SELECT DISTINCT user_type ...")
                                           → values: 'External User', 'Keboola User'
 4. query_data("SELECT COUNT(*) FROM ... WHERE user_type = 'External User'")

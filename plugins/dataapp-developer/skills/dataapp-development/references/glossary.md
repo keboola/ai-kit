@@ -13,7 +13,7 @@ Source: https://github.com/keboola/mcp-server
 The MCP server that exposes Keboola tools to agents. Provides:
 
 - **Data app lifecycle:** `modify_streamlit_data_app` (Streamlit), `modify_python_js_data_app` + `create_python_js_data_app_git_credential` + `create_python_js_data_app_draft` / `delete_python_js_data_app_draft` / `get_data_app_preview_link` (Python/JS, git-backed — see `references/python-js-prod-and-drafts.md`), `deploy_data_app`, `get_data_apps`.
-- **Data validation:** `get_project_info`, `get_table`, `query_data`, `search`.
+- **Data validation:** `get_project_info`, `get_tables`, `query_data`, `search`.
 - **Docs lookup:** `docs_query` — searches the Keboola Connection documentation. Prefer this over guessing from memory.
 - **Config management:** `get_components`, `find_component_id`, `get_configs`, `create_config`, `update_config`, `add_config_row`, `update_config_row`, `run_sync_action`.
 - **Storage / flows / OAuth:** `get_buckets`, `get_tables`, `get_flows`, `modify_flow`, `create_oauth_url`, `get_jobs`, `run_job`.

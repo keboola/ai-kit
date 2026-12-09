@@ -18,8 +18,6 @@ Provide expertise on writing, configuring, and optimizing DuckDB transformations
 DuckDB (`keboola.duckdb-transformation`) is an in-process analytical database (OLAP) with columnar storage,
 designed for fast SQL analytics. It is a cost-effective alternative to Snowflake for small-to-medium datasets.
 
-**Status:** BETA --- breaking changes may occur.
-
 **Key advantages:**
 - In-process execution (no external database server)
 - Columnar storage optimized for analytical queries
@@ -105,7 +103,8 @@ designed for fast SQL analytics. It is a cost-effective alternative to Snowflake
 | **Medium** | 32 GB | Large datasets (5 GB+) |
 | **Large** | 113.6 GB | Very large datasets (10 GB+) |
 
-Start with Small, scale up as needed. Dynamic backends are **not available** on Free/Pay As You Go plans.
+Start with Small, scale up as needed. The Large backend's 113.6 GB of memory is the ceiling; data that doesn't
+fit with on-disk spilling belongs on Snowflake. Dynamic backends are **not available** on Free/Pay As You Go plans.
 
 DuckDB automatically detects available CPU and memory. Manual override via `threads` and `max_memory_mb` parameters.
 
@@ -154,19 +153,18 @@ CREATE TABLE "output_b" AS SELECT * FROM "input_b";
 
 Missing semicolons cause syntax errors.
 
-### Case Sensitivity (CRITICAL)
+### Case of Identifiers
 
-**Table names:**
-- Unquoted → **lowercase** (`MyTable` → `mytable`)
-- Quoted → **case-sensitive** (`"MyTable"` stays `MyTable`)
+DuckDB identifiers (table and column names) are **case-insensitive, also when quoted**, and
+**case-preserving**: `"MyTable"`, `MyTable` and `mytable` are the same table, and `SELECT amount`
+finds a column created as `"Amount"`. The name keeps the case it was created with, and that is the
+case written to the output CSV and to Storage. See DuckDB's
+[Rules for Case-Sensitivity](https://duckdb.org/docs/stable/sql/dialect/keywords_and_identifiers).
 
-**Column names:**
-- **Always case-sensitive** regardless of quoting
-- `SELECT columnName` and `SELECT ColumnName` refer to **different columns**
-
-This is different from Snowflake (unquoted → uppercase, quoted columns case-insensitive).
-
-**Best practice:** Use consistent lowercase naming or always quote identifiers.
+Consequences:
+- Two names that differ only in case (`"Id"` and `"ID"`) are the same identifier: a table definition
+  with both fails, and `CREATE TABLE ... AS SELECT` renames the second one (`ID_1`).
+- Map keys are the exception: `MAP` keys are case-sensitive (`STRUCT` keys are not).
 
 ### Type Casting Patterns
 
@@ -188,25 +186,6 @@ CAST("column" AS DECIMAL)
 
 **Pattern:** `TRY_CAST(NULLIF("col", '') AS TYPE)` --- converts empty strings to `NULL` before
 casting, avoiding errors on empty values.
-
-### DuckDB SQL Extensions
-
-Quality-of-life extensions not available in all SQL dialects:
-
-```sql
--- GROUP BY ALL: auto-groups by all non-aggregated columns
-SELECT product, category, SUM(sales) FROM orders GROUP BY ALL;
-
--- EXCLUDE: select all columns except specific ones
-SELECT * EXCLUDE (password, ssn) FROM users;
-
--- ASOF JOIN: time-series data with non-matching timestamps
-SELECT s.player_id, s.score, w.temperature
-FROM scores s ASOF JOIN weather w ON s.score_time >= w.timestamp;
-
--- SUMMARIZE: quick data profiling
-SUMMARIZE SELECT * FROM my_table;
-```
 
 ### Memory Management for Large Datasets
 
@@ -236,7 +215,6 @@ PRAGMA enable_object_cache;
 
 | Category | Snowflake | DuckDB |
 |---|---|---|
-| Window functions | `QUALIFY ROW_NUMBER() OVER (...) = 1` | Subquery with `WHERE rn = 1` |
 | Null handling | `NVL(a, b)` | `COALESCE(a, b)` |
 | Conditionals | `IFF(cond, a, b)` | `CASE WHEN cond THEN a ELSE b END` |
 | Date add | `DATEADD(day, 7, date)` | `date + INTERVAL '7 days'` |
@@ -244,31 +222,18 @@ PRAGMA enable_object_cache;
 | String agg | `LISTAGG(...) WITHIN GROUP (ORDER BY ...)` | `STRING_AGG(...)` |
 | Transient tables | `CREATE TRANSIENT TABLE` | Not supported (use regular or TEMP) |
 
-### Case Sensitivity Migration
+### Case Migration
 
-**Snowflake:**
-- Unquoted → **UPPERCASE** (`MyTable` → `MYTABLE`)
-- Quoted → case-sensitive (`"MyTable"` ≠ `"MYTABLE"`)
+Snowflake folds unquoted identifiers to **UPPERCASE** and treats quoted ones as case-sensitive;
+DuckDB keeps the case as written and matches case-insensitively. So migrated SQL usually still
+*resolves*, but its **output names change**:
 
-**DuckDB:**
-- Unquoted → **lowercase** (`MyTable` → `mytable`)
-- Quoted tables → case-sensitive
-- Columns → **always case-sensitive** regardless of quoting
+- `SELECT amount AS revenue` produces column `REVENUE` in Snowflake and `revenue` in DuckDB;
+  unquoted `CREATE TABLE MyOut` produces `MYOUT` vs `MyOut`. Check that output column names
+  still match the existing destination tables and whatever reads them downstream.
+- Snowflake SQL that relies on `"Id"` and `"ID"` being different columns breaks: in DuckDB they collide.
 
-**Migration tip:** Use consistent lowercase naming: `CREATE TABLE mytable ...`
-
-### Window Functions Migration
-
-```sql
--- Snowflake
-SELECT * FROM table QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY date DESC) = 1;
-
--- DuckDB
-SELECT * FROM (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY date DESC) AS rn
-    FROM table
-) WHERE rn = 1;
-```
+`QUALIFY` works in DuckDB as in Snowflake; no rewrite needed.
 
 ### Temporary Table Differences
 
@@ -280,144 +245,18 @@ SELECT * FROM (
 
 ### Automatic Migration
 
-[SQLGlot](https://github.com/tobymao/sqlglot) can automatically convert ~85% of Snowflake SQL
-to DuckDB syntax. However, complex queries, Snowflake-specific functions, and edge cases may not
-convert correctly.
-
 **Transformation Migration Component** (`keboola.app-transformation-migration`):
 - Experimental component that automates Snowflake → DuckDB migration
 - Handles SQL dialect translation via SQLGlot
 - Preserves input/output table mappings and runtime settings
 - If translation fails for a code block, original SQL is preserved as comments
 
-**Important:** The automatic migration is **not 100% accurate**. Roughly **25% of migrated
-transformations will require manual adjustments** --- typically:
-- Case sensitivity issues
-- Unsupported Snowflake-specific functions
-- Data type differences
-- Column alias handling in GROUP BY
+Review and test the migrated SQL before using it in production. The usual breakages are case of
+output names, unsupported Snowflake-specific functions, data types, and column aliases in GROUP BY.
 
-Always review and test migrated configurations before using in production.
+## Examples
 
-### Functions That Work the Same
-
-- `SUBSTRING(str, start, len)`
-- `POSITION('x' IN str)`
-- `CONCAT(a, b)` (both handle NULL gracefully)
-- `a || b` (both return NULL if any input is NULL)
-- `LIMIT n`
-- `FETCH FIRST n ROWS`
-- `CREATE TEMP TABLE` / `CREATE TEMPORARY TABLE`
-- `CREATE OR REPLACE TABLE`
-- `CREATE TABLE IF NOT EXISTS`
-- `CREATE TABLE AS SELECT` (CTAS)
-
-## Real-World Example: CRM Data Transformation
-
-Typical transformation processing CRM data (e.g., HubSpot):
-
-```sql
-/* companies */
-CREATE TABLE "out_companies" AS
-SELECT
-  "companyId",
-  "name",
-  "website",
-  TRY_CAST(NULLIF("createdate", '') AS DATE) AS "createdate",
-  "isDeleted"::BOOLEAN AS "isDeleted"
-FROM "companies";
-
-/* contacts */
-CREATE TABLE "out_contacts" AS
-SELECT
-  "canonical_vid",
-  "firstname",
-  "lastname",
-  "email",
-  TRY_CAST(NULLIF("createdate", '') AS DATE) AS "createdate",
-  "hs_analytics_source" AS "email_source",
-  "associatedcompanyid",
-  "lifecyclestage"
-FROM "contacts";
-
-/* deals */
-CREATE TABLE "out_deals" AS
-SELECT
-  "dealId",
-  "isDeleted"::BOOLEAN AS "isDeleted",
-  "dealname",
-  TRY_CAST(NULLIF("createdate", '') AS DATE) AS "createdate",
-  TRY_CAST(NULLIF("closedate", '') AS DATE) AS "closedate",
-  "dealtype",
-  TRY_CAST(NULLIF("amount", '') AS DOUBLE) AS "amount",
-  "pipeline",
-  "dealstage",
-  "hubspot_owner_id",
-  "hs_analytics_source"
-FROM "deals";
-
-/* pipeline stages */
-CREATE TABLE "out_stages" AS
-SELECT
-  "stageId",
-  "label",
-  TRY_CAST(NULLIF("displayOrder", '') AS INT) AS "displayOrder",
-  TRY_CAST(NULLIF("probability", '') AS DOUBLE) AS "probability",
-  "closedWon"::BOOLEAN AS "closedWon"
-FROM "pipeline_stages";
-
-/* deals-contacts association */
-CREATE TABLE "out_deals_contacts" AS
-SELECT
-  "contact_vid",
-  "dealId"
-FROM "deals_contacts_list";
-
-/* activities */
-CREATE TABLE "out_activities" AS
-SELECT
-  "engagement_id",
-  "metadata_subject",
-  TRY_CAST(NULLIF("engagement_createdAt", '') AS DATE) AS "engagement_createdAt",
-  "metadata_durationMilliseconds",
-  "associations_contactIds",
-  "associations_dealIds",
-  "associations_ownerIds"
-FROM "activities";
-```
-
-## Best Practices
-
-1. **Start with Small backend**, scale up as needed
-2. **Use Parquet** for datasets > 1 GB
-3. **Terminate every statement with `;`** when multiple statements in a script
-4. **Use consistent casing** for identifiers (prefer lowercase)
-5. **Quote identifiers** with mixed case or special characters
-6. **Filter and project early** --- apply WHERE close to source, select only needed columns
-7. **Use EXPLAIN** to analyze execution plans for expensive queries
-8. **Split complex transformations** into smaller steps, each producing one output table
-9. **Use consistent naming** for output tables (e.g., `stg_`, `fact_`, `dim_` prefixes)
-10. **Use sync actions** for debugging (syntax_check, lineage_visualization, execution_plan)
-11. **Test migrations carefully** when moving from Snowflake
-12. **Use `TRY_CAST(NULLIF(...) AS TYPE)`** pattern for safe type conversion of potentially empty values
-
-## When to Use DuckDB vs. Snowflake
-
-**Choose DuckDB for:**
-- Ad-hoc analysis and small-to-medium datasets (up to a few TB)
-- Rapid prototyping of transformations
-- Projects with limited budgets
-- Development and testing
-
-**Choose Snowflake for:**
-- Very large datasets (TB+)
-- Complex enterprise workloads
-- Sharing warehouses across multiple processes
-- Maximum scalability
-- Advanced Snowflake-specific features
-
-**DuckDB is NOT for transactional workloads.** It is an OLAP database optimized for SELECT statements.
-Avoid frequent INSERT/UPDATE operations.
+- `references/crm-example.md` --- a CRM (HubSpot) transformation with the safe casting pattern.
 
 ## Reference Links
 
