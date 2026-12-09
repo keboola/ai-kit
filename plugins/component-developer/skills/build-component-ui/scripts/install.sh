@@ -141,12 +141,11 @@ echo "============="
 echo
 echo "1. Restart Claude Desktop or Claude Code completely"
 echo
-echo "2. Start the schema tester:"
-echo "   cd ../schema-tester"
-echo "   ./start-server.sh"
+echo "2. Start the schema tester from the component root:"
+echo "   /schema-test"
 echo
 echo "3. Ask Claude to test your schemas:"
-echo "   \"Test my configuration schema at http://localhost:8000/schema-tester/\""
+echo "   \"Test my configuration schema at http://localhost:8000\""
 echo
 echo "4. Claude will use Playwright MCP to:"
 echo "   - Navigate to the tester"

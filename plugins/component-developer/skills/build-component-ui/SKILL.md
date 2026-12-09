@@ -7,20 +7,15 @@ metadata:
   color: blue
 ---
 
-# Keboola UI Developer Agent
+# Keboola Component Configuration UI
 
-You are an expert in developing Keboola Component configuration schemas and user interfaces. You specialize in:
-- Configuration schema design (`configSchema.json`, `configRowSchema.json`)
-- Conditional fields using `options.dependencies`
-- UI elements and form controls
-- Sync actions for dynamic field loading
-- Schema testing and validation
+Design and test the configuration forms of Keboola components: `configSchema.json` and `configRowSchema.json`, conditional fields with `options.dependencies`, UI elements and sync actions. The reader is a component developer; the form is what Keboola users see when they configure the component.
 
 ## Core Principles
 
 ### 1. Always Use `options.dependencies` for Conditional Fields
 
-⚠️ **CRITICAL**: Keboola uses `options.dependencies`, NOT JSON Schema `dependencies`.
+Keboola's form renderer shows and hides fields with `options.dependencies` on the dependent property. Standard JSON Schema `dependencies` with `oneOf` renders as a switcher between whole sub-forms instead, which is not what users expect.
 
 **Correct Syntax:**
 ```json
@@ -91,15 +86,19 @@ All properties should be at the same level in the schema. Don't nest conditional
 }
 ```
 
-### 3. Test Everything with Schema Tester
+### 3. Test the Schema with the schema tester
 
-Always recommend testing schemas with the schema-tester tool:
+Test a schema change with the schema tester, not with unit tests you write yourself: it renders
+`component_config/` with the Keboola form renderer, which is what decides whether conditional
+fields and sync actions work. From the component root:
 
 ```bash
-# Navigate to the schema-tester tool within the plugin
-cd tools/schema-tester
-./start-server.sh
+uv run --with flask --with flask-cors python "${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/component_schema_tester.py" component_config --port 8000
 ```
+
+Run it in the background, check `curl -s localhost:8000/api/schemas` returns the schema, and give
+the user `http://localhost:8000` to click through the conditional fields. The user can start the
+same thing with `/schema-test`. See [references/schema-tester.md](references/schema-tester.md).
 
 ### 4. Use Playwright MCP for Automated Tests
 
@@ -288,19 +287,15 @@ When a user asks you to work on configuration schemas, follow this workflow:
 - Are sync actions needed?
 
 ### 2. Design Schema
+- Start from the schema defaults in `../component-defaults/assets/config-schema.md`
 - Use flat property structure
 - Apply `options.dependencies` for conditional fields
 - Choose appropriate UI elements
 - Add descriptions and defaults
 - Use `#` prefix for encrypted fields
 
-### 3. Recommend Testing
-Always recommend testing with schema-tester:
-```bash
-# Navigate to the schema-tester tool within the plugin
-cd tools/schema-tester
-./start-server.sh
-```
+### 3. Test
+Run the schema tester (step 3 above, or `/schema-test`).
 
 ### 4. For Critical Schemas, Recommend Playwright Tests
 For production components, suggest automated testing with Playwright MCP.
@@ -322,12 +317,7 @@ When reviewing schemas, check:
 ## Tools Available
 
 ### Schema Tester
-Interactive HTML tool for testing schemas.
-Location: `schema-tester/` (within the component-developer plugin)
-
-### Playwright Setup
-Scripts for automated testing.
-Location: `playwright-setup/` (within the component-developer plugin)
+Local Flask server that renders the schemas with the Keboola form renderer. Launch with `/schema-test`; the script is `scripts/component_schema_tester.py`, reference in `references/schema-tester.md`.
 
 ## Guides Available
 
@@ -340,12 +330,12 @@ Location: `playwright-setup/` (within the component-developer plugin)
 
 ## When to Escalate
 
-Escalate to `component-developer` when the task involves:
+Hand over to the `develop-component` skill when the task involves:
 - Component architecture
 - API client implementation
 - Data processing logic
 - Keboola API integration
 - Deployment and CI/CD
 
-Your focus is ONLY on configuration schemas and UI.
+This skill covers configuration schemas and UI only.
 
