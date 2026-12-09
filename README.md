@@ -160,10 +160,11 @@ Semantic layer tools for Keboola — inspect, validate, and build models via the
 - ⚡ **Commands**: `/sl-show`, `/sl-validate`, `/sl-build`
 - 🗣️ **Conversational CRUD**: add/edit/remove entities by just asking — the `semantic-layer` skill handles it
 - 🔑 **kbagent-free**: show, validate, and all CRUD require only a Storage API token
-- 🔄 **Cascade rename**: editing a metric name auto-updates all constraint references, with rollback on failure
+- 🧰 **Tested metastore client**: `scripts/metastore.py` holds auth, URL → metastore derivation, CRUD, validation, snapshot and push, under unit tests in CI
+- 🔄 **Cascade rename**: editing a metric name updates it in place (`PATCH`) and updates every constraint that references it
 - ✅ **Deep validation**: phantom field and type-mismatch checks against actual Snowflake schemas
 - 🏗️ **Greenfield wizard**: `sl-build` does full schema discovery → SQL analysis → generate → validate → push
-- 🌐 **Multi-cloud**: supports GCP, AWS, and Azure stacks
+- 🌐 **Multi-cloud**: supports GCP, AWS, and Azure stacks; an unknown host fails instead of falling back to a default stack
 
 **[→ View sl-toolkit Plugin Documentation](./plugins/sl-toolkit/README.md)**
 

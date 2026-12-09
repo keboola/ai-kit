@@ -59,6 +59,12 @@ python3 -m pytest tests/
 Eight smoke tests, including a real `jsonschema.validate` round-trip against
 the Keboola metastore schemas. The schema-validation test is skipped if the
 schemas aren't on disk; set `SCHEMAS_DIR` to override the default location.
+CI runs them on every pull request (`.github/workflows/skill-evals.yml`).
+
+## Changelog
+
+- 1.0.1 — the skill asks for the artifacts path in chat instead of `read -p`, which cannot
+  prompt in Claude Code's non-interactive shell; the migrator is called by its plugin path.
 
 ## Mapping at a glance
 

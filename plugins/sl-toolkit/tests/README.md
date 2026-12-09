@@ -1,12 +1,11 @@
 # sl-toolkit tests
 
-Regression tests for the semantic-layer plugin. Catches the class of bug Jordan flagged in PR #72 (camelCase drift) and PR #74 (hardcoded KEBOOLA, missing constraint push, etc.).
+Regression tests for the semantic-layer plugin. Catches regressions such as camelCase drift, hardcoded KEBOOLA, a missing constraint push and the AWS metastore URL.
 
 ## Run
 
 ```bash
-pip install -r plugins/sl-toolkit/tests/requirements.txt
-python -m pytest plugins/sl-toolkit/tests/ -v
+uv run --with-requirements plugins/sl-toolkit/tests/requirements.txt pytest -q plugins/sl-toolkit/tests
 ```
 
 ## What's tested
@@ -14,8 +13,8 @@ python -m pytest plugins/sl-toolkit/tests/ -v
 | File | Covers |
 |---|---|
 | `test_smoke.py` | jsonschema round-trip for all 6 entity types (envelope + data shape), `sqlDialect` camelCase invariant, constraint severity suffix, FQN uses `KEBOOLA_<projectId>` |
-| `test_fqn.py` | `db_name()` token-verify success / cache hit / HTTP error fallback / malformed response. `fqn()` three-part construction with dotted schemas |
-| `test_skill_consistency.py` | Greps `SKILL.md` and command markdowns to assert: no hardcoded `KEBOOLA` fqn, `sqlDialect` not `sql_dialect`, no `allowed-tools` in reference-skill frontmatter, multi-cloud regex (`gcp\|aws\|azure`), no literal placeholder strings, push loop includes `semantic-constraint`, VERSION rule instructs probing |
+| `test_metastore.py` | `scripts/metastore.py`: connection URL → metastore URL on AWS, Azure and GCP hosts (and loud failure on anything else), credential resolution (env vars, kbagent config, session-login refusal), `fqn()`, validation rules, PATCH with rename cascade, delete dry-run, push of every entity type |
+| `test_skill_consistency.py` | Greps `SKILL.md` and command markdowns to assert: no hardcoded `KEBOOLA` fqn, `sql_dialect` not `sqlDialect`, no `allowed-tools` in reference-skill frontmatter, no inline metastore HTTP code or macOS-only paths (commands call `scripts/metastore.py`), no literal placeholder strings, VERSION rule instructs probing |
 
 ## Fixtures and schemas
 

@@ -1,7 +1,7 @@
 """Verify SKILL.md and command markdowns don't drift from canonical invariants.
 
-These tests grep the markdown so changes to SKILL.md that re-introduce the bugs
-Jordan flagged (hardcoded KEBOOLA, sql_dialect, allowed-tools, etc.) fail in CI.
+These tests grep the markdown so changes to SKILL.md that re-introduce known bugs
+(hardcoded KEBOOLA, sql_dialect, allowed-tools, inline metastore code) fail in CI.
 """
 import re
 from pathlib import Path
@@ -69,16 +69,15 @@ def test_no_allowed_tools_wildcard_in_skill_frontmatter():
     )
 
 
-def test_multi_cloud_regex_used():
-    """Regression: H1 — auth regex must match gcp|aws|azure, not just gcp."""
-    text = read(SKILL_MD)
-    # Find every connection-URL regex
-    patterns = re.findall(r"r['\"]connection\\\.\([^)]+\)\\\.[^'\"]+keboola\\\.com['\"]", text)
-    assert patterns, "SKILL.md must have at least one connection-URL regex"
-    for p in patterns:
-        assert "gcp|aws|azure" in p, (
-            f"H1 regression: regex {p} is GCP-only; must match gcp|aws|azure"
-        )
+def test_no_inline_metastore_code():
+    """The skill and commands call scripts/metastore.py instead of re-typing HTTP code,
+    the URL derivation or a macOS-only kbagent config path."""
+    for md in ALL_MD:
+        text = read(md)
+        for bad in ("urllib.request", "def api_get", "re.search(r'connection", "Library/Application Support"):
+            assert bad not in text, f"{md.name} still contains {bad!r}; use scripts/metastore.py"
+    for md in COMMANDS:
+        assert "scripts/metastore.py" in read(md), f"{md.name} must call scripts/metastore.py"
 
 
 def test_no_literal_placeholder_strings_in_python_heredocs():
@@ -91,19 +90,6 @@ def test_no_literal_placeholder_strings_in_python_heredocs():
                 f"H2c regression in {md.name}: found placeholder literal {lit}. "
                 "Use os.environ['...'] or a Python variable instead."
             )
-
-
-def test_constraint_push_includes_semantic_constraint():
-    """Regression: C1 — /sl-build push loop must include semantic-constraint."""
-    sl_build = PLUGIN_ROOT / "commands" / "sl-build.md"
-    assert sl_build.is_file()
-    text = read(sl_build)
-    # The push-loop tuple list should include semantic-constraint
-    push_section = text[text.find("for type_path"):]
-    assert "'semantic-constraint'" in push_section[:600], (
-        "C1 regression: /sl-build push loop is missing 'semantic-constraint'. "
-        "Greenfield models generate constraints but never persist them."
-    )
 
 
 def test_version_rule_does_not_hardcode_actual_only():

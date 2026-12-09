@@ -23,14 +23,21 @@ Read existing PowerBI artifacts → map to Keboola SL payloads → write JSON
 files → user confirms → push via `sl-toolkit` or direct REST. Companion to
 `sl-toolkit` (greenfield); this is the brownfield path.
 
+## Working Directory Context
+
+Run everything from the **user's project root**. `scripts/migrate.py` lives in the plugin
+directory (`<plugin>`, two levels above this skill's base directory) and writes only to the
+`--output` directory you pass, by default `./out/` in the user's project.
+
 ---
 
 ## Step 0 — Identify input
 
-Ask the user where the PowerBI artifacts are, then auto-detect format:
+Ask the user for the path to the PowerBI artifacts (AskUserQuestion, or a plain question in
+chat; the shell is non-interactive, so `read -p` cannot prompt). Then detect the format,
+with the path they gave in place of `<INPUT_DIR>`:
 
 ```bash
-INPUT_DIR="$(read -p 'Path to PowerBI artifacts: ' x; echo "$x")"
 python3 -c "
 import os, sys
 p = sys.argv[1]
@@ -39,7 +46,7 @@ jsons = [f for f in os.listdir(p) if f.endswith('_semantic_layer.json')] if os.p
 if tmdl: print('tmdl')
 elif jsons: print('per-table-json')
 else: print('unknown')
-" "$INPUT_DIR"
+" "<INPUT_DIR>"
 ```
 
 If `unknown`, ask the user to clarify, or have them run Microsoft's Power BI
@@ -64,8 +71,8 @@ Persist answers as `BUCKET_PREFIX`, `MODEL_NAME`, `MODEL_DISPLAY`, `DIALECT`.
 ## Step 2 — Run the migrator
 
 ```bash
-python3 scripts/migrate.py \
-  --input "$INPUT_DIR" \
+python3 <plugin>/scripts/migrate.py \
+  --input "<INPUT_DIR>" \
   --input-format "$FORMAT" \
   --bucket-prefix "$BUCKET_PREFIX" \
   --model-name "$MODEL_NAME" \
