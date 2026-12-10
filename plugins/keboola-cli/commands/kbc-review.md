@@ -7,6 +7,7 @@ allowed-tools:
   - Grep
   - Write
   - Agent
+  - Bash(python3 *scripts/lineage.py*)
   # Read-only Keboola MCP tools. Names match only exactly, so each server name is listed:
   # `keboola` from `claude mcp add`, then the claude.ai Keboola connectors per stack.
   - mcp__keboola__get_project_info
@@ -22,6 +23,7 @@ allowed-tools:
   - mcp__keboola__search_semantic_context
   - mcp__keboola__get_semantic_context
   - mcp__keboola__validate_semantic_query
+  - mcp__keboola__get_data_apps
   - mcp__claude_ai_Keboola_GCP_US__get_project_info
   - mcp__claude_ai_Keboola_GCP_US__get_configs
   - mcp__claude_ai_Keboola_GCP_US__get_components
@@ -35,6 +37,7 @@ allowed-tools:
   - mcp__claude_ai_Keboola_GCP_US__search_semantic_context
   - mcp__claude_ai_Keboola_GCP_US__get_semantic_context
   - mcp__claude_ai_Keboola_GCP_US__validate_semantic_query
+  - mcp__claude_ai_Keboola_GCP_US__get_data_apps
   - mcp__claude_ai_Keboola_GCP_EU__get_project_info
   - mcp__claude_ai_Keboola_GCP_EU__get_configs
   - mcp__claude_ai_Keboola_GCP_EU__get_components
@@ -48,6 +51,7 @@ allowed-tools:
   - mcp__claude_ai_Keboola_GCP_EU__search_semantic_context
   - mcp__claude_ai_Keboola_GCP_EU__get_semantic_context
   - mcp__claude_ai_Keboola_GCP_EU__validate_semantic_query
+  - mcp__claude_ai_Keboola_GCP_EU__get_data_apps
   - mcp__claude_ai_Keboola_AWS_EU__get_project_info
   - mcp__claude_ai_Keboola_AWS_EU__get_configs
   - mcp__claude_ai_Keboola_AWS_EU__get_components
@@ -61,6 +65,7 @@ allowed-tools:
   - mcp__claude_ai_Keboola_AWS_EU__search_semantic_context
   - mcp__claude_ai_Keboola_AWS_EU__get_semantic_context
   - mcp__claude_ai_Keboola_AWS_EU__validate_semantic_query
+  - mcp__claude_ai_Keboola_AWS_EU__get_data_apps
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_project_info
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_configs
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_components
@@ -74,6 +79,7 @@ allowed-tools:
   - mcp__claude_ai_Keboola_MCP_AWS_US__search_semantic_context
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_semantic_context
   - mcp__claude_ai_Keboola_MCP_AWS_US__validate_semantic_query
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_data_apps
   - mcp__claude_ai_Keboola_Azure_Europe__get_project_info
   - mcp__claude_ai_Keboola_Azure_Europe__get_configs
   - mcp__claude_ai_Keboola_Azure_Europe__get_components
@@ -87,6 +93,7 @@ allowed-tools:
   - mcp__claude_ai_Keboola_Azure_Europe__search_semantic_context
   - mcp__claude_ai_Keboola_Azure_Europe__get_semantic_context
   - mcp__claude_ai_Keboola_Azure_Europe__validate_semantic_query
+  - mcp__claude_ai_Keboola_Azure_Europe__get_data_apps
 argument-hint: "[project-directory] [dimension ...]"
 ---
 
@@ -134,7 +141,7 @@ Backend-specific syntax and tuning (Snowflake, BigQuery, DuckDB) is in [backends
 
 ## How to run it
 
-1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files, and note each transformation's backend from its component id. If live tools are available, fetch project info, configs, flows, recent jobs, and buckets and tables (row counts, last import) once. Compare the project id and stack from project info with `.keboola/manifest.json`; if they differ, the live tools point at another project, so treat live data as not available. Every dimension works from this inventory and fetches only what is specific to it.
+1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files, and note each transformation's backend from its component id. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lineage.py" <project-directory>` as a command of its own (not piped or chained, so it matches the allowed command): it reads every config and prints which configs produce and read each table, tables or buckets written by more than one config, tables read but never produced, and writer rows without a primary key or with column types to check. Cross-config checks start from this map instead of reading configs one at a time. If live tools are available, fetch project info, configs, flows, recent jobs, and buckets and tables (row counts, last import) once. Compare the project id and stack from project info with `.keboola/manifest.json`; if they differ, the live tools point at another project, so treat live data as not available. Every dimension works from this inventory and fetches only what is specific to it.
 2. **Pick the dimensions.** Read only the first lines of each checklist and keep the dimensions whose "Applies when" holds. Without live data, drop the ones that require it. List the dropped ones with a one-line reason.
 3. **Review.** Read the full checklist of each kept dimension and collect findings. A small project can be reviewed in this conversation. For a large one you may use subagents; split them by input (one over the SQL and configs, one over live data) rather than one per dimension, so the same files aren't read many times. Give each the inventory, the checklist paths, the ownership list above, the `backends.md` columns of the backends the project uses and the findings format below, and have it return findings rather than write files.
 4. **Write the report** yourself.
