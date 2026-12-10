@@ -97,10 +97,11 @@ def main() -> int:
     table_producers: dict[str, set[str]] = defaultdict(set)
     table_consumers: dict[str, set[str]] = defaultdict(set)
     bucket_writers: dict[str, set[str]] = defaultdict(set)  # bucket -> configs writing into it
-    # Extractor bucket -> that extractor. A default bucket belongs to its extractor even when
-    # another extractor names it explicitly, so defaults are kept apart and win on merge.
+    # Bucket an extractor fills with tables it doesn't name (its outputBucket, else its default
+    # bucket) -> that extractor. A default bucket stays with its own extractor even when another
+    # one names it as outputBucket, so defaults are kept apart and win on merge.
     default_owner: dict[str, str] = {}
-    claimed_owner: dict[str, str] = {}
+    explicit_owner: dict[str, str] = {}
     in_bucket_writes: dict[str, set[str]] = defaultdict(set)  # non-extractor config -> in.c- buckets
     writer_notes: list[str] = []
     no_pk_rows: dict[str, int] = defaultdict(int)  # writer config -> rows without a primary key
@@ -146,9 +147,7 @@ def main() -> int:
             for table in produced:
                 table_producers[table].add(unit_label)
                 bucket_writers[bucket_of(table)].add(label)
-                if kind == "extractor":
-                    claimed_owner.setdefault(bucket_of(table), label)
-                elif table.startswith("in.c-"):
+                if kind != "extractor" and table.startswith("in.c-"):
                     in_bucket_writes[label].add(bucket_of(table))
 
             if kind == "extractor" and not is_row:
@@ -159,9 +158,10 @@ def main() -> int:
                     params.get("outputBucket")
                 )
                 bucket_writers[bucket or default].add(label)
-                default_owner[default] = label
-                if bucket:
-                    claimed_owner.setdefault(bucket, label)
+                if bucket and bucket != default:
+                    explicit_owner.setdefault(bucket, label)
+                else:
+                    default_owner[default] = label
 
             if kind == "writer" and is_row:
                 pk = params.get("primaryKey")
@@ -180,9 +180,11 @@ def main() -> int:
                 if notes:
                     writer_notes.append(f"- `{unit_label}`: {'; '.join(notes)}")
 
-    bucket_owner = {**claimed_owner, **default_owner}
+    bucket_owner = {**explicit_owner, **default_owner}
     out = ["# Producer/consumer map (local files)", "",
            f"Branch `{branch['path'] or '?'}`; configs and rows read: {units_read}."]
+    if branches and branch["path"] != "main":
+        out.append("Warning: no branch has the path `main`; mapped the first branch in the manifest, which may be a dev branch.")
     if not kinds & {"extractor", "writer", "transformation"}:
         out.append("Warning: no config sits under extractor/, writer/ or transformation/; "
                    "the project may use custom folder naming, so this map is incomplete.")
