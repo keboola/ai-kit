@@ -102,6 +102,7 @@ def main() -> int:
     # one names it as outputBucket, so defaults are kept apart and win on merge.
     default_owner: dict[str, str] = {}
     explicit_owner: dict[str, str] = {}
+    explicit_namers: dict[str, set[str]] = defaultdict(set)  # extractors sharing an outputBucket on purpose
     in_bucket_writes: dict[str, set[str]] = defaultdict(set)  # non-extractor config -> in.c- buckets
     writer_notes: list[str] = []
     no_pk_rows: dict[str, int] = defaultdict(int)  # writer config -> rows without a primary key
@@ -160,6 +161,7 @@ def main() -> int:
                 bucket_writers[bucket or default].add(label)
                 if bucket and bucket != default:
                     explicit_owner.setdefault(bucket, label)
+                    explicit_namers[bucket].add(label)
                 else:
                     default_owner[default] = label
 
@@ -196,7 +198,11 @@ def main() -> int:
 
     shared = {}
     for bucket, owner in bucket_owner.items():
-        others = bucket_writers.get(bucket, set()) - {owner}
+        # Extractors that all name the same outputBucket share it by design; a clash between their
+        # tables shows up under "more than one producer". Writes into another extractor's default
+        # bucket, or by a non-extractor, are reported here.
+        by_design = explicit_namers[bucket] if bucket not in default_owner else set()
+        others = bucket_writers.get(bucket, set()) - {owner} - by_design
         if others:
             shared[bucket] = others
     out += section("Extractor buckets written by another config", [
