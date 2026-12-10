@@ -6,7 +6,7 @@
 
 **Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (trial balance = 0, P&L totals vs. GL, mapped total vs. raw GL).
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading, flow parallelism and job history: performance; flow order and orphaned tables: data-flow; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
 
 ## Checklist
 
@@ -23,7 +23,6 @@
 ### Chart of accounts
 - Every GL account maps to a reporting line; nothing falls into "other" or "unclassified" by accident
 - Hierarchy nested correctly; historical data under old account codes still maps
-- Account numbers hardcoded in SQL instead of read from the mapping table (High)
 - Mapped total = raw GL total (no rows lost in the mapping)
 
 ### Multi-entity and currency
@@ -33,15 +32,15 @@
 - Entities with different fiscal year starts or overlapping account numbers
 
 ### KPIs and budgets
-- Margins, growth rates and per-unit metrics use the right denominator and are protected against division by zero
+- Margins, growth rates and per-unit metrics use the right denominator
 - Budget and actuals on the same grain; variance direction consistent, favorable/unfavorable inverted for expenses
 - Budget versions (original, revised, forecast) kept apart
 - SaaS metrics when present: MRR excludes one-time fees, ARR = MRR × 12, NRR/GRR and churn formulas, LTV and CAC inputs
 
-### Source freshness (live)
-- Actuals, budgets, COA mappings and exchange rates current relative to each other: a stale mapping or rate applied to new transactions is a silent error
-- Budget data for the current fiscal year
+### Close and budget cycle (live)
 - Month-end close status tracked, so provisional numbers aren't reported as final
+- Budget data for the current fiscal year
+- Freshness across actuals, COA mappings and exchange rates is checked by `data-quality`
 
 ## ERP sources
 

@@ -6,7 +6,7 @@
 
 **Evidence**: Local: all SQL and `config.json`. Live (if available): `query_data` on config and mapping tables.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading, flow parallelism and job history: performance; flow order and orphaned tables: data-flow; credentials and PII: security) is reported there, not here. Hardcoded values are findings in `sql-quality`; here they are counted toward the score and the variable inventory, not reported again.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here. Hardcoded values are findings in `sql-quality`; here they are counted toward the score and the variable inventory, not reported again.
 
 ## 1. Client-specific values
 
@@ -52,7 +52,7 @@ Client values belong in tables or variables the code reads, not in the code. For
 | Variable inventory complete | 10% | |
 | Descriptions | 10% | |
 
-80-100 ready; 60-79 specific gaps; 40-59 significant work; below 40 restructuring needed. The score goes into the report's dimension notes.
+Drop a row that doesn't apply (for example metrics when the outputs define none) and rescale the weights. 80-100 ready; 60-79 specific gaps; 40-59 significant work; below 40 restructuring needed. The score goes into the report's dimension notes.
 
 ## 6. Blockers
 

@@ -6,7 +6,7 @@
 
 **Evidence**: Local: transformation SQL and mappings. Live (if available): `get_buckets`, `get_tables` (columns, PKs), `query_data` to check grain.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading, flow parallelism and job history: performance; flow order and orphaned tables: data-flow; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
 
 Judge the project against its own conventions first: consistency matters more than any particular style. Propose a convention only where there is none.
 
@@ -33,7 +33,6 @@ Judge the project against its own conventions first: consistency matters more th
 
 ### 5. Types
 - The same kind of value has the same type everywhere (ids, amounts as decimals, dates as dates, timestamps with a deliberate time-zone choice, booleans)
-- No numbers or dates stored as strings
 
 ## Redesign proposal
 

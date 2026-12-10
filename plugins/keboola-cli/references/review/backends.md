@@ -5,6 +5,7 @@ Not a dimension. The checklists are written for any SQL backend; this file holds
 | | Snowflake | BigQuery | DuckDB |
 |---|---|---|---|
 | Identifiers | Unquoted names fold to UPPERCASE; quoted names are case-sensitive, so Keboola tables and columns are normally double-quoted | Backticks; table names are case-sensitive, column names are not | Case-insensitive even when quoted, case-preserving; two names that differ only in case collide |
+| Fully qualified table name | `"<project database>"."in.c-bucket"."table"` | `` `gcp-project.in_c_bucket.table` `` (dataset = bucket with `.`/`-` replaced) | Tables are local to the transformation; no project prefix |
 | Safe cast | `TRY_CAST` (string input only), `TRY_TO_DATE`, `TRY_TO_NUMBER`; `CAST` and `::` fail on bad data | `SAFE_CAST`, `SAFE.PARSE_DATE` | `TRY_CAST(NULLIF(col, '') AS type)` |
 | Deduplication | `QUALIFY ROW_NUMBER() OVER (...) = 1` | `QUALIFY` | `QUALIFY` |
 | Date difference | `DATEDIFF('day', start, end)` | `DATE_DIFF(end, start, DAY)` | `date_diff('day', start, end)` |

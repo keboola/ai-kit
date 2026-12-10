@@ -8,14 +8,13 @@
 
 **Evidence**: Local: transformation `*.sql` and their `config.json` mappings. Live: not needed.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading, flow parallelism and job history: performance; flow order and orphaned tables: data-flow; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
 
 ## SQL Quality Checklist
 
 ### Critical Issues
 - **SELECT ***: Flag every instance. Must explicitly list needed columns to prevent schema change issues
-- **Hardcoded FQN**: Flag `"database"."schema"."table"` patterns (breaks portability across projects)
-- **Hardcoded project IDs**: Flag `KBC_*_XXXX` or project-specific patterns
+- **Hardcoded fully qualified names or project ids**: table names that include the project's database, schema or dataset (shapes in [backends.md](backends.md)); they break when the project is copied
 - **Cartesian joins**: Missing or incomplete ON clause in JOINs
 
 ### High Issues
@@ -30,27 +29,8 @@
 - **Code blocks over 500 lines**: Should be split into logical steps
 - **Dead code**: Commented-out SQL blocks, unused CTEs
 - **Missing comments**: Complex business logic without explanation
-- **Inconsistent column naming**: Mixed patterns (camelCase vs snake_case, inconsistent prefixes)
 
 ### Low Issues
 - **Keyword casing**: inconsistent within the project
 - **Overly nested CASE statements**: 3+ levels deep
 - **Unused columns**: Selected but never used downstream
-
-## Example
-
-```sql
--- GOOD: explicit columns, NULL handling, safe division, values from a config table
-SELECT
-    t.id,
-    COALESCE(t.amount, 0) AS amount,
-    t.amount / NULLIF(t.quantity, 0) AS unit_price
-FROM "transactions" t
-CROSS JOIN "config" cfg
-WHERE t.created_at >= cfg.reporting_start;
-
--- BAD: SELECT *, division by zero possible, hardcoded date
-SELECT *, amount / quantity AS unit_price
-FROM transactions
-WHERE created_at >= '2024-01-01';
-```

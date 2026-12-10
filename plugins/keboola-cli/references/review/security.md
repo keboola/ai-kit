@@ -6,7 +6,7 @@
 
 **Evidence**: Local: every `config.json`, SQL file, app code, `.gitignore`, `.env*`. Live (if available): `query_data` to spot PII columns (describe, don't copy), `get_jobs` for leaking error messages.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading, flow parallelism and job history: performance; flow order and orphaned tables: data-flow; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
 
 ## Security Checklist
 
