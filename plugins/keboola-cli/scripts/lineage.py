@@ -9,14 +9,15 @@ one at a time:
 
 - tables written by more than one config (or config row)
 - extractor buckets that another config also writes into
-- non-extractor configs that write into an `in.c-` bucket
-- tables read by a config that no config in the pull produces
-- tables produced but never read by another config
-- writer rows with incremental load and no primary key, and column types to check
+- other configs writing into `in.c-` buckets
+- buckets read by a config that no config in the pull produces
+- produced tables no config reads, counted per bucket
+- writer rows with incremental load and no primary key, and uncommon column types
 
 Only local files are read; Storage itself is not consulted, so "no producer" can
 also mean a Data Stream, a manual upload, a linked bucket or a write done in SQL.
-Standard library only.
+The component type comes from the CLI's default folder layout
+(`extractor/`, `writer/`, `transformation/`, ...). Standard library only.
 """
 
 from __future__ import annotations
@@ -27,7 +28,10 @@ from collections import defaultdict
 from pathlib import Path
 
 LIST_LIMIT = 40
-SCALAR_TYPES = {
+SAMPLE = 3
+# Common scalar types across Keboola writer backends; anything else is listed for the
+# reviewer to check against the destination, not reported as invalid.
+COMMON_TYPES = {
     "string", "varchar", "nvarchar", "char", "nchar", "text", "ntext",
     "int", "integer", "bigint", "smallint", "tinyint", "number", "numeric",
     "decimal", "float", "double", "real", "bit", "boolean", "bool",
@@ -51,27 +55,32 @@ def as_list(value) -> list:
     return value if isinstance(value, list) else []
 
 
-def bucket_of(table_id: str) -> str:
-    return table_id.rsplit(".", 1)[0] if table_id.count(".") >= 2 else table_id
-
-
 def is_table_id(value) -> bool:
     return isinstance(value, str) and value.startswith(("in.c-", "out.c-")) and value.count(".") >= 2
+
+
+def bucket_of(table_id: str) -> str:
+    return table_id.rsplit(".", 1)[0]
 
 
 def explicit_bucket(value) -> str | None:
     if not isinstance(value, str) or not value.strip():
         return None
     value = value.strip()
-    if value.startswith(("in.c-", "out.c-")):
-        return value
-    return f"in.c-{value}"
+    return value if value.startswith(("in.c-", "out.c-")) else f"in.c-{value}"
 
 
-def limited(items: list[str]) -> list[str]:
-    if len(items) <= LIST_LIMIT:
-        return items
-    return items[:LIST_LIMIT] + [f"- ... and {len(items) - LIST_LIMIT} more"]
+def names(items, sample: int | None = None) -> str:
+    items = sorted(items)
+    shown = items if sample is None else items[:sample]
+    text = ", ".join(f"`{i}`" for i in shown)
+    return text + (f" +{len(items) - len(shown)} more" if len(items) > len(shown) else "")
+
+
+def section(title: str, lines: list[str], note: str | None = None) -> list[str]:
+    if len(lines) > LIST_LIMIT:
+        lines = lines[:LIST_LIMIT] + [f"- ... and {len(lines) - LIST_LIMIT} more"]
+    return [f"## {title}", *([note] if note else []), *(lines or ["None."]), ""]
 
 
 def main() -> int:
@@ -85,12 +94,13 @@ def main() -> int:
 
     table_producers: dict[str, set[str]] = defaultdict(set)
     table_consumers: dict[str, set[str]] = defaultdict(set)
-    default_owner: dict[str, str] = {}  # extractor's default bucket -> extractor config
-    explicit_owner: dict[str, str] = {}  # bucket an extractor names itself -> extractor config
-    bucket_writers: dict[str, set[str]] = defaultdict(set)  # bucket -> every config writing into it
-    in_bucket_writes: dict[str, set[str]] = defaultdict(set)
-    writer_rows: list[str] = []
-    configs_read = 0
+    bucket_writers: dict[str, set[str]] = defaultdict(set)  # bucket -> configs writing into it
+    bucket_owner: dict[str, str] = {}  # extractor bucket -> that extractor
+    in_bucket_writes: dict[str, set[str]] = defaultdict(set)  # non-extractor config -> in.c- buckets
+    writer_notes: list[str] = []
+    no_pk_rows: dict[str, int] = defaultdict(int)  # writer config -> rows without a primary key
+    kinds: set[str] = set()
+    units_read = 0
 
     for cfg in as_list(manifest.get("configurations")):
         if not isinstance(cfg, dict):
@@ -100,18 +110,19 @@ def main() -> int:
         cfg_path = str(cfg.get("path", ""))
         base = project / branch_paths.get(cfg.get("branchId"), "") / cfg_path
         kind = cfg_path.split("/", 1)[0]
+        kinds.add(kind)
         label = cfg_path or f"{component}/{config_id}"
 
-        units = [(label, base / "config.json")]
+        units = [(label, base / "config.json", False)]
         for row in as_list(cfg.get("rows")):
             if isinstance(row, dict) and row.get("path"):
-                units.append((f"{label}/{row['path']}", base / row["path"] / "config.json"))
+                units.append((f"{label}/{row['path']}", base / row["path"] / "config.json", True))
 
-        for unit_label, path in units:
+        for unit_label, path, is_row in units:
             data = load_json(path)
             if not isinstance(data, dict):
                 continue
-            configs_read += 1
+            units_read += 1
             storage = as_dict(data.get("storage"))
             params = as_dict(data.get("parameters"))
 
@@ -121,10 +132,10 @@ def main() -> int:
             if kind == "writer" and is_table_id(params.get("tableId")):
                 table_consumers[params["tableId"]].add(unit_label)
 
-            produced: set[str] = set()
-            for t in as_list(as_dict(storage.get("output")).get("tables")):
-                if is_table_id(as_dict(t).get("destination")):
-                    produced.add(t["destination"])
+            produced = {
+                t["destination"] for t in as_list(as_dict(storage.get("output")).get("tables"))
+                if is_table_id(as_dict(t).get("destination"))
+            }
             if kind == "extractor" and is_table_id(params.get("outputTable")):
                 produced.add(params["outputTable"])
             for table in produced:
@@ -133,75 +144,91 @@ def main() -> int:
                 if kind != "extractor" and table.startswith("in.c-"):
                     in_bucket_writes[label].add(bucket_of(table))
 
-            if kind == "extractor" and unit_label == label:
-                generic = as_dict(params.get("config"))
-                bucket = explicit_bucket(generic.get("outputBucket")) or explicit_bucket(params.get("outputBucket"))
+            if kind == "extractor" and not is_row:
+                # Tables without an explicit destination land in the configured bucket,
+                # or in the default bucket in.c-<component-id with dashes>-<config-id>.
                 default = f"in.c-{component.replace('.', '-')}-{config_id}"
+                bucket = explicit_bucket(as_dict(params.get("config")).get("outputBucket")) or explicit_bucket(
+                    params.get("outputBucket")
+                )
                 bucket_writers[bucket or default].add(label)
-                default_owner[default] = label
+                bucket_owner[default] = label
                 if bucket and bucket != default:
-                    explicit_owner.setdefault(bucket, label)
+                    bucket_owner.setdefault(bucket, label)
 
-            if kind == "writer" and unit_label != label:
-                items = [i for i in as_list(params.get("items")) if isinstance(i, dict)]
+            if kind == "writer" and is_row:
                 pk = params.get("primaryKey")
-                pk = [pk] if isinstance(pk, str) and pk else as_list(pk)
-                notes = []
-                if params.get("incremental") and not pk:
-                    notes.append("incremental load with no primary key")
+                has_pk = bool(pk) and isinstance(pk, (str, list))
+                items = [i for i in as_list(params.get("items")) if isinstance(i, dict)]
                 types = {i["type"] for i in items if isinstance(i.get("type"), str)}
-                odd = sorted(t for t in types if t.lower() not in SCALAR_TYPES)
-                if odd:
-                    notes.append(f"column types to check against the destination: {', '.join(odd)}")
-                if items and not pk:
-                    notes.append("no primary key")
+                odd = sorted(t for t in types if t.lower() not in COMMON_TYPES)
+                notes = [f"uncommon column types for `{component}`: {', '.join(odd)}"] if odd else []
+                if not has_pk and params.get("incremental"):
+                    notes.insert(0, "incremental load with no primary key")
+                elif not has_pk and items:
+                    if notes:
+                        notes.append("no primary key")
+                    else:
+                        no_pk_rows[label] += 1
                 if notes:
-                    writer_rows.append(f"- `{unit_label}`: {'; '.join(notes)}")
+                    writer_notes.append(f"- `{unit_label}`: {'; '.join(notes)}")
 
-    out = ["# Lineage map (local files)", "", f"Configs and rows read: {configs_read}.", ""]
+    out = ["# Producer/consumer map (local files)", "", f"Configs and rows read: {units_read}."]
+    if not kinds & {"extractor", "writer", "transformation"}:
+        out.append("Warning: no config sits under extractor/, writer/ or transformation/; "
+                   "the project may use custom folder naming, so this map is incomplete.")
+    out.append("")
 
-    multi = [
-        f"- `{t}`: " + ", ".join(f"`{p}`" for p in sorted(ps))
-        for t, ps in sorted(table_producers.items()) if len(ps) > 1
-    ]
-    out += ["## Tables with more than one producer", *(limited(multi) or ["None."]), ""]
+    out += section("Tables with more than one producer", [
+        f"- `{t}`: {names(ps)}" for t, ps in sorted(table_producers.items()) if len(ps) > 1
+    ])
 
-    bucket_owner = {**explicit_owner, **default_owner}
-    shared = []
-    for bucket, owner in sorted(bucket_owner.items()):
-        others = sorted(w for w in bucket_writers.get(bucket, set()) if w != owner)
+    shared = {}
+    for bucket, owner in bucket_owner.items():
+        others = bucket_writers.get(bucket, set()) - {owner}
         if others:
-            shared.append(f"- `{bucket}` belongs to `{owner}`, also written by " + ", ".join(f"`{o}`" for o in others))
-    out += ["## Extractor buckets written by another config", *(limited(shared) or ["None."]), ""]
+            shared[bucket] = others
+    out += section("Extractor buckets written by another config", [
+        f"- `{b}` belongs to `{bucket_owner[b]}`, also written by {names(o)}" for b, o in sorted(shared.items())
+    ])
 
-    in_writes = [
-        f"- `{c}` writes into " + ", ".join(f"`{b}`" for b in sorted(bs)) for c, bs in sorted(in_bucket_writes.items())
-    ]
-    out += ["## Non-extractor configs writing into `in.c-` buckets", *(limited(in_writes) or ["None."]), ""]
+    in_writes = []
+    for config, buckets in sorted(in_bucket_writes.items()):
+        rest = buckets - shared.keys()
+        if rest:
+            in_writes.append(f"- `{config}` writes into {names(rest)}")
+    out += section("Other configs writing into `in.c-` buckets", in_writes)
 
-    produced_buckets = set(bucket_writers)
-    missing = [
-        f"- `{t}` read by " + ", ".join(f"`{c}`" for c in sorted(cs))
-        for t, cs in sorted(table_consumers.items())
-        if t not in table_producers and bucket_of(t) not in produced_buckets
-    ]
-    out += [
-        "## Read, but no config in the pull produces them",
+    missing: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for table, consumers in table_consumers.items():
+        if table not in table_producers and bucket_of(table) not in bucket_writers:
+            missing[bucket_of(table)][table.rsplit(".", 1)[1]] |= consumers
+    missing_lines = []
+    for bucket, tables in sorted(missing.items()):
+        consumers = set().union(*tables.values())
+        missing_lines.append(
+            f"- `{bucket}` ({names(tables, SAMPLE)}): read by {len(consumers)} config(s), e.g. {names(consumers, SAMPLE)}"
+        )
+    out += section(
+        "Buckets read, but no config in the pull produces them", missing_lines,
         "(Could also be a Data Stream, manual upload, linked bucket or SQL write; check Storage.)",
-        *(limited(missing) or ["None."]),
-        "",
-    ]
+    )
 
-    unread = [f"- `{t}`" for t in sorted(table_producers) if t not in table_consumers]
-    out += [
-        f"## Produced, but not read by any config ({len(unread)})",
+    unread: dict[str, int] = defaultdict(int)
+    for table in table_producers:
+        if table not in table_consumers:
+            unread[bucket_of(table)] += 1
+    out += section(
+        f"Produced tables no config reads: {sum(unread.values())} in {len(unread)} bucket(s)",
+        [f"- `{b}`: {n}" for b, n in sorted(unread.items(), key=lambda kv: (-kv[1], kv[0]))],
         "(Final outputs read by BI tools or data apps land here too.)",
-        *(limited(unread) or ["None."]),
-        "",
-    ]
+    )
 
-    out += ["## Writer rows to check", *(limited(writer_rows) or ["None."])]
-    print("\n".join(out))
+    writer_lines = writer_notes + [
+        f"- `{c}`: {n} row(s) without a primary key" for c, n in sorted(no_pk_rows.items())
+    ]
+    out += section("Writer rows to check", writer_lines)
+    print("\n".join(out).rstrip())
     return 0
 
 

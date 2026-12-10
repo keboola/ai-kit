@@ -109,7 +109,7 @@ A project management and review toolkit for Keboola projects. Includes CLI sync 
 
 **Features:**
 - 🔍 **Project review**: `/kbc-review [dimension ...]` with per-dimension checklists: `sql-quality`, `configurations`, `data-model`, `data-quality`, `financial-logic`, `semantic-layer`, `security`, `performance`, `template-readiness`, `data-flow`
-- 🧭 **Lineage map**: `/kbc-review` maps which config produces and reads each table, and flags two configs writing the same output
+- 🧭 **Producer/consumer map**: `/kbc-review` maps which config produces and reads each table, and flags two configs writing the same output
 - 🤖 **Agent**: read-only config analyzer
 - ⚡ **Commands**: `/kbc-init`, `/kbc-pull`, `/kbc-push`, `/kbc-diff`, `/kbc-review`
 - 🔌 **Live data**: uses the Keboola MCP server you connect for your project's stack; ships no pinned server

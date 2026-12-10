@@ -68,7 +68,7 @@ Dimensions, each with a checklist in [`references/review/`](references/review/):
 | `template-readiness` | What is client-specific, what to parameterize, generation blockers |
 | `data-flow` | End-to-end lineage and dependency breaks |
 
-Before reviewing, it runs `scripts/lineage.py` (Python 3, standard library only) over the pulled configs. The script maps which config produces and reads each table, so cross-config problems are found without reading every config: two configs writing the same table or bucket, tables read but never produced, and writer rows without a primary key or with column types to check.
+Before reviewing, it runs `scripts/lineage.py` (Python 3, standard library only) over the pulled configs. It maps which config produces and reads each table, so cross-config problems are found without reading every config: two configs writing the same table or bucket, tables read but never produced, and writer rows without a primary key or with column types to check.
 
 The command sizes the work to the project: it reviews a small project in one conversation and may hand dimensions to parallel subagents on a large one. Credential values and PII samples are never copied into the report, because it is committed to `docs/`.
 
