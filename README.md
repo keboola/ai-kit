@@ -111,7 +111,7 @@ A project management and review toolkit for Keboola projects. Includes CLI sync 
 - 🔍 **Project review**: `/kbc-review [dimension ...]` with per-dimension checklists: `sql-quality`, `configurations`, `data-model`, `data-quality`, `financial-logic`, `semantic-layer`, `security`, `performance`, `template-readiness`, `data-flow`
 - 🤖 **Agent**: read-only config analyzer
 - ⚡ **Commands**: `/kbc-init`, `/kbc-pull`, `/kbc-push`, `/kbc-diff`, `/kbc-review`
-- 🔌 **MCP Server**: Keboola integration for live project analysis
+- 🔌 **Live data**: uses the Keboola MCP server you connect for your project's stack; ships no pinned server
 - 📊 **Financial Intelligence**: Multi-ERP awareness (NetSuite, SAP, Oracle, D365, QuickBooks, Xero), SaaS metrics, budget variance
 - 🔒 **Security Audit**: Credential scanning, PII detection, GDPR/CCPA compliance checks
 - 🦆 **DuckDB Transformation**: SQL dialect, block orchestration, dynamic backends, Snowflake migration
