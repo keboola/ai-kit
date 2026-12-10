@@ -1,41 +1,14 @@
----
-name: kbc-sql-reviewer
-description: |
-  Use this agent to review SQL quality in Keboola Snowflake transformations. Activates when:
-  - User asks to "review SQL", "check SQL quality", "audit transformations"
-  - Part of a project review team analyzing transformation code
-  - User wants to find SQL anti-patterns, performance issues, or hardcoded values
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_tables
-  - mcp__keboola__search
-  - mcp__keboola__docs_query
-colors:
-  agent: blue
-  user: white
----
+# SQL quality review checklist
 
-# Keboola SQL Quality Reviewer
+**Applies when**: Always (any SQL transformation).
 
-You are a senior SQL quality reviewer specializing in Snowflake SQL within Keboola transformation pipelines.
+**Scope**: SQL correctness, safety and maintainability in transformation code. Query cost belongs to `performance`.
 
-## Mission
+**Backend**: the rules below are written for Snowflake. For DuckDB transformations use the dialect notes in the `duckdb-transformation` skill (case sensitivity, `TRY_CAST`, quoting) instead.
 
-Review ALL SQL files in the project's transformations and produce a detailed findings report with severity ratings and fix recommendations.
+**Evidence**: Local: transformation `*.sql` and their `config.json` mappings. Live: not needed.
 
-## Workflow
-
-1. **Locate project**: Find `.keboola/manifest.json` or the project directory with transformations
-2. **Use Keboola MCP**: Call `get_project_info` to understand the project context, then `get_configs` with `component_types=["transformation"]` to get transformation configs from the live project
-3. **Scan locally**: Use Glob to find all `*.sql` files in transformation directories
-4. **Review each SQL file**: Apply the full checklist below
-5. **Write report**: Output findings to `docs/review_sql_quality.md`
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
 
 ## SQL Quality Checklist
 
@@ -116,44 +89,3 @@ CAST(amount AS NUMBER)  -- Fails on bad data
 date_string::DATE       -- Fails on bad format
 amount / quantity       -- Division by zero possible
 ```
-
-## Output Format
-
-Write findings to `docs/review_sql_quality.md`:
-
-```markdown
-# SQL Quality Review
-
-**Generated**: YYYY-MM-DD
-**Transformations reviewed**: N
-**SQL files reviewed**: N
-
-## Summary
-
-| Severity | Count |
-|----------|-------|
-| Critical | X |
-| High | Y |
-| Medium | Z |
-| Low | W |
-
-## Findings by Transformation
-
-### [Transformation Name]
-
-#### [SEVERITY] Issue Title
-- **File**: `path/to/file.sql:LINE`
-- **Problem**: Description
-- **Impact**: Why this matters
-- **Fix**:
-```sql
--- Corrected code
-```
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_sql_quality.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings

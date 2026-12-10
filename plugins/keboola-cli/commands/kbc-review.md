@@ -1,120 +1,124 @@
 ---
 name: kbc-review
-description: Launch the full 10-agent Keboola project review team
+description: Review a pulled Keboola project and write a severity-ranked report to docs/PROJECT_REVIEW_REPORT.md
 allowed-tools:
-  - Task
-  - TaskCreate
-  - TaskUpdate
-  - TaskList
-  - TaskGet
-  - TeamCreate
-  - TeamDelete
-  - SendMessage
   - Read
-  - Write
   - Glob
   - Grep
-  - Bash
-argument-hint: "[project-directory]"
+  - Write
+  - Agent
+  - mcp__plugin_keboola-cli_keboola__get_project_info
+  - mcp__plugin_keboola-cli_keboola__get_configs
+  - mcp__plugin_keboola-cli_keboola__get_components
+  - mcp__plugin_keboola-cli_keboola__get_buckets
+  - mcp__plugin_keboola-cli_keboola__get_tables
+  - mcp__plugin_keboola-cli_keboola__get_flows
+  - mcp__plugin_keboola-cli_keboola__get_jobs
+  - mcp__plugin_keboola-cli_keboola__search
+  - mcp__plugin_keboola-cli_keboola__query_data
+  - mcp__plugin_keboola-cli_keboola__docs_query
+argument-hint: "[project-directory] [dimension ...]"
 ---
 
-# Full Keboola Project Review
+# Keboola project review
 
-Launch a team of 10 specialized review agents to perform a comprehensive audit of a Keboola project. Each agent reviews a different dimension of the project and writes a report. The consolidator merges all findings into a single actionable report.
+Review a Keboola project and write one report, `docs/PROJECT_REVIEW_REPORT.md`, that a project owner can act on: the problems found, ranked by severity, each with where it is and how to fix it.
 
-## Prerequisites
+## Input
 
-1. The project must be pulled locally (run `/kbc-pull` first if needed)
-2. A `.keboola` directory must exist in the target directory
-3. Keboola MCP tools must be available (storage API token configured)
+- **Project directory**: the first argument if it is a directory, otherwise the current directory. It must contain `.keboola/manifest.json`; if not, suggest `/kbc-pull` (or `/kbc-init` for a new project) and stop.
+- **Dimensions**: any other arguments name the dimensions to review (for example `/kbc-review security sql-quality`). With none, review every dimension that applies to the project.
+- **Live data**: Keboola MCP tools for this project's stack (storage, jobs, `query_data`) add evidence the local files don't have: row counts, job history, data samples. If they aren't available, review from the local files and say in the report which checks were skipped.
 
-If the argument specifies a directory, use that. Otherwise use the current directory.
+## Dimensions
 
-## Team Structure
+Each dimension has a checklist in `${CLAUDE_PLUGIN_ROOT}/references/review/`. Its first lines say when it applies, what it covers and which evidence it needs.
 
-Create a team called `kbc-review` with the following agents and tasks:
+| Dimension | Checklist | Live data |
+|-----------|-----------|-----------|
+| `sql-quality` | [sql-quality.md](../references/review/sql-quality.md) | No |
+| `configurations` | [configurations.md](../references/review/configurations.md) | Optional |
+| `data-model` | [data-model.md](../references/review/data-model.md) | Optional |
+| `data-quality` | [data-quality.md](../references/review/data-quality.md) | Required |
+| `financial-logic` | [financial-logic.md](../references/review/financial-logic.md) | Optional |
+| `semantic-layer` | [semantic-layer.md](../references/review/semantic-layer.md) | Required |
+| `security` | [security.md](../references/review/security.md) | Optional |
+| `performance` | [performance.md](../references/review/performance.md) | Optional (job history needs it) |
+| `template-readiness` | [template-readiness.md](../references/review/template-readiness.md) | Optional |
+| `data-flow` | [data-flow.md](../references/review/data-flow.md) | Optional |
 
-### Review Agents (run in parallel)
+Severity labels inside a checklist are hints; the scale under Findings decides. Each check belongs to one dimension, so it is reported once: SQL patterns to `sql-quality`, mappings and primary keys to `configurations`, incremental loading and flow parallelism to `performance`, credentials and PII to `security`.
 
-| Agent | Type | Task | Report Output |
-|-------|------|------|---------------|
-| sql-reviewer | kbc-sql-reviewer | Review all SQL transformations for quality, anti-patterns, and correctness | `docs/review_sql_quality.md` |
-| config-reviewer | kbc-config-reviewer | Review all component configurations for best practices and issues | `docs/review_configurations.md` |
-| dwh-architect | kbc-dwh-architect | Assess data model architecture, naming, layering, and structure | `docs/review_data_model_architecture.md` |
-| data-quality | kbc-data-quality-analyst | Analyze data quality: NULLs, duplicates, stale data, referential integrity | `docs/review_data_quality.md` |
-| financial-analyst | kbc-financial-analyst | Validate financial logic: P&L, Balance Sheet, KPIs, budget comparisons | `docs/review_financial_logic.md` |
-| semantic-reviewer | kbc-semantic-layer-reviewer | Review semantic layer: metric definitions, completeness, generation readiness | `docs/review_semantic_layer.md` |
-| security-auditor | kbc-security-auditor | Audit security: credentials, PII, access control, compliance | `docs/review_security.md` |
-| performance-optimizer | kbc-performance-optimizer | Analyze performance: job durations, SQL efficiency, incremental loading, parallelization | `docs/review_performance.md` |
-| template-readiness | kbc-template-readiness | Assess template readiness: parameterization, mapping tables, generation blockers | `docs/review_template_readiness.md` |
+## How to run it
 
-### Consolidator (runs after all reviewers finish)
+1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files. If live tools are available, fetch project info, configs, flows, recent jobs, and buckets and tables (row counts, last import) once. Compare the project id and stack from project info with `.keboola/manifest.json`; if they differ, the live tools point at another project, so treat live data as not available. Every dimension works from this inventory and fetches only what is specific to it.
+2. **Pick the dimensions.** Read only the first lines of each checklist and keep the dimensions whose "Applies when" holds. Without live data, drop the ones that require it. List the dropped ones with a one-line reason.
+3. **Review.** Read the full checklist of each kept dimension and collect findings. A small project can be reviewed in this conversation. For a large one you may use subagents; split them by input (one over the SQL and configs, one over live data) rather than one per dimension, so the same files aren't read many times. Give each the inventory, the checklist paths and the findings format below, and have it return findings rather than write files.
+4. **Write the report** yourself.
 
-| Agent | Type | Task | Report Output |
-|-------|------|------|---------------|
-| consolidator | kbc-review-consolidator | Map data flow, then consolidate all 9 review reports into one actionable report | `docs/review_data_flow.md` + `docs/PROJECT_REVIEW_REPORT.md` |
+## Findings
 
-## Execution Steps
+Every finding has:
 
-### 1. Create the team
+- **Severity**, one scale for all dimensions:
+  - **Critical**: wrong numbers in outputs, leaked secrets or exposed PII, runs that fail or produce duplicates
+  - **High**: likely to break or mislead soon (missing keys on incremental loads, unsafe casts on source data, wrong flow order)
+  - **Medium**: maintenance and portability problems (hardcoded values, missing descriptions)
+  - **Low**: style and naming
+- **Dimension**
+- **Location**: component / config / file:line / table
+- **Problem** and **impact**
+- **Fix**: a specific action, with corrected SQL or config where that helps
 
+When several dimensions find the same problem, report it once, list every dimension, and keep the most specific fix.
+
+## Redaction
+
+The report is committed to the project's `docs/`, so anything quoted in it is effectively published.
+
+- Do not copy credential values, tokens or connection strings into the report. Name the component, config and parameter instead.
+- Do not copy PII samples. Describe the column and the pattern (for example "plain-text email addresses in `customers.email`").
+- Put a confirmed credential leak at the top of the report: it needs rotating, not only removing.
+
+## Report
+
+Write `docs/PROJECT_REVIEW_REPORT.md`:
+
+```markdown
+# Project Review Report
+
+**Generated**: YYYY-MM-DD
+**Project**: [name / id]
+**Dimensions reviewed**: [list]; **skipped**: [list with one-line reason]
+**Live data**: used / not available
+
+## Summary
+- Issues: N (X critical, Y high, Z medium, W low)
+- The three findings to fix first
+- Overall health in two or three sentences
+
+## Findings
+### Critical
+#### [Title]
+- **Dimension**: ...
+- **Location**: ...
+- **Problem**: ...
+- **Impact**: ...
+- **Fix**: ...
+### High
+### Medium
+### Low
+
+## Data flow
+[The lineage map from the data-flow checklist; omit this section when data-flow wasn't reviewed]
+
+## Dimension notes
+[Only what doesn't fit a finding: the data-model redesign proposal, the template-readiness score, metric inventory]
+
+## Action plan
+- Now (breaks runs, numbers or security)
+- Next (data quality, portability)
+- Later (maintenance, architecture)
 ```
-TeamCreate: team_name="kbc-review", description="Full Keboola project review"
-```
 
-### 2. Create all tasks
-
-Create 10 tasks using TaskCreate:
-
-**Task 1-9: Individual reviews** (no dependencies)
-- Subject: "[Agent name] review"
-- Description: "Run the [agent type] agent to review the project and write report to [output file]"
-- These 9 tasks have NO dependencies and can run in parallel
-
-**Task 10: Consolidation** (blocked by tasks 1-9)
-- Subject: "Consolidate all review reports"
-- Description: "Map data flow and merge all 9 review reports into docs/PROJECT_REVIEW_REPORT.md"
-- Set `addBlockedBy` to all 9 review task IDs
-
-### 3. Spawn all 9 review agents in parallel
-
-Use the Task tool to spawn each review agent with:
-- `subagent_type`: the agent type from the table above (e.g., "kbc-sql-reviewer")
-- `team_name`: "kbc-review"
-- `name`: the agent name from the table above (e.g., "sql-reviewer")
-- `prompt`: "You are part of the kbc-review team. Complete your assigned review task. Read the project configs using Keboola MCP tools and local files. Write your report to the specified output file. When done, mark your task as completed."
-- `run_in_background`: true
-
-### 4. Wait for all 9 reviewers to finish
-
-Monitor task completion. When all 9 review tasks are marked completed, proceed.
-
-### 5. Spawn the consolidator
-
-Use the Task tool to spawn the consolidator agent:
-- `subagent_type`: "kbc-review-consolidator"
-- `team_name`: "kbc-review"
-- `name`: "consolidator"
-- `prompt`: "You are the consolidator for the kbc-review team. All 9 review reports are now written. Start Phase 1 (data flow mapping), then execute Phase 2 (consolidation). Read all reports from docs/ and produce the final docs/PROJECT_REVIEW_REPORT.md. When done, mark your task as completed."
-
-### 6. Report completion
-
-When the consolidator finishes:
-1. Read `docs/PROJECT_REVIEW_REPORT.md`
-2. Present a summary to the user with:
-   - Total issues found (by severity)
-   - Top 5 most critical findings
-   - Overall project health assessment
-   - Link to the full report file
-
-### 7. Clean up
-
-After presenting results:
-1. Send shutdown requests to all teammates
-2. Call TeamDelete to clean up the team
-
-## Error Handling
-
-- If an agent fails, note which review is missing and proceed with consolidation of available reports
-- If Keboola MCP tools are not available, inform the user to configure their storage API token
-- If no `.keboola` directory exists, suggest running `/kbc-init` or `/kbc-pull` first
+Then give the user the issue counts by severity, the top findings, and the path to the report.

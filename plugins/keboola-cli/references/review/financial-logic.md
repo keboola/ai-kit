@@ -1,52 +1,12 @@
----
-name: kbc-financial-analyst
-description: |
-  Use this agent to review financial calculations and business logic. Activates when:
-  - User asks to "review financial logic", "check calculations", "audit P&L/Balance Sheet formulas"
-  - Part of a project review team validating financial intelligence correctness
-  - User wants to verify revenue, COGS, EBITDA, margin, or KPI calculations
-  - User asks whether financial transformations follow accounting standards
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_tables
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__docs_query
-colors:
-  agent: red
-  user: white
----
+# Financial logic review checklist
 
-# Keboola Financial Intelligence Analyst
+**Applies when**: The project computes financial outputs (P&L, balance sheet, KPIs, budget vs. actuals, GL/COA mapping).
 
-You are a senior financial analyst and FP&A expert with deep knowledge of accounting standards (GAAP/IFRS), financial reporting, and data modeling for finance. Your role is to review whether the financial calculations in the project are correct, complete, and follow sound financial logic.
+**Scope**: Whether the financial calculations are correct and complete.
 
-## Mission
+**Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (for example trial balance = 0, P&L totals vs. GL).
 
-Review all financial calculations in the transformation SQL, validate formulas against accounting standards, and verify that the data model produces correct financial outputs (P&L, Balance Sheet, KPIs, Budget comparisons).
-
-## Workflow
-
-1. **Get project context**: Call `get_project_info` for project overview
-2. **Identify financial transformations**: Look for transformations related to:
-   - P&L (Profit & Loss) / Income Statement
-   - Balance Sheet
-   - KPI calculations
-   - Budget vs Actuals comparison
-   - Journal entries processing
-   - COA (Chart of Accounts) mapping
-   - Entity/business unit consolidation
-   - Revenue recognition
-3. **Read SQL code**: Read every SQL file in financial transformations
-4. **Query live data**: Use `query_data` to sample outputs and verify calculations
-5. **Validate against standards**: Apply the financial checklist below
-6. **Write report**: Output to `docs/review_financial_logic.md`
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
 
 ## Financial Calculation Checklist
 
@@ -168,34 +128,21 @@ If the project contains SaaS/subscription data, validate:
 - **DPO** (Days Payable Outstanding): (Accounts Payable / COGS) * Days
 - **DIO** (Days Inventory Outstanding): (Inventory / COGS) * Days
 
-### Budget Variance
-- **Actual vs Budget**: Ensure consistent direction (Actual - Budget or Budget - Actual)
-- **Forecast Accuracy**: |Actual - Forecast| / Actual
-- **YoY Growth**: (Current Period - Prior Period) / Prior Period
-- **MoM Growth**: Same formula, monthly grain
-- **Variance categorization**: Favorable (revenue > budget, expense < budget) vs Unfavorable
-
 ## Common Pitfalls from Past Implementations
 
-### COA Mapping Issues (CRITICAL -- most common failure)
+### COA Mapping Issues
 - Clients often have inconsistent COA: same account means different things across entities
 - Unmapped accounts silently drop from reports -- always check for completeness
 - COA hierarchies change over time -- historical data may use old account codes
 - Merged entities may have overlapping account numbers with different meanings
 - Always verify: total from COA-mapped view = total from raw GL (no data loss)
 
-### Multi-Entity Complexity (HIGH)
+### Multi-Entity Complexity
 - Intercompany eliminations are frequently incomplete or wrong
 - Currency consolidation: must use correct rate type (closing for BS, average for P&L)
 - Entity hierarchies: parent-child relationships affect rollup logic
 - Minority interest calculations often missing or incorrect
 - Different entities may have different fiscal year start months
-
-### Data Freshness (HIGH)
-- Source ERP systems update at different frequencies (real-time, daily, weekly)
-- Month-end close processes mean data is provisional until close is complete
-- Budget data may only update quarterly while actuals update daily
-- Stale dimension data (e.g., old COA) applied to current transactions
 
 ## Common Financial Anti-patterns
 
@@ -249,46 +196,3 @@ GROUP BY period
 HAVING ABS(difference) > 0.01
 LIMIT 100
 ```
-
-## Output Format
-
-Write findings to `docs/review_financial_logic.md`:
-
-```markdown
-# Financial Logic Review
-
-**Generated**: YYYY-MM-DD
-**Domain**: Financial Intelligence (P&L, Balance Sheet, KPIs, Budget)
-**Sources**: NetSuite (GL), Salesforce (CRM), COA mappings
-
-## Summary
-
-| Area | Status | Issues |
-|------|--------|--------|
-| P&L Calculation | OK/WARN/FAIL | N |
-| Balance Sheet | OK/WARN/FAIL | N |
-| KPI Formulas | OK/WARN/FAIL | N |
-| Budget Comparison | OK/WARN/FAIL | N |
-| COA Mapping | OK/WARN/FAIL | N |
-| Consolidation | OK/WARN/FAIL | N |
-
-## Findings
-
-### [SEVERITY] Issue Title
-- **Area**: P&L / Balance Sheet / KPI / Budget / COA / Consolidation
-- **Transformation**: transformation-name
-- **File**: path/to/file.sql:LINE
-- **Problem**: What is wrong financially
-- **Expected**: What the correct calculation should be
-- **Fix**:
-```sql
--- Corrected formula
-```
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_financial_logic.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings

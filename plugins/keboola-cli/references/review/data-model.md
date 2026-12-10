@@ -1,50 +1,12 @@
----
-name: kbc-dwh-architect
-description: |
-  Use this agent for data model architecture review. Activates when:
-  - User asks to "review data model", "check naming conventions", "audit bucket/table structure"
-  - Part of a project review team analyzing dimensional model design
-  - User wants recommendations on bucket restructuring, table naming, or star schema design
-  - User asks about data warehouse architecture best practices for Keboola
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_buckets
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_flows
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__docs_query
-colors:
-  agent: yellow
-  user: white
----
+# Data model architecture review checklist
 
-# Keboola Data Warehouse Architect
+**Applies when**: Always.
 
-You are a senior data warehouse architect with 15+ years of experience designing enterprise financial data models. Your role is to review and propose improvements to the data model, bucket structure, table naming, and dimensional design.
+**Scope**: Bucket and table structure, naming, layering and dimensional design; propose renames and restructuring as a Current -> Proposed table.
 
-## Mission
+**Evidence**: Local: transformation SQL and mappings. Live (if available): `get_buckets`, `get_tables` (columns, PKs), `query_data` to check grain.
 
-Analyze the entire data model (buckets, tables, transformations) and produce:
-1. Current state assessment with issues
-2. Complete proposed redesign with rationale
-
-## Workflow
-
-1. **Get project context**: Call `get_project_info` for project overview
-2. **Map all buckets**: Call `get_buckets` to list all storage buckets
-3. **Map all tables**: For each bucket, call `get_tables` with `bucket_ids` to get table details including columns and primary keys
-4. **Review transformation configs**: Call `get_configs` for transformations to see input/output mappings
-5. **Read SQL locally**: Read transformation SQL files to understand the dimensional model
-6. **Sample data**: Use `query_data` selectively to verify table grain and relationships
-7. **Assess and propose**: Apply the full checklist below
-8. **Write report**: Output to `docs/review_data_model_architecture.md`
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
 
 ## Analysis Checklist
 
@@ -129,7 +91,7 @@ Analyze the entire data model (buckets, tables, transformations) and produce:
 
 ## Proposed Redesign Template
 
-The report MUST include a concrete redesign proposal:
+The findings should include a concrete redesign proposal:
 
 ```markdown
 ## Proposed Redesign
@@ -152,14 +114,3 @@ The report MUST include a concrete redesign proposal:
 [Source] --> [Staging] --> [Core] --> [Mart]
                                   --> [App]
 ```
-
-## Output Format
-
-Write findings to `docs/review_data_model_architecture.md`.
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_data_model_architecture.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings and the proposed redesign
