@@ -1,6 +1,6 @@
 ---
 name: keboola-context
-description: "Use when a Keboola Python component task depends on how the platform runs components rather than on the code: what happens to the state file and outputs when a job fails or is retried, configuration rows and per-row state, row parallelism, test data layout for row-based components, or querying Keboola telemetry (connection details, key tables, stack names, anonymization). Not a general guide to writing components (develop-component)."
+description: "Use when a Keboola Python component task depends on how the platform runs components rather than on the code: how config.json and input tables reach the container (KBC_DATADIR layout), what happens to the state file and outputs when a job fails or is retried, configuration rows and per-row state, row parallelism, test data layout for row-based components, or querying Keboola telemetry (connection details, key tables, stack names, anonymization). Not a general guide to writing components (develop-component)."
 ---
 
 # Keboola Platform Context

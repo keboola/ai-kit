@@ -598,7 +598,8 @@ To improve this plugin:
 ## 📝 Changelog
 
 ### 3.6.1 (2026-12-10)
-- **FIXED**: skills carried subagent keys (`tools`, `color`, `model: sonnet`) at top level or under `metadata:`, where Claude Code ignores them; removed. No skill pins a model any more
+- **CHANGED**: migrate-to-uv and test-component no longer pin `model: sonnet`; they run on the user's model
+- **FIXED**: skills carried subagent keys (`tools`, `color`) and `model` under `metadata:`, where Claude Code ignores them; removed
 - **UPDATED**: skill descriptions say when to use each skill and what belongs to a sibling, instead of a persona or a keyword list
 - **ADDED**: Working Directory Context section in build-component-ui (it ships scripts)
 

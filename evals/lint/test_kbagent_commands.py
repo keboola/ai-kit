@@ -25,7 +25,7 @@ REMOVED_FORMS = {
         r"data-app secrets-set\b(?:(?!--secret)[^\n`])*\s'#"
     ),
     "retired Keboola MCP tool; use `get_tables`, `get_jobs` or `get_configs`": re.compile(
-        r"(?<![\w.])(?:get_table|get_job|list_jobs|get_config)(?!\w)"
+        r"(?<![\w.])(?<!def )(?:get_table|get_job|list_jobs|get_config)(?!\w)"
     ),
 }
 

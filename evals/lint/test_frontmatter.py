@@ -174,8 +174,7 @@ def test_command_frontmatter_keys_and_model(path):
 @pytest.mark.parametrize("skill", SKILLS, ids=SKILL_IDS)
 def test_description_says_when_to_use(skill):
     """Route on a task boundary, not a persona or keyword list."""
-    desc = skill.description.lstrip()
-    assert desc.startswith("Use ") or "Use when" in desc, (
+    assert re.search(r"\bUse (?:this skill )?(?:when|right after)\b", skill.description), (
         f"{skill.path}: start the description with \"Use when …\" and name "
         "what belongs to a sibling skill (\"Not for …\")"
     )

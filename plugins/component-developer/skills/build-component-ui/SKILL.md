@@ -9,7 +9,7 @@ Design and test the configuration forms of Keboola components: `configSchema.jso
 
 ## Working Directory Context
 
-Run the scripts from the **component's root directory** (the one with `component_config/`), addressing them through `${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/`. They read the schemas from the current directory and never write into the skill directory.
+Run the scripts from the **component's root directory** (the one with `component_config/`), addressing them through `${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/`. The schema tester reads the schemas from the current directory and writes `data/config.json` there for sync actions. `install.sh` changes the user's Claude Desktop MCP config, not the project. Neither writes into the skill directory.
 
 ## Core Principles
 
