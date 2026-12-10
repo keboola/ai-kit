@@ -1,16 +1,6 @@
 ---
 name: component-defaults
-description: >
-  Canonical template files for Keboola Python components — Dockerfile, pyproject.toml,
-  push.yml, build_n_test.sh, docker-compose.yml, pre-commit-config.yaml, and
-  config-schema.md. Load this whenever creating or modifying any of these files in a
-  component, or when checking whether non-source files are aligned with the official
-  cookiecutter template. Any deviation from these templates must have an explicit reason.
-  Loaded by develop-component and migrate-to-uv, and any time one of these files is
-  being touched.
-metadata:
-  tools: "Read, Glob"
-  color: purple
+description: "Use when creating or changing a Keboola Python component's non-source files (Dockerfile, pyproject.toml, push.yml, build_n_test.sh, docker-compose.yml, pre-commit-config.yaml, config-schema.md) or checking them against the official cookiecutter template; any deviation needs an explicit reason. Loaded by develop-component and migrate-to-uv. Not for the component's Python code (develop-component)."
 ---
 
 # Component Defaults

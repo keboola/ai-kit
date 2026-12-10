@@ -1,9 +1,6 @@
 ---
 name: migrate-to-uv
-description: Migrate Keboola Python components to modern uv build system with deterministic dependencies and ruff linting.
-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
-model: sonnet
-color: purple
+description: "Use when moving a Keboola Python component from requirements.txt, setup.py or pipenv to the uv build system (pyproject.toml, uv.lock, ruff, updated Dockerfile and CI), or checking that such a migration is complete and backward compatible. Not for adding a dependency to a component already on uv (develop-component)."
 ---
 
 # Migrate to uv Build System

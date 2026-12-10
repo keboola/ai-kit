@@ -1,8 +1,6 @@
 ---
 name: keboola-git
-description: >-
-  Use when accessing a Keboola-managed Git (Forgejo) repo for a python-js data app via the kbagent CLI — provisioning the repo, finding its clone URL (data-app git-repo), minting a push credential with data-app git-credentials-create, pushing source to Keboola git, copying source between GitHub and Keboola git, working around the ~15MB / HTTP 413 push cap with build-at-deploy, deploying a data app from its managed git repo, or deciding whether to copy a GitHub repo into Keboola git or deploy straight from GitHub with organization auth (no PAT). Triggers: kbagent, Keboola managed git, Forgejo, data app repo, clone URL, create git credential, push to Keboola git, build-at-deploy, HTTP 413, deploy from git, organization GitHub auth.
-allowed-tools: ['*']
+description: "Use when a python-js data app's source lives in, or should move to, Keboola-managed Git (Forgejo) and the work goes through the kbagent CLI: provisioning the repo, finding its clone URL, minting a push credential, pushing or copying source between GitHub and Keboola git, the ~15MB / HTTP 413 push limit (build-at-deploy), deploying from the managed repo, or choosing between that and deploying straight from GitHub with organization auth. Not for writing the app itself (dataapp-development)."
 ---
 
 # Keboola-Managed Git (Forgejo) for Data Apps
@@ -33,7 +31,7 @@ kbagent data-app deploy --project <alias> --app-id <id> --wait
 
 Confirm the prerequisites before creating: a missing connection only shows up at deploy time. `create --wait` then deletes the new app again (unless `--keep-on-failure`), so the user ends up with nothing deployed.
 
-Through MCP it's `modify_python_js_data_app(git_repository="https://github.com/<org>/<repo>", git_auth="organization", branch="main")`. Prerequisites: the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization (https://help.keboola.com/management/organization/#connect-github). Limits: https URLs only, github.com or a GHE host the stack is configured for. Drafts and previews run through the MCP draft flow with a push token that expires in about an hour (`dataapp-developer` skill, `python-js-prod-and-drafts.md`). The app has no managed repo, so the rest of this skill doesn't apply to it. Copy into Keboola git instead when the repo isn't on GitHub or the organization can't be connected. Details and errors: `plugins/dataapp-developer/skills/dataapp-development/references/github-organization-auth.md`.
+Through MCP it's `modify_python_js_data_app(git_repository="https://github.com/<org>/<repo>", git_auth="organization", branch="main")`. Prerequisites: the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization (https://help.keboola.com/management/organization/#connect-github). Limits: https URLs only, github.com or a GHE host the stack is configured for. Drafts and previews run through the MCP draft flow with a push token that expires in about an hour (`dataapp-development` skill, `python-js-prod-and-drafts.md`). The app has no managed repo, so the rest of this skill doesn't apply to it. Copy into Keboola git instead when the repo isn't on GitHub or the organization can't be connected. Details and errors: `plugins/dataapp-developer/skills/dataapp-development/references/github-organization-auth.md`.
 
 ## Working Directory Context
 

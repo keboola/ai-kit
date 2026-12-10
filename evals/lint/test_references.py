@@ -16,10 +16,14 @@ locate themselves via BASH_SOURCE (see CLAUDE.md).
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 
 from common import (
+    discover_markdown,
+    discover_plugins,
+    qualified_md_name,
     INTERNAL_REF_RE,
     MARKDOWN_LINK_RE,
     PLUGINS_DIR,
@@ -110,3 +114,60 @@ def test_skill_scripts_self_locate(skill):
         f"{skill.qualified}: scripts missing BASH_SOURCE self-location "
         f"(see CLAUDE.md conventions): {offenders}"
     )
+
+
+# --- Cross-plugin references and retired tool names -------------------------
+
+PLUGIN_NAMES = discover_plugins()
+
+# `plugin:name` for any plugin in this repo, e.g. `component-developer:review`.
+QUALIFIED_REF_RE = re.compile(
+    r"(?<![\w/.-])(" + "|".join(map(re.escape, PLUGIN_NAMES)) + r"):([a-z0-9]+(?:-[a-z0-9]+)*)\b"
+)
+# subagent_type: "name" / `subagent_type`: "name"
+SUBAGENT_TYPE_RE = re.compile(r"subagent_type`?\s*[:=]\s*[\"'`]([A-Za-z0-9:_-]+)[\"'`]")
+BUILTIN_AGENTS = {"general-purpose", "Explore", "Plan", "fork"}
+
+# Everything a `plugin:name` reference can point at.
+QUALIFIED_TARGETS = {s.qualified for s in SKILLS} | {
+    qualified_md_name(p) for kind in ("agents", "commands") for p in discover_markdown(kind)
+}
+QUALIFIED_AGENTS = {qualified_md_name(p) for p in discover_markdown("agents")}
+AGENT_NAMES = {name.split(":", 1)[1] for name in QUALIFIED_AGENTS}
+
+# "the `review` skill" / "the `kbc-x` agent" in prose.
+PROSE_REF_RE = re.compile(r"`([a-z0-9:-]+)` (?:skill|agent)\b")
+# Skills shipped outside this repo that plugin text may point at.
+EXTERNAL_SKILLS = {"kbagent", "kbagent:kbagent", "kai-streamlit", "kai-client:kai-streamlit"}
+PROSE_TARGETS = (
+    QUALIFIED_TARGETS
+    | {name.split(":", 1)[1] for name in QUALIFIED_TARGETS}
+    | EXTERNAL_SKILLS
+)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ALL_PLUGIN_MD,
+    ids=lambda p: str(p.relative_to(PLUGINS_DIR)),
+)
+def test_referenced_skills_and_agents_exist(path):
+    text = path.read_text(encoding="utf-8")
+    dangling = sorted(
+        f"{plugin}:{name}"
+        for plugin, name in set(QUALIFIED_REF_RE.findall(text))
+        if f"{plugin}:{name}" not in QUALIFIED_TARGETS
+    )
+    dangling += sorted(
+        f"subagent_type {target}"
+        for target in set(SUBAGENT_TYPE_RE.findall(text))
+        if target not in BUILTIN_AGENTS | QUALIFIED_AGENTS | AGENT_NAMES
+    )
+    if path.name != "README.md":
+        dangling += sorted(
+            f"`{target}`"
+            for target in set(PROSE_REF_RE.findall(text))
+            if target not in PROSE_TARGETS
+        )
+    assert not dangling, f"{path}: references that do not exist: {dangling}"
+

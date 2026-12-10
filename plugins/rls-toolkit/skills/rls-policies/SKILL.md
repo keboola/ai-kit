@@ -1,13 +1,6 @@
 ---
 name: rls-policies
-description: >-
-  Row-level and column-level security (RLS / CLS) for Keboola. Auto-loads when the user mentions:
-  row-level security, column-level security, RLS, CLS, rls-policy, cls-policy, policy-binding,
-  governed workspace, rlsPolicies, who can see which rows of a table, restrict rows per group,
-  hide columns per group, OIDC groups for data access. Covers authoring and binding the policies
-  (model, interview, data app discovery, gotchas). Tool-neutral: kbagent syntax is in
-  references/kbagent.md. Not for building the app's code (dataapp-development) and not for the
-  semantic layer.
+description: "Use when restricting which rows or columns of a Keboola table each user group can see: row-level and column-level security (RLS/CLS) policies, policy bindings, governed workspaces, and OIDC groups for data access. Covers designing, authoring and binding the policies; kbagent syntax is in references/kbagent.md. Not for building the data app's code (dataapp-development) or for the semantic layer model (semantic-layer)."
 ---
 
 # RLS / CLS — Reference

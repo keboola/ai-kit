@@ -1,20 +1,6 @@
 ---
 name: powerbi-to-sl
-description: >-
-  Use this skill to migrate an existing Microsoft Power BI semantic model into
-  a Keboola semantic layer model. Accepts two input shapes: (1) TMDL folder
-  extracted with the Microsoft Power BI Modeling MCP server in `--readonly`
-  mode (canonical, captures DAX + Power Query M expressions verbatim);
-  (2) per-table JSON produced by older `get_semantic_model` calls (missing
-  M steps). Maps Power BI tables → Keboola semantic-dataset, measures →
-  semantic-metric (DAX preserved verbatim, flagged for SQL translation),
-  relationships → semantic-relationship. Produces JSON files ready to push
-  to the Keboola metastore via `sl-toolkit` or the REST API.
-  Use for: migrate PowerBI semantic model, convert Power BI to Keboola SL,
-  translate TMDL, import PowerBI tables, powerbi-to-sl, pbi-migration,
-  brownfield semantic layer. Trigger when the user has PowerBI artifacts
-  (TMDL folder, `*_semantic_layer.json`, `.bim`, `.pbip`) and wants them as
-  a Keboola semantic layer.
+description: "Use when migrating an existing Microsoft Power BI semantic model into a Keboola semantic layer: the user has Power BI artifacts (a TMDL folder exported with the Power BI Modeling MCP server, *_semantic_layer.json, .bim or .pbip) and wants Keboola semantic datasets, metrics and relationships. Maps tables, DAX measures (kept verbatim and flagged for SQL translation) and relationships to JSON ready to push with sl-toolkit. Not for editing a Keboola semantic layer that already exists (semantic-layer)."
 ---
 
 # powerbi-to-sl — Power BI → Keboola Semantic Layer Migration

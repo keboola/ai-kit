@@ -1,13 +1,6 @@
 ---
 name: debug-component
-description: Expert skill for debugging Keboola Python components. Use when a component is failing,
-  a job returned an error, or behavior is unexpected. Uses whatever tools are available — Keboola MCP
-  for job/config inspection, Datadog for logs, Linear/Jira for issue context, Slack for incident
-  history, and local Bash for reproducing issues. Invoke for "failing job", "exit code 2",
-  "component throwing an error", "why is my component not working".
-metadata:
-  model: sonnet
-  color: orange
+description: "Use when a Keboola Python component fails or misbehaves: a job ended with an error or exit code 2, output is wrong, or behavior is unexpected. Works from whatever is available: Keboola MCP for job and config inspection, Datadog logs, Linear/Jira and Slack history, and local reproduction. Not for adding features (develop-component) or writing tests (test-component)."
 ---
 
 # Keboola Component Debugger
