@@ -6,7 +6,7 @@
 
 **Evidence**: Local: every `config.json`, SQL file, app code, `.gitignore`, `.env*`. Live (if available): `query_data` to spot PII columns (describe, don't copy), `get_jobs` for leaking error messages.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading, flow parallelism and job history: performance; flow order and orphaned tables: data-flow; credentials and PII: security) is reported there, not here.
 
 ## Security Checklist
 
@@ -35,13 +35,6 @@ Scan the configurations for:
 - Connection strings with embedded passwords: `user:pass@host`
 - AWS access keys pattern: `AKIA[0-9A-Z]{16}`
 - Generic API key patterns: long hex/base64 strings in config values
-
-**ERP-specific credential patterns** (common in financial projects):
-- NetSuite: `account_id`, `consumer_key`, `consumer_secret`, `token_id`, `token_secret` for TBA auth
-- SAP: RFC connection credentials, BAPI auth, OData client_id/client_secret
-- Oracle: wallet files, JDBC connection strings with TNS entries
-- Dynamics 365: Azure AD `tenant_id`, `client_id`, `client_secret` for OAuth
-- QuickBooks/Xero: OAuth refresh tokens, realm IDs
 
 ### 2. PII Exposure in SQL and Data
 **Hardcoded PII in SQL**:
