@@ -6,7 +6,7 @@
 
 **Evidence**: Local: `.keboola/manifest.json`, transformation mappings, flow configs. Live (if available): `get_flows`, `get_configs`.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
 ## Dependency checks
 

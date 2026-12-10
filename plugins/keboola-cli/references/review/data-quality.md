@@ -6,7 +6,7 @@
 
 **Evidence**: Live: `get_tables` (row counts, PKs, last import), `query_data`.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
 ## Query rules
 

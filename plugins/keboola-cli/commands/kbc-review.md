@@ -49,13 +49,16 @@ Each dimension has a checklist in `${CLAUDE_PLUGIN_ROOT}/references/review/`. It
 
 Severity labels inside a checklist are hints; the scale under Findings decides. Each check belongs to one dimension, so it is reported once:
 
-- `sql-quality`: SQL patterns, including hardcoded values and ids, NULL handling and casts
+- `sql-quality`: SQL patterns, including hardcoded values and ids, NULL handling and casts (hardcoded ids in `config.json` belong to `configurations`)
 - `configurations`: mappings, primary keys, config hygiene (orphaned, duplicate or disabled configs)
 - `performance`: incremental loading, flow parallelism and continue-on-failure, job history
 - `data-flow`: flow order, orphaned tables
 - `data-model`: naming, type design
 - `data-quality`: the stored data, including freshness
 - `security`: credentials, PII
+- `semantic-layer`: metric definitions and whether the code matches them
+- `financial-logic`: accounting correctness (statements, signs, periods, consolidation)
+- `template-readiness`: the readiness score and the variable inventory
 
 Backend-specific syntax and tuning (Snowflake, BigQuery, DuckDB) is in [backends.md](../references/review/backends.md); checklists point to it rather than assume a backend.
 
@@ -63,7 +66,7 @@ Backend-specific syntax and tuning (Snowflake, BigQuery, DuckDB) is in [backends
 
 1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files, and note each transformation's backend from its component id. If live tools are available, fetch project info, configs, flows, recent jobs, and buckets and tables (row counts, last import) once. Compare the project id and stack from project info with `.keboola/manifest.json`; if they differ, the live tools point at another project, so treat live data as not available. Every dimension works from this inventory and fetches only what is specific to it.
 2. **Pick the dimensions.** Read only the first lines of each checklist and keep the dimensions whose "Applies when" holds. Without live data, drop the ones that require it. List the dropped ones with a one-line reason.
-3. **Review.** Read the full checklist of each kept dimension and collect findings. A small project can be reviewed in this conversation. For a large one you may use subagents; split them by input (one over the SQL and configs, one over live data) rather than one per dimension, so the same files aren't read many times. Give each the inventory, the checklist paths, the ownership list above, the matching column of `backends.md` and the findings format below, and have it return findings rather than write files.
+3. **Review.** Read the full checklist of each kept dimension and collect findings. A small project can be reviewed in this conversation. For a large one you may use subagents; split them by input (one over the SQL and configs, one over live data) rather than one per dimension, so the same files aren't read many times. Give each the inventory, the checklist paths, the ownership list above, the `backends.md` columns of the backends the project uses and the findings format below, and have it return findings rather than write files.
 4. **Write the report** yourself.
 
 ## Findings

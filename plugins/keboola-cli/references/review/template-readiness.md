@@ -6,7 +6,7 @@
 
 **Evidence**: Local: all SQL and `config.json`. Live (if available): `query_data` on config and mapping tables.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here. Hardcoded values are findings in `sql-quality`; here they are counted toward the score and the variable inventory, not reported again.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here. Hardcoded values are findings in `sql-quality`; when that dimension is reviewed too, count them here toward the score and the variable inventory instead of reporting them again.
 
 ## 1. Client-specific values
 

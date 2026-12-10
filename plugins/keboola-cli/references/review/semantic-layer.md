@@ -5,13 +5,13 @@
 **Scope**: Whether every metric the outputs compute is defined, every defined metric is computed, and the two agree.
 
 **Evidence**: Find the definitions in this order and use the first source that has them:
-1. **Keboola semantic layer** (live): `search_semantic_context` to find models, then `get_semantic_context` for metrics, datasets, relationships, glossary terms and constraints. Each dataset carries its `tableId`; each metric carries its SQL. `validate_semantic_query` flags transformation SQL whose joins or aggregates contradict the model.
+1. **Keboola semantic layer** (live): `search_semantic_context` to find models, then `get_semantic_context` for metrics, datasets, relationships, glossary terms and constraints. Each dataset carries its `tableId`; each metric carries its SQL. `validate_semantic_query` checks a query against the model (joins on undefined keys, aggregates that match no metric); it is best-effort string matching, so treat its result as a hint.
 2. **A metric table** in Storage (live): `search` and `get_tables` to find it, `query_data` to read it.
 3. **Files in the project** (local): definition files, metric formulas in app code, documented metrics in descriptions.
 
-If none exists, skip the dimension and say so; a project that would need one gets a single finding, not one per metric.
+If none exists, report one finding when the outputs compute business metrics (they have no definitions), otherwise skip the dimension; never one finding per metric.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
 ## Checks
 

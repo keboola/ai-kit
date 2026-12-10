@@ -1,6 +1,6 @@
 # Backend notes
 
-Not a dimension. The checklists are written for any SQL backend; this file holds what differs per backend. Use the section for the backend each transformation runs on, which its component id gives: `keboola.snowflake-transformation`, `keboola.google-bigquery-transformation`, `keboola.duckdb-transformation`. For live queries (`query_data`), use the project's storage backend from `get_project_info`. Don't report a check from one backend's section against another backend's SQL.
+Not a dimension. The checklists are written for any SQL backend; this file holds what differs per backend. Use the column for the backend each transformation runs on, which its component id gives: `keboola.snowflake-transformation`, `keboola.google-bigquery-transformation`, `keboola.duckdb-transformation`. For live queries (`query_data`), use the project's storage backend from `get_project_info`. Don't apply one backend's column to another backend's SQL. For a backend not listed here, apply the checks with that backend's own syntax and say in the report that no backend notes existed.
 
 | | Snowflake | BigQuery | DuckDB |
 |---|---|---|---|

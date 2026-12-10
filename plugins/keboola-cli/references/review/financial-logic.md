@@ -6,7 +6,7 @@
 
 **Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (trial balance = 0, P&L totals vs. GL, mapped total vs. raw GL).
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see its ownership list) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
 ## Checklist
 
@@ -35,6 +35,7 @@
 - Margins, growth rates and per-unit metrics use the right denominator
 - Budget and actuals on the same grain; variance direction consistent, favorable/unfavorable inverted for expenses
 - Budget versions (original, revised, forecast) kept apart
+- Cash-flow metrics when present: free cash flow = operating cash flow − capex; DSO, DPO and DIO use receivables over revenue and payables or inventory over COGS
 - SaaS metrics when present: MRR excludes one-time fees, ARR = MRR × 12, NRR/GRR and churn formulas, LTV and CAC inputs
 
 ### Close and budget cycle (live)
@@ -66,6 +67,8 @@ When `template-readiness` reviews a finance project, these are its usual paramet
 - **Blockers**: COA mapping that fits one client's accounts, hardcoded entity or subsidiary codes, single-currency logic, elimination rules naming specific intercompany accounts, staging that only reads one ERP
 
 ## Validation queries
+
+They assume the output stores a gross-profit line and a liabilities-and-equity side, with amounts signed the same way; adjust signs to the project's convention first.
 
 ```sql
 -- Gross profit cascades
