@@ -19,6 +19,9 @@ allowed-tools:
   - mcp__keboola__search
   - mcp__keboola__query_data
   - mcp__keboola__docs_query
+  - mcp__keboola__search_semantic_context
+  - mcp__keboola__get_semantic_context
+  - mcp__keboola__validate_semantic_query
   - mcp__claude_ai_Keboola_GCP_US__get_project_info
   - mcp__claude_ai_Keboola_GCP_US__get_configs
   - mcp__claude_ai_Keboola_GCP_US__get_components
@@ -29,6 +32,9 @@ allowed-tools:
   - mcp__claude_ai_Keboola_GCP_US__search
   - mcp__claude_ai_Keboola_GCP_US__query_data
   - mcp__claude_ai_Keboola_GCP_US__docs_query
+  - mcp__claude_ai_Keboola_GCP_US__search_semantic_context
+  - mcp__claude_ai_Keboola_GCP_US__get_semantic_context
+  - mcp__claude_ai_Keboola_GCP_US__validate_semantic_query
   - mcp__claude_ai_Keboola_GCP_EU__get_project_info
   - mcp__claude_ai_Keboola_GCP_EU__get_configs
   - mcp__claude_ai_Keboola_GCP_EU__get_components
@@ -39,6 +45,9 @@ allowed-tools:
   - mcp__claude_ai_Keboola_GCP_EU__search
   - mcp__claude_ai_Keboola_GCP_EU__query_data
   - mcp__claude_ai_Keboola_GCP_EU__docs_query
+  - mcp__claude_ai_Keboola_GCP_EU__search_semantic_context
+  - mcp__claude_ai_Keboola_GCP_EU__get_semantic_context
+  - mcp__claude_ai_Keboola_GCP_EU__validate_semantic_query
   - mcp__claude_ai_Keboola_AWS_EU__get_project_info
   - mcp__claude_ai_Keboola_AWS_EU__get_configs
   - mcp__claude_ai_Keboola_AWS_EU__get_components
@@ -49,6 +58,9 @@ allowed-tools:
   - mcp__claude_ai_Keboola_AWS_EU__search
   - mcp__claude_ai_Keboola_AWS_EU__query_data
   - mcp__claude_ai_Keboola_AWS_EU__docs_query
+  - mcp__claude_ai_Keboola_AWS_EU__search_semantic_context
+  - mcp__claude_ai_Keboola_AWS_EU__get_semantic_context
+  - mcp__claude_ai_Keboola_AWS_EU__validate_semantic_query
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_project_info
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_configs
   - mcp__claude_ai_Keboola_MCP_AWS_US__get_components
@@ -59,6 +71,9 @@ allowed-tools:
   - mcp__claude_ai_Keboola_MCP_AWS_US__search
   - mcp__claude_ai_Keboola_MCP_AWS_US__query_data
   - mcp__claude_ai_Keboola_MCP_AWS_US__docs_query
+  - mcp__claude_ai_Keboola_MCP_AWS_US__search_semantic_context
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_semantic_context
+  - mcp__claude_ai_Keboola_MCP_AWS_US__validate_semantic_query
   - mcp__claude_ai_Keboola_Azure_Europe__get_project_info
   - mcp__claude_ai_Keboola_Azure_Europe__get_configs
   - mcp__claude_ai_Keboola_Azure_Europe__get_components
@@ -69,6 +84,9 @@ allowed-tools:
   - mcp__claude_ai_Keboola_Azure_Europe__search
   - mcp__claude_ai_Keboola_Azure_Europe__query_data
   - mcp__claude_ai_Keboola_Azure_Europe__docs_query
+  - mcp__claude_ai_Keboola_Azure_Europe__search_semantic_context
+  - mcp__claude_ai_Keboola_Azure_Europe__get_semantic_context
+  - mcp__claude_ai_Keboola_Azure_Europe__validate_semantic_query
 argument-hint: "[project-directory] [dimension ...]"
 ---
 
