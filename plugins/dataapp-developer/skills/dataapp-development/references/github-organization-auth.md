@@ -96,7 +96,9 @@ change_data_app_git_repository(
 ```
 
    `target` is `managed` or `external`. `auth_type` is `organization`, `password`, `ssh_key` or `none`. The `password` type takes `username` and `password`, and `ssh_key` takes `ssh_key`. `entrypoint` is for Streamlit apps only. A field you leave out keeps its stored value.
-5. **Deploy prod** (`deploy_data_app(action="deploy", ...)`).
+6. **Deploy prod** (`deploy_data_app(action="deploy", ...)`). Then tell the user that the managed repo is deleted and its tokens stopped working.
+
+**Back to a Keboola-managed repo:** check and call with `target="managed"` and no `repository` or `auth_type`. Before the call, tell the user: it creates a new, empty managed repo and copies no code, their GitHub repo stays as it is, and the app keeps running until the next deploy. Then push all branches and tags into the new repo and deploy. Never write a token in a reply, an `echo`, an `export`, a variable or a file, and never leave it in a remote.
 
 When the user wants to stay on the managed repo, push the code from GitHub into it instead (the `keboola-git` skill). That keeps drafts and previews. Creating a second app on the GitHub repo is no longer the way to move: it leaves the user two apps.
 
