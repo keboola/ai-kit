@@ -10,7 +10,7 @@ one at a time:
 - tables written by more than one config (or config row)
 - extractor buckets that another config also writes into
 - other configs writing into `in.c-` buckets
-- buckets read by a config that no config in the pull produces
+- tables read by a config that no config in the pull produces, grouped by bucket
 - produced tables no config reads, counted per bucket
 - writer rows with incremental load and no primary key, and uncommon column types
 
@@ -90,12 +90,17 @@ def main() -> int:
         print(f"No readable .keboola/manifest.json in {project}", file=sys.stderr)
         return 1
 
-    branch_paths = {b.get("id"): b.get("path", "") for b in as_list(manifest.get("branches")) if isinstance(b, dict)}
+    branches = [b for b in as_list(manifest.get("branches")) if isinstance(b, dict) and isinstance(b.get("path"), str)]
+    # Map one branch only: a dev-branch copy of a config would look like a second producer.
+    branch = next((b for b in branches if b["path"] == "main"), branches[0] if branches else {"id": None, "path": ""})
 
     table_producers: dict[str, set[str]] = defaultdict(set)
     table_consumers: dict[str, set[str]] = defaultdict(set)
     bucket_writers: dict[str, set[str]] = defaultdict(set)  # bucket -> configs writing into it
-    bucket_owner: dict[str, str] = {}  # extractor bucket -> that extractor
+    # Extractor bucket -> that extractor. A default bucket belongs to its extractor even when
+    # another extractor names it explicitly, so defaults are kept apart and win on merge.
+    default_owner: dict[str, str] = {}
+    claimed_owner: dict[str, str] = {}
     in_bucket_writes: dict[str, set[str]] = defaultdict(set)  # non-extractor config -> in.c- buckets
     writer_notes: list[str] = []
     no_pk_rows: dict[str, int] = defaultdict(int)  # writer config -> rows without a primary key
@@ -103,19 +108,19 @@ def main() -> int:
     units_read = 0
 
     for cfg in as_list(manifest.get("configurations")):
-        if not isinstance(cfg, dict):
+        if not isinstance(cfg, dict) or (branches and str(cfg.get("branchId")) != str(branch.get("id"))):
             continue
         component = str(cfg.get("componentId", ""))
         config_id = str(cfg.get("id", ""))
         cfg_path = str(cfg.get("path", ""))
-        base = project / branch_paths.get(cfg.get("branchId"), "") / cfg_path
+        base = project / branch["path"] / cfg_path
         kind = cfg_path.split("/", 1)[0]
         kinds.add(kind)
         label = cfg_path or f"{component}/{config_id}"
 
         units = [(label, base / "config.json", False)]
         for row in as_list(cfg.get("rows")):
-            if isinstance(row, dict) and row.get("path"):
+            if isinstance(row, dict) and isinstance(row.get("path"), str) and row["path"]:
                 units.append((f"{label}/{row['path']}", base / row["path"] / "config.json", True))
 
         for unit_label, path, is_row in units:
@@ -141,7 +146,9 @@ def main() -> int:
             for table in produced:
                 table_producers[table].add(unit_label)
                 bucket_writers[bucket_of(table)].add(label)
-                if kind != "extractor" and table.startswith("in.c-"):
+                if kind == "extractor":
+                    claimed_owner.setdefault(bucket_of(table), label)
+                elif table.startswith("in.c-"):
                     in_bucket_writes[label].add(bucket_of(table))
 
             if kind == "extractor" and not is_row:
@@ -152,9 +159,9 @@ def main() -> int:
                     params.get("outputBucket")
                 )
                 bucket_writers[bucket or default].add(label)
-                bucket_owner[default] = label
-                if bucket and bucket != default:
-                    bucket_owner.setdefault(bucket, label)
+                default_owner[default] = label
+                if bucket:
+                    claimed_owner.setdefault(bucket, label)
 
             if kind == "writer" and is_row:
                 pk = params.get("primaryKey")
@@ -173,7 +180,9 @@ def main() -> int:
                 if notes:
                     writer_notes.append(f"- `{unit_label}`: {'; '.join(notes)}")
 
-    out = ["# Producer/consumer map (local files)", "", f"Configs and rows read: {units_read}."]
+    bucket_owner = {**claimed_owner, **default_owner}
+    out = ["# Producer/consumer map (local files)", "",
+           f"Branch `{branch['path'] or '?'}`; configs and rows read: {units_read}."]
     if not kinds & {"extractor", "writer", "transformation"}:
         out.append("Warning: no config sits under extractor/, writer/ or transformation/; "
                    "the project may use custom folder naming, so this map is incomplete.")
@@ -201,7 +210,8 @@ def main() -> int:
 
     missing: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for table, consumers in table_consumers.items():
-        if table not in table_producers and bucket_of(table) not in bucket_writers:
+        # Extractors can write tables they don't name in config, so only their buckets are checked as a whole.
+        if table not in table_producers and bucket_of(table) not in bucket_owner:
             missing[bucket_of(table)][table.rsplit(".", 1)[1]] |= consumers
     missing_lines = []
     for bucket, tables in sorted(missing.items()):
@@ -210,7 +220,7 @@ def main() -> int:
             f"- `{bucket}` ({names(tables, SAMPLE)}): read by {len(consumers)} config(s), e.g. {names(consumers, SAMPLE)}"
         )
     out += section(
-        "Buckets read, but no config in the pull produces them", missing_lines,
+        "Tables read, but no config in the pull produces them (by bucket)", missing_lines,
         "(Could also be a Data Stream, manual upload, linked bucket or SQL write; check Storage.)",
     )
 

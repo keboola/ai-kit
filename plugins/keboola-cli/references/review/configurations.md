@@ -15,7 +15,7 @@
 - **Overlapping rows**: several config rows extracting or writing the same data
 - **Shared outputs**: two configs writing the same table, or a config writing into another extractor's bucket (the producer/consumer map lists both). The later run overwrites or mixes the earlier one's data; report it as High when both configs are used
 - **Writer mappings**: source tables exist and are referenced correctly
-- **Data types**: explicit column types, not auto-detection, and each type one the destination accepts (check the writer rows the producer/consumer map lists against the destination's type list)
+- **Data types**: explicit column types, not auto-detection, and each type one the destination accepts (the producer/consumer map lists rows with uncommon types as a hint; it does not know each destination's type list)
 - **Write mode**: append without a primary key duplicates rows at the destination; a database writer row without a primary key can't do incremental loads or deduplicate
 
 ### Transformation mappings
