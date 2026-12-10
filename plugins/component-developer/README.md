@@ -597,6 +597,11 @@ To improve this plugin:
 
 ## 📝 Changelog
 
+### 3.6.1 (2026-12-10)
+- **FIXED**: skills carried subagent keys (`tools`, `color`, `model: sonnet`) at top level or under `metadata:`, where Claude Code ignores them; removed. No skill pins a model any more
+- **UPDATED**: skill descriptions say when to use each skill and what belongs to a sibling, instead of a persona or a keyword list
+- **ADDED**: Working Directory Context section in build-component-ui (it ships scripts)
+
 ### 3.6.0 (2026-12-09)
 - **REMOVED**: `component-builder`, `tester` and `ui-developer` stub agents; skills no longer force delegation through the Task tool and point at sibling skills instead
 - **FIXED**: build-component-ui pointed at a non-existent `tools/schema-tester/start-server.sh`; it now runs the schema tester itself (and the user can use `/schema-test`) instead of writing its own tests

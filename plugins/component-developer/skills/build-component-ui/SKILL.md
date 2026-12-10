@@ -1,15 +1,15 @@
 ---
 name: build-component-ui
-description: Expert in Keboola configuration schemas, conditional fields (options.dependencies), UI elements, sync actions, and schema testing. Can launch schema-tester and run Playwright tests. Specialized for configSchema.json and configRowSchema.json development.
-metadata:
-  tools: "Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion"
-  model: sonnet
-  color: blue
+description: "Use when designing or testing a Keboola component's configuration form: configSchema.json and configRowSchema.json, conditional fields with options.dependencies, UI elements, sync actions, and running the schema tester or Playwright checks. Not for the component's Python logic (develop-component)."
 ---
 
 # Keboola Component Configuration UI
 
 Design and test the configuration forms of Keboola components: `configSchema.json` and `configRowSchema.json`, conditional fields with `options.dependencies`, UI elements and sync actions. The reader is a component developer; the form is what Keboola users see when they configure the component.
+
+## Working Directory Context
+
+Run the scripts from the **component's root directory** (the one with `component_config/`), addressing them through `${CLAUDE_PLUGIN_ROOT}/skills/build-component-ui/scripts/`. They read the schemas from the current directory and never write into the skill directory.
 
 ## Core Principles
 

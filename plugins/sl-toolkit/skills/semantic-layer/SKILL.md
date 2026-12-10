@@ -1,13 +1,6 @@
 ---
 name: semantic-layer
-description: >-
-  Semantic layer reference for Keboola. Auto-loads when the user mentions:
-  semantic layer, semantic model, SL, metastore, semantic-metric, semantic-dataset,
-  semantic-relationship, semantic-glossary, semantic-constraint,
-  inspect model, validate model, threshold constraints, metric sql, model entities,
-  add dataset, create metric, update metric, delete metric, remove constraint.
-  Provides API reference, payload shapes, CRUD procedures, validation rules, and
-  operational gotchas so Claude can work with the metastore directly.
+description: "Use when creating, inspecting, validating or changing a Keboola semantic layer model in the metastore: semantic datasets, metrics (metric SQL), relationships, glossary terms and threshold constraints. Covers the metastore API, payload shapes, CRUD and validation rules. Not for row/column-level security (rls-policies), for migrating a Power BI model (powerbi-to-sl), or for querying an existing semantic layer from a data app (semantic-layer-usage)."
 ---
 
 # Semantic Layer — Reference

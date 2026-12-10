@@ -1,12 +1,6 @@
 ---
 name: duckdb-transformation
-description: >
-  Expert knowledge for writing, optimizing, and migrating DuckDB transformations in Keboola.
-  Covers SQL dialect, block orchestration, dynamic backends, Parquet format, case sensitivity,
-  Snowflake-to-DuckDB migration, type casting patterns, and best practices.
-  Use when the user is writing DuckDB SQL, migrating from Snowflake, debugging DuckDB transformations,
-  or needs guidance on DuckDB-specific syntax and configuration in Keboola.
-version: 1.0.0
+description: "Use when writing, optimizing, debugging or migrating DuckDB transformations in Keboola: DuckDB SQL dialect, block orchestration, dynamic backends, Parquet, case sensitivity, type casting, and Snowflake-to-DuckDB migration. Not for Snowflake-only SQL, or for reviewing a whole project's transformations (/kbc-review)."
 ---
 
 # DuckDB Transformation Knowledge

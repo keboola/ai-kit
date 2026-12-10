@@ -1,20 +1,6 @@
 ---
 name: get-started
-description: >
-  Mandatory initialization workflow for new Keboola Python components — use this skill before
-  writing any code. Contains the exact cookiecutter command, Keboola-specific post-template
-  cleanup steps, KBC_DATADIR directory structure, data/config.json format, and first commit
-  format that are easy to get wrong without this reference. Invoke whenever the user is
-  starting from a fresh or empty repository, has never built a Keboola component before,
-  wants to run the cookiecutter template, or says things like "new extractor for X",
-  "build ex-something from scratch", "fresh repo", "empty git repo", "brand new component",
-  "never done this in keboola", "initialize a component", "scaffolding a new component",
-  "just initialized the git repo", "nothing set up yet". Not for existing components
-  that already have src/component.py.
-metadata:
-  tools: "Bash, Read, Write, Edit, Glob, AskUserQuestion"
-  model: sonnet
-  color: green
+description: "Use when starting a brand-new Keboola Python component in an empty or freshly created repository: running the cookiecutter template, the Keboola-specific cleanup after it, the KBC_DATADIR layout, data/config.json and the first commit. Covers requests like \"new extractor for X\" or \"build ex-something from scratch\". Not for components that already have src/component.py (develop-component)."
 ---
 
 # Initialize New Keboola Component

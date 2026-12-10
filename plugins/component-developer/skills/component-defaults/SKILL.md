@@ -8,9 +8,6 @@ description: >
   cookiecutter template. Any deviation from these templates must have an explicit reason.
   Loaded by develop-component and migrate-to-uv, and any time one of these files is
   being touched.
-metadata:
-  tools: "Read, Glob"
-  color: purple
 ---
 
 # Component Defaults

@@ -16,6 +16,7 @@ locate themselves via BASH_SOURCE (see CLAUDE.md).
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 
@@ -109,4 +110,76 @@ def test_skill_scripts_self_locate(skill):
     assert not offenders, (
         f"{skill.qualified}: scripts missing BASH_SOURCE self-location "
         f"(see CLAUDE.md conventions): {offenders}"
+    )
+
+
+# --- Cross-plugin references and retired tool names -------------------------
+
+PLUGIN_NAMES = sorted(p.name for p in PLUGINS_DIR.iterdir() if p.is_dir())
+
+# `plugin:name` for any plugin in this repo, e.g. `component-developer:review`.
+QUALIFIED_REF_RE = re.compile(
+    r"(?<![\w/.-])(" + "|".join(map(re.escape, PLUGIN_NAMES)) + r"):([a-z0-9]+(?:-[a-z0-9]+)*)\b"
+)
+# subagent_type: "name" / `subagent_type`: "name"
+SUBAGENT_TYPE_RE = re.compile(r"subagent_type`?\s*[:=]\s*[\"'`]([A-Za-z0-9:_-]+)[\"'`]")
+BUILTIN_AGENTS = {"general-purpose", "Explore", "Plan", "fork"}
+
+# Keboola MCP tools that no longer exist. Use get_tables / get_jobs / get_configs.
+RETIRED_MCP_TOOLS = ("get_table", "get_job", "list_jobs", "get_config")
+RETIRED_TOOL_RE = re.compile(
+    r"(?:`|mcp__[A-Za-z0-9_-]+__)(" + "|".join(RETIRED_MCP_TOOLS) + r")(?![A-Za-z0-9_])"
+)
+
+
+def _resolves(plugin: str, name: str) -> bool:
+    root = PLUGINS_DIR / plugin
+    return (
+        (root / "skills" / name / "SKILL.md").is_file()
+        or (root / "agents" / f"{name}.md").is_file()
+        or (root / "commands" / f"{name}.md").is_file()
+    )
+
+
+def _all_agent_names() -> set[str]:
+    return {p.stem for p in PLUGINS_DIR.glob("*/agents/*.md")}
+
+
+@pytest.mark.parametrize(
+    "path",
+    ALL_PLUGIN_MD,
+    ids=lambda p: str(p.relative_to(PLUGINS_DIR)),
+)
+def test_referenced_skills_and_agents_exist(path):
+    text = path.read_text(encoding="utf-8")
+    dangling = sorted(
+        f"{plugin}:{name}"
+        for plugin, name in set(QUALIFIED_REF_RE.findall(text))
+        if not _resolves(plugin, name)
+    )
+    agents = _all_agent_names()
+    for target in set(SUBAGENT_TYPE_RE.findall(text)):
+        if target in BUILTIN_AGENTS:
+            continue
+        if ":" in target:
+            plugin, name = target.split(":", 1)
+            ok = plugin in PLUGIN_NAMES and (PLUGINS_DIR / plugin / "agents" / f"{name}.md").is_file()
+        else:
+            ok = target in agents
+        if not ok:
+            dangling.append(f"subagent_type {target}")
+    assert not dangling, f"{path}: references that do not exist: {dangling}"
+
+
+@pytest.mark.parametrize(
+    "path",
+    ALL_PLUGIN_MD,
+    ids=lambda p: str(p.relative_to(PLUGINS_DIR)),
+)
+def test_no_retired_mcp_tool_names(path):
+    text = path.read_text(encoding="utf-8")
+    found = sorted(set(RETIRED_TOOL_RE.findall(text)))
+    assert not found, (
+        f"{path}: retired Keboola MCP tool names {found}; use get_tables, "
+        "get_jobs, get_configs"
     )

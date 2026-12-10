@@ -1,6 +1,6 @@
 {
   "name": "keboola-cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Keboola project sync commands and a project review that writes one severity-ranked report",
   "author": {
     "name": "Keboola :(){:|:&};: s.r.o.",

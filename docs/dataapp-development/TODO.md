@@ -1,5 +1,7 @@
 # TODO — dataapp-development
 
+Open items for the `dataapp-developer` plugin's `dataapp-development` skill (`plugins/dataapp-developer/skills/dataapp-development/`). Kept outside the skill directory so it isn't vendored with the skill. Paths below are relative to that skill directory.
+
 Open items that affect this skill's completeness. Grouped by where the gap lives (Keboola platform, MCP server, `kbagent` CLI, skill content, live testing) so each can be picked up by the right owner.
 
 ## Platform — blocking the skill

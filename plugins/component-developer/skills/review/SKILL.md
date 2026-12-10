@@ -1,16 +1,6 @@
 ---
 name: review
-description: >
-  Full code review for Keboola Python components — covers both code quality (architecture,
-  config/client patterns, typing, Pythonic best practices) and backward compatibility
-  (configSchema changes, sync actions, output tables, state files, telemetry impact).
-  Use for PRs, pre-merge checks, and component audits. Invoke whenever someone asks
-  to review code, check a PR, audit before release, or verify that changes are safe
-  for existing users.
-metadata:
-  tools: "Glob, Grep, Read, Bash"
-  model: sonnet
-  color: red
+description: "Use when reviewing a Keboola Python component's code: a PR, a pre-merge or pre-release check, or an audit. Covers code quality (architecture, config/client patterns, typing, Pythonic style) and backward compatibility for existing users (configSchema changes, sync actions, output tables, state files, telemetry impact). Not for reviewing a Keboola project's transformations or configurations (/kbc-review in keboola-cli)."
 ---
 
 # Keboola Component Reviewer

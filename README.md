@@ -9,13 +9,13 @@ Install skills using [skills tool](https://github.com/vercel-labs/skills): `npx 
 Alternatively, install via the Claude Code plugin marketplace:
 
 ```bash
-/plugin marketplace add keboola/claude-kit
+/plugin marketplace add keboola/ai-kit
 ```
 
 After installation, enable the plugins you need:
 
 ```bash
-/plugin install component-developer
+/plugin install component-developer@keboola-claude-kit
 ```
 
 ## Repository Structure
@@ -23,7 +23,7 @@ After installation, enable the plugins you need:
 The repository is organized into a plugin-based architecture to make prompts and agents easy to discover and use:
 
 ```
-claude-kit/
+ai-kit/
 ├── .claude-plugin/
 │   └── marketplace.json     # Marketplace configuration
 ├── plugins/

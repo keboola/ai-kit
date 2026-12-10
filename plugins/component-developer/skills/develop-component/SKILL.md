@@ -1,16 +1,6 @@
 ---
 name: develop-component
-description: >
-  Expert Keboola Python component developer for ongoing development work — implementing features,
-  extending extractors/writers/applications, adding incremental loads, designing configuration schemas,
-  separating API clients, applying self-documenting workflow patterns, and maintaining code quality with
-  Ruff. Use this skill whenever the user is working on component logic, implementation, or architecture —
-  whether building something new or extending existing code. Do NOT use for initial project scaffolding
-  (that's get-started) or UI-only schema work (that's build-component-ui).
-metadata:
-  tools: "Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch, TodoWrite, AskUserQuestion"
-  model: sonnet
-  color: purple
+description: "Use when implementing or changing an existing Keboola Python component: features, extractor/writer/application logic, incremental loads, configuration handling, separating the API client, code structure and Ruff. Not for scaffolding a new repository (get-started), configuration-form/schema UI work (build-component-ui), tests (test-component) or a failing job (debug-component)."
 ---
 
 # Keboola Component Developer

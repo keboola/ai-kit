@@ -1,8 +1,6 @@
 ---
 name: keboola-git
-description: >-
-  Use when accessing a Keboola-managed Git (Forgejo) repo for a python-js data app via the kbagent CLI — provisioning the repo, finding its clone URL (data-app git-repo), minting a push credential with data-app git-credentials-create, pushing source to Keboola git, copying source between GitHub and Keboola git, working around the ~15MB / HTTP 413 push cap with build-at-deploy, deploying a data app from its managed git repo, or deciding whether to copy a GitHub repo into Keboola git or deploy straight from GitHub with organization auth (no PAT). Triggers: kbagent, Keboola managed git, Forgejo, data app repo, clone URL, create git credential, push to Keboola git, build-at-deploy, HTTP 413, deploy from git, organization GitHub auth.
-allowed-tools: ['*']
+description: "Use when a python-js data app's source lives in, or should move to, Keboola-managed Git (Forgejo) and the work goes through the kbagent CLI: provisioning the repo, finding its clone URL, minting a push credential, pushing or copying source between GitHub and Keboola git, the ~15MB / HTTP 413 push limit (build-at-deploy), deploying from the managed repo, or choosing between that and deploying straight from GitHub with organization auth. Not for writing the app itself (dataapp-development)."
 ---
 
 # Keboola-Managed Git (Forgejo) for Data Apps
