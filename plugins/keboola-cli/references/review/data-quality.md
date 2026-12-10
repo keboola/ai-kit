@@ -6,9 +6,11 @@
 
 **Evidence**: Live: `get_tables` (row counts, PKs, last import), `query_data`, `get_jobs`.
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## Data Quality Checks
 
-### 2. NULL Analysis
+### 1. NULL Analysis
 For key tables, run queries like:
 ```sql
 SELECT
@@ -23,7 +25,7 @@ Focus on:
 - Foreign key columns (high NULL = broken relationships)
 - Critical business columns (amounts, dates, statuses)
 
-### 3. Duplicate Detection
+### 2. Duplicate Detection
 For tables with defined primary keys:
 ```sql
 SELECT "pk_column", COUNT(*) AS cnt
@@ -33,7 +35,7 @@ HAVING COUNT(*) > 1
 LIMIT 10
 ```
 
-### 4. Data Freshness (common implementation pitfall)
+### 3. Data Freshness (common implementation pitfall)
 
 Source ERP systems update at varying frequencies. This is one of the most common issues in financial implementations.
 
@@ -61,7 +63,7 @@ LIMIT 1
 - Do all source tables in a pipeline have compatible freshness? (e.g., actuals from today but COA from 6 months ago)
 - Month-end close: is data provisional or final? Flag if close status is not tracked
 
-### 5. Referential Integrity
+### 4. Referential Integrity
 Check foreign key relationships between fact and dimension tables:
 ```sql
 SELECT COUNT(*) AS orphan_count
@@ -71,7 +73,7 @@ WHERE d."id" IS NULL
 LIMIT 1
 ```
 
-### 6. Value Distribution
+### 5. Value Distribution
 For categorical/status columns, check for unexpected values:
 ```sql
 SELECT "status_column", COUNT(*) AS cnt
@@ -81,17 +83,17 @@ ORDER BY cnt DESC
 LIMIT 20
 ```
 
-### 7. Data Type Consistency
+### 6. Data Type Consistency
 - Compare declared column types (from `get_tables`) against actual data patterns
 - Check for numeric data stored as VARCHAR
 - Check for date strings that should be DATE type
 
-### 8. Row Count Anomalies
+### 7. Row Count Anomalies
 - Tables with 0 rows (empty)
 - Tables with very few rows (< 10) that seem like they should have more
 - Unusually large tables that might need partitioning or incremental loading
 
-### 9. Job Execution History
+### 8. Job Execution History
 Using `get_jobs`:
 - Recent failures and their frequency
 - Long-running jobs that might need optimization

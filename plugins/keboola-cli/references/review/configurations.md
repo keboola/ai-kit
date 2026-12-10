@@ -6,12 +6,14 @@
 
 **Evidence**: Local: `config.json` / `meta.json` per component, flow configs. Live (if available): `get_jobs` for failure patterns.
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## Configuration Checklist
 
 ### Extractors
 - **Config completeness**: All required fields present
 - **Incremental settings**: Appropriate for the data source
-- **Credentials**: Should use `#encrypted#` placeholders, never hardcoded
+- **Credentials**: secret parameters use `#`-prefixed keys (details in `security`)
 - **Naming**: Follows project conventions
 - **Duplicate rows**: Multiple config rows extracting overlapping data
 

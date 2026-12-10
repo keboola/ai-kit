@@ -6,6 +6,8 @@
 
 **Evidence**: Local: every `config.json`, SQL file, app code, `.gitignore`, `.env*`. Live (if available): `query_data` to spot PII columns (describe, don't copy), `get_jobs` for leaking error messages.
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## Security Checklist
 
 ### 1. Credential Management
@@ -19,16 +21,16 @@ Scan the configurations for:
 - SSH private keys
 - Service account JSON keys
 
-**Expected pattern**: All secrets must use Keboola's `#encrypted#` or `KBC::Encrypted` wrapper:
+**Expected pattern**: Keboola encrypts only keys prefixed with `#`. A secret under a plain key is stored in clear text, whatever its value looks like:
 ```json
 {
-  "password": "KBC::ProjectSecure::encrypted_value",
-  "#token": "KBC::Encrypted::..."
+  "#password": "KBC::ProjectSecure::encrypted_value",
+  "#token": "KBC::ProjectSecure::..."
 }
 ```
 
 **Check for**:
-- Parameters named `password`, `token`, `secret`, `key`, `apiKey`, `api_key`, `credential`, `auth` that don't use encryption
+- Parameters named `password`, `token`, `secret`, `key`, `apiKey`, `api_key`, `credential`, `auth` without the `#` prefix
 - Base64-encoded strings that might be credentials
 - Connection strings with embedded passwords: `user:pass@host`
 - AWS access keys pattern: `AKIA[0-9A-Z]{16}`

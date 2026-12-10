@@ -17,6 +17,8 @@ Answer:
 
 **Evidence**: Local: all SQL and `config.json`. Live (if available): `query_data` on mapping and metric tables.
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## Template Readiness Framework
 
 ### 1. Client-Specific Value Inventory

@@ -6,6 +6,8 @@
 
 **Evidence**: Local: `.keboola/manifest.json`, transformation mappings, flow configs. Live (if available): `get_flows`, `get_configs`.
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## Dependency checks
 
 - Circular dependencies between transformations

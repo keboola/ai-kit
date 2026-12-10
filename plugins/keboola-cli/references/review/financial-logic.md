@@ -6,6 +6,8 @@
 
 **Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (for example trial balance = 0, P&L totals vs. GL).
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## Financial Calculation Checklist
 
 ### P&L / Income Statement

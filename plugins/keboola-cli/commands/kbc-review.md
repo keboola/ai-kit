@@ -7,6 +7,16 @@ allowed-tools:
   - Grep
   - Write
   - Agent
+  - mcp__plugin_keboola-cli_keboola__get_project_info
+  - mcp__plugin_keboola-cli_keboola__get_configs
+  - mcp__plugin_keboola-cli_keboola__get_components
+  - mcp__plugin_keboola-cli_keboola__get_buckets
+  - mcp__plugin_keboola-cli_keboola__get_tables
+  - mcp__plugin_keboola-cli_keboola__get_flows
+  - mcp__plugin_keboola-cli_keboola__get_jobs
+  - mcp__plugin_keboola-cli_keboola__search
+  - mcp__plugin_keboola-cli_keboola__query_data
+  - mcp__plugin_keboola-cli_keboola__docs_query
 argument-hint: "[project-directory] [dimension ...]"
 ---
 
@@ -17,7 +27,7 @@ Review a Keboola project and write one report, `docs/PROJECT_REVIEW_REPORT.md`, 
 ## Input
 
 - **Project directory**: the first argument if it is a directory, otherwise the current directory. It must contain `.keboola/manifest.json`; if not, suggest `/kbc-pull` (or `/kbc-init` for a new project) and stop.
-- **Dimensions**: any other arguments name the dimensions to review (for example `/kbc-review security sql-quality`). With none, review all of them.
+- **Dimensions**: any other arguments name the dimensions to review (for example `/kbc-review security sql-quality`). With none, review every dimension that applies to the project.
 - **Live data**: Keboola MCP tools for this project's stack (storage, jobs, `query_data`) add evidence the local files don't have: row counts, job history, data samples. If they aren't available, review from the local files and say in the report which checks were skipped.
 
 ## Dimensions
@@ -35,13 +45,13 @@ Each dimension has a checklist in `${CLAUDE_PLUGIN_ROOT}/references/review/`. It
 | `security` | [security.md](../references/review/security.md) | Optional |
 | `performance` | [performance.md](../references/review/performance.md) | Optional (job history needs it) |
 | `template-readiness` | [template-readiness.md](../references/review/template-readiness.md) | Optional |
-| `data-flow` | [data-flow.md](../references/review/data-flow.md) | No |
+| `data-flow` | [data-flow.md](../references/review/data-flow.md) | Optional |
 
-Each check belongs to one dimension, so it is reported once: SQL patterns to `sql-quality`, mappings and primary keys to `configurations`, incremental loading and flow parallelism to `performance`, credentials and PII to `security`.
+Severity labels inside a checklist are hints; the scale under Findings decides. Each check belongs to one dimension, so it is reported once: SQL patterns to `sql-quality`, mappings and primary keys to `configurations`, incremental loading and flow parallelism to `performance`, credentials and PII to `security`.
 
 ## How to run it
 
-1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files. If live tools are available, fetch project info, configs, flows and recent jobs once. Every dimension works from this inventory and fetches only what is specific to it.
+1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files. If live tools are available, fetch project info, configs, flows, recent jobs, and buckets and tables (row counts, last import) once. Compare the project id and stack from project info with `.keboola/manifest.json`; if they differ, the live tools point at another project, so treat live data as not available. Every dimension works from this inventory and fetches only what is specific to it.
 2. **Pick the dimensions.** Read only the first lines of each checklist and keep the dimensions whose "Applies when" holds. Without live data, drop the ones that require it. List the dropped ones with a one-line reason.
 3. **Review.** Read the full checklist of each kept dimension and collect findings. A small project can be reviewed in this conversation. For a large one you may use subagents; split them by input (one over the SQL and configs, one over live data) rather than one per dimension, so the same files aren't read many times. Give each the inventory, the checklist paths and the findings format below, and have it return findings rather than write files.
 4. **Write the report** yourself.
@@ -100,7 +110,7 @@ Write `docs/PROJECT_REVIEW_REPORT.md`:
 ### Low
 
 ## Data flow
-[The lineage map from the data-flow checklist]
+[The lineage map from the data-flow checklist; omit this section when data-flow wasn't reviewed]
 
 ## Dimension notes
 [Only what doesn't fit a finding: the data-model redesign proposal, the template-readiness score, metric inventory]

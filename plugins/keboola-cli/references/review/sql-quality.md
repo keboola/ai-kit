@@ -8,6 +8,8 @@
 
 **Evidence**: Local: transformation `*.sql` and their `config.json` mappings. Live: not needed.
 
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+
 ## SQL Quality Checklist
 
 ### Critical Issues
