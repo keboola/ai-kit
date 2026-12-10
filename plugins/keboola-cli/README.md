@@ -4,23 +4,18 @@ Claude Code plugin for managing and reviewing Keboola projects.
 
 ## Prerequisites
 
-- [Keboola CLI](https://developers.keboola.com/cli/) installed and in PATH
-- Keboola Storage API token (Master token)
-- Keboola MCP server configured (for review agents)
+- [Keboola CLI](https://developers.keboola.com/cli/) installed and in PATH (for the sync commands)
+- Keboola Storage API token (Master token) for project access
+- Keboola MCP server (optional for `/kbc-review`): adds live evidence such as row counts, job history and data samples. The plugin declares a `keboola` HTTP server; without it, the review runs on the local files and says which checks it skipped.
 
 ## Installation
 
-The plugin is already enabled in this project. To verify:
-
 ```bash
-cat .claude/settings.json | grep enabledPlugins
+/plugin marketplace add keboola/ai-kit
+/plugin install keboola-cli@keboola-claude-kit
 ```
 
-You should see `"keboola-cli@fiia-plugins": true`.
-
 ## Commands (slash commands)
-
-Type these directly in Claude Code:
 
 | Command | Description |
 |---------|-------------|
@@ -28,52 +23,52 @@ Type these directly in Claude Code:
 | `/kbc-pull` | Pull configurations from remote project |
 | `/kbc-push` | Push local changes to remote project |
 | `/kbc-diff` | Show differences between local and remote |
-| `/kbc-review` | Launch the full 10-agent project review team |
+| `/kbc-review` | Review a pulled project and write a severity-ranked report |
 
 ### /kbc-review
 
-The main review command. Spawns 10 specialized agents that run in parallel to audit every dimension of a Keboola project:
+```
+/kbc-review [project-directory] [dimension ...]
+```
 
-1. **SQL Quality** - Anti-patterns, correctness, performance
-2. **Configuration** - Best practices, completeness, naming
-3. **DWH Architecture** - Data model, layering, naming conventions
-4. **Data Quality** - NULLs, duplicates, freshness, referential integrity
-5. **Financial Logic** - P&L, Balance Sheet, KPIs, COA mapping
-6. **Semantic Layer** - Metric definitions, generation readiness
-7. **Security** - Credentials, PII, access control, compliance
-8. **Performance** - Job durations, SQL efficiency, parallelization
-9. **Template Readiness** - Parameterization, mapping tables, generation blockers
-10. **Data Flow + Consolidation** - End-to-end lineage + merged final report
+Reviews a pulled project and writes one report, `docs/PROJECT_REVIEW_REPORT.md`, with every finding ranked by severity (Critical, High, Medium, Low), its location and a fix. Pass dimension names to review only those, for example `/kbc-review security sql-quality`.
 
-Output: `docs/PROJECT_REVIEW_REPORT.md` (consolidated) + 10 individual reports in `docs/`.
+Dimensions, each with a checklist in [`references/review/`](references/review/):
+
+| Dimension | Covers |
+|-----------|--------|
+| `sql-quality` | Anti-patterns, NULL handling, unsafe casts, hardcoded values |
+| `configurations` | Extractors, writers, mappings, flows, descriptions |
+| `data-model` | Bucket and table structure, naming, layering, dimensional model |
+| `data-quality` | NULLs, duplicates, freshness, referential integrity (live data) |
+| `financial-logic` | P&L, Balance Sheet, KPIs, COA mapping, multi-ERP sources, SaaS metrics |
+| `semantic-layer` | Metric definitions vs. the SQL that computes them |
+| `security` | Credentials, PII, access, data exposure, compliance |
+| `performance` | Job durations, SQL efficiency, incremental loading, flow parallelism |
+| `template-readiness` | What is client-specific, what to parameterize, generation blockers |
+| `data-flow` | End-to-end lineage and dependency breaks |
+
+The command sizes the work to the project: it reviews a small project in one conversation and may hand dimensions to parallel subagents on a large one. Credential values and PII samples are never copied into the report, because it is committed to `docs/`.
+
+Financial checks understand NetSuite, SAP S/4HANA / BW, Oracle Fusion / EBS, Microsoft Dynamics 365, and QuickBooks / Xero source structures, and cover core P&L and Balance Sheet, SaaS, cash-flow and budget-variance metrics.
 
 ## Agents
 
 | Agent | Purpose |
 |-------|---------|
-| `kbc-sql-reviewer` | SQL quality and anti-pattern detection |
-| `kbc-config-reviewer` | Configuration best practices |
-| `kbc-dwh-architect` | Data warehouse architecture review |
-| `kbc-data-quality-analyst` | Live data quality analysis via MCP |
-| `kbc-financial-analyst` | Financial calculation validation (multi-ERP, SaaS metrics) |
-| `kbc-semantic-layer-reviewer` | Semantic layer and metric definitions |
-| `kbc-security-auditor` | Security audit (credentials, PII, compliance) |
-| `kbc-performance-optimizer` | Pipeline performance and optimization |
-| `kbc-template-readiness` | Template readiness for FIIA automation |
-| `kbc-review-consolidator` | Data flow mapping + report consolidation |
-| `keboola-config-analyzer` | General config analysis and explanation |
+| `keboola-config-analyzer` | Read-only explanation of a project's configurations and data flow |
 
 ## Skills
 
 - **keboola-config**: Knowledge about Keboola project structure and configuration formats
-- **duckdb-transformation**: Expert knowledge for writing, optimizing, and migrating DuckDB transformations --- covers SQL dialect, block orchestration, dynamic backends, Parquet, case sensitivity, Snowflake migration, and type casting patterns
+- **duckdb-transformation**: Writing, optimizing, and migrating DuckDB transformations: SQL dialect, block orchestration, dynamic backends, Parquet, case sensitivity, Snowflake migration, and type casting patterns
 
 ## Usage
 
 1. Navigate to a directory with a Keboola project (or use `/kbc-init`)
 2. Use `/kbc-pull` to sync from remote
-3. Use `/kbc-review` to run the full project review
-4. Check `docs/PROJECT_REVIEW_REPORT.md` for the consolidated report
+3. Use `/kbc-review` to review the project
+4. Read `docs/PROJECT_REVIEW_REPORT.md`
 5. Use `/kbc-push` to push any fixes back
 
 ## Settings

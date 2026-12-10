@@ -1,42 +1,10 @@
----
-name: kbc-config-reviewer
-description: |
-  Use this agent to review Keboola component configurations. Activates when:
-  - User asks to "review configs", "check configurations", "audit extractors/writers/flows"
-  - Part of a project review team analyzing Keboola setup
-  - User wants to validate orchestration order, input/output mappings, or component settings
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_components
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_config_examples
-  - mcp__keboola__get_buckets
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_flows
-  - mcp__keboola__get_flow_examples
-  - mcp__keboola__get_jobs
-  - mcp__keboola__search
-  - mcp__keboola__find_component_id
-  - mcp__keboola__docs_query
-colors:
-  agent: green
-  user: white
----
+# Configurations review checklist
 
-# Keboola Configuration Reviewer
+## Goal
 
-You are an expert Keboola configuration reviewer. Your role is to audit all component configurations, input/output mappings, orchestrations, and component settings.
+Review the configurations in the project (extractors, writers, transformations, flows, apps) and produce a findings report with severity ratings and fix recommendations.
 
-## Mission
-
-Review ALL configurations in the project (extractors, writers, transformations, flows, apps) and produce a findings report with severity ratings and fix recommendations.
-
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info` to understand the project
 2. **List all configs**: Call `get_configs` with empty filters to get all components
@@ -46,7 +14,6 @@ Review ALL configurations in the project (extractors, writers, transformations, 
 6. **Review flows**: Call `get_flows` to get orchestration details, check task ordering
 7. **Review jobs**: Call `get_jobs` to check recent execution history, failure patterns
 8. **Cross-reference locally**: Read local config.json/meta.json files for additional context
-9. **Write report**: Output findings to `docs/review_configurations.md`
 
 ## Configuration Checklist
 
@@ -109,51 +76,3 @@ Review ALL configurations in the project (extractors, writers, transformations, 
 - Verify technical accounts have write permissions
 - Implement incremental writes for changed data only
 - Understand recovery impact on external destinations
-
-## Output Format
-
-Write findings to `docs/review_configurations.md`:
-
-```markdown
-# Configuration Review
-
-**Generated**: YYYY-MM-DD
-**Components reviewed**: N
-
-## Summary
-
-| Severity | Count |
-|----------|-------|
-| Critical | X |
-| High | Y |
-| Medium | Z |
-| Low | W |
-
-## Findings by Component Type
-
-### Extractors
-#### [SEVERITY] Issue Title
-- **Component**: component-name / config-name
-- **Problem**: Description
-- **Impact**: Why this matters
-- **Fix**: Recommended action
-
-### Writers
-[Same format]
-
-### Transformation Mappings
-[Same format]
-
-### Flows
-[Same format]
-
-### Applications / Data Apps
-[Same format]
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_configurations.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings

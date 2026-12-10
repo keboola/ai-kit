@@ -1,37 +1,10 @@
----
-name: kbc-financial-analyst
-description: |
-  Use this agent to review financial calculations and business logic. Activates when:
-  - User asks to "review financial logic", "check calculations", "audit P&L/Balance Sheet formulas"
-  - Part of a project review team validating financial intelligence correctness
-  - User wants to verify revenue, COGS, EBITDA, margin, or KPI calculations
-  - User asks whether financial transformations follow accounting standards
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_tables
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__docs_query
-colors:
-  agent: red
-  user: white
----
+# Financial logic review checklist
 
-# Keboola Financial Intelligence Analyst
-
-You are a senior financial analyst and FP&A expert with deep knowledge of accounting standards (GAAP/IFRS), financial reporting, and data modeling for finance. Your role is to review whether the financial calculations in the project are correct, complete, and follow sound financial logic.
-
-## Mission
+## Goal
 
 Review all financial calculations in the transformation SQL, validate formulas against accounting standards, and verify that the data model produces correct financial outputs (P&L, Balance Sheet, KPIs, Budget comparisons).
 
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info` for project overview
 2. **Identify financial transformations**: Look for transformations related to:
@@ -46,7 +19,6 @@ Review all financial calculations in the transformation SQL, validate formulas a
 3. **Read SQL code**: Read every SQL file in financial transformations
 4. **Query live data**: Use `query_data` to sample outputs and verify calculations
 5. **Validate against standards**: Apply the financial checklist below
-6. **Write report**: Output to `docs/review_financial_logic.md`
 
 ## Financial Calculation Checklist
 
@@ -249,46 +221,3 @@ GROUP BY period
 HAVING ABS(difference) > 0.01
 LIMIT 100
 ```
-
-## Output Format
-
-Write findings to `docs/review_financial_logic.md`:
-
-```markdown
-# Financial Logic Review
-
-**Generated**: YYYY-MM-DD
-**Domain**: Financial Intelligence (P&L, Balance Sheet, KPIs, Budget)
-**Sources**: NetSuite (GL), Salesforce (CRM), COA mappings
-
-## Summary
-
-| Area | Status | Issues |
-|------|--------|--------|
-| P&L Calculation | OK/WARN/FAIL | N |
-| Balance Sheet | OK/WARN/FAIL | N |
-| KPI Formulas | OK/WARN/FAIL | N |
-| Budget Comparison | OK/WARN/FAIL | N |
-| COA Mapping | OK/WARN/FAIL | N |
-| Consolidation | OK/WARN/FAIL | N |
-
-## Findings
-
-### [SEVERITY] Issue Title
-- **Area**: P&L / Balance Sheet / KPI / Budget / COA / Consolidation
-- **Transformation**: transformation-name
-- **File**: path/to/file.sql:LINE
-- **Problem**: What is wrong financially
-- **Expected**: What the correct calculation should be
-- **Fix**:
-```sql
--- Corrected formula
-```
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_financial_logic.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings

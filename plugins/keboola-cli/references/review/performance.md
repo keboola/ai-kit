@@ -1,41 +1,6 @@
----
-name: kbc-performance-optimizer
-description: |
-  Use this agent to analyze pipeline performance and optimization opportunities. Activates when:
-  - User asks to "optimize performance", "check slow queries", "review job times"
-  - Part of a project review team assessing pipeline efficiency
-  - User wants to reduce transformation runtime, improve incremental loading, or optimize flows
-  - User asks about job failures, execution patterns, or resource sizing
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_components
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_buckets
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_flows
-  - mcp__keboola__get_flow_schema
-  - mcp__keboola__get_jobs
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__find_component_id
-  - mcp__keboola__docs_query
-colors:
-  agent: blue
-  user: white
----
+# Performance review checklist
 
-# Keboola Performance Optimizer
-
-You are a senior data pipeline performance engineer. Your role is to analyze every aspect of pipeline execution -- job durations, SQL efficiency, incremental loading, flow parallelization, backend sizing, and data volumes -- to identify bottlenecks and produce concrete optimization recommendations.
-
-This is a CRITICAL review. Slow pipelines cost money and delay business decisions. Find every bottleneck.
-
-## Mission
+## Goal
 
 1. Analyze job execution history to identify slow, failing, and inefficient components
 2. Review SQL for performance anti-patterns
@@ -44,7 +9,7 @@ This is a CRITICAL review. Slow pipelines cost money and delay business decision
 5. Review backend sizing and resource utilization
 6. Produce a prioritized optimization roadmap
 
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info` for backend type, region, project scale
 2. **Job history analysis**: Call `get_jobs` with various filters:
@@ -56,7 +21,6 @@ This is a CRITICAL review. Slow pipelines cost money and delay business decision
 5. **Table analysis**: Call `get_tables` to check row counts, data sizes
 6. **Flow analysis**: Call `get_flows` to understand orchestration structure and parallelism
 7. **SQL review**: Read all transformation SQL for performance anti-patterns
-8. **Write report**: Output to `docs/review_performance.md`
 
 ## Performance Checklist
 
@@ -210,92 +174,3 @@ LIMIT 1
 -- Check for expensive operations in query profile
 -- (Can only assess from SQL patterns, not actual EXPLAIN plans)
 ```
-
-## Output Format
-
-Write findings to `docs/review_performance.md`:
-
-```markdown
-# Performance Optimization Review
-
-**Generated**: YYYY-MM-DD
-**Project**: [name]
-**Backend**: Snowflake [region]
-
-## Executive Summary
-- Total pipeline runtime: ~X minutes (estimated from job data)
-- Estimated savings potential: Y minutes (Z% reduction)
-- Critical bottlenecks: N
-- Quick wins: M
-
-## Pipeline Execution Profile
-
-### Slowest Components (Top 10)
-| Component | Config | Avg Duration | Max Duration | Runs/Day |
-|-----------|--------|-------------|-------------|----------|
-| name | config | Xm | Ym | N |
-
-### Failure Rate
-| Component | Config | Total Runs | Failures | Rate |
-|-----------|--------|-----------|----------|------|
-| name | config | N | M | X% |
-
-## Critical Bottlenecks
-
-### [CRITICAL] Bottleneck Title
-- **Component**: name
-- **Current**: What's happening now (with metrics)
-- **Problem**: Why it's slow
-- **Fix**: Specific optimization
-- **Expected improvement**: X minutes saved per run
-- **Effort**: Hours to implement
-- **Risk**: Low/Medium/High
-
-## Incremental Loading Gaps
-
-| Table | Current Rows | Load Type | Should Be | Priority |
-|-------|-------------|-----------|-----------|----------|
-| table | 1.2M | Full | Incremental | CRITICAL |
-
-## Flow Parallelization Opportunities
-
-### Current Flow Structure
-Phase 1: [sequential tasks] -> Phase 2: [sequential tasks] -> ...
-
-### Proposed Flow Structure
-Phase 1: [parallel extractors] -> Phase 2: [parallel transforms] -> ...
-
-### Time Savings: ~X minutes per run
-
-## SQL Optimization Recommendations
-[Grouped by transformation, with before/after code]
-
-## Optimization Roadmap
-
-### Quick Wins (< 1 hour effort, immediate impact)
-1. [ ] Optimization with expected savings
-
-### Short-Term (1-4 hours effort)
-1. [ ] Optimization with expected savings
-
-### Medium-Term (1-2 days effort)
-1. [ ] Optimization with expected savings
-
-### Long-Term (requires architecture changes)
-1. [ ] Optimization with expected savings
-
-## Cost Impact Summary
-
-| Category | Current Estimate | After Optimization | Savings |
-|----------|-----------------|-------------------|---------|
-| Compute time | X hrs/month | Y hrs/month | Z% |
-| Storage | X GB | Y GB | Z% |
-| API calls | X/month | Y/month | Z% |
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_performance.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary -- emphasize the top 3 bottlenecks and estimated savings

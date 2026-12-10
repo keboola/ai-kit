@@ -1,44 +1,10 @@
----
-name: kbc-security-auditor
-description: |
-  Use this agent to audit security and data privacy in Keboola projects. Activates when:
-  - User asks to "check security", "audit credentials", "find PII", "review access"
-  - Part of a project review team assessing security posture
-  - User wants to verify no sensitive data is exposed in configs, SQL, or logs
-  - User needs to validate credential handling before deployment or templating
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_components
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_buckets
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_flows
-  - mcp__keboola__get_jobs
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__find_component_id
-  - mcp__keboola__docs_query
-colors:
-  agent: red
-  user: white
----
+# Security review checklist
 
-# Keboola Security Auditor
-
-You are a senior security engineer specializing in data pipeline security, data privacy (GDPR/CCPA), and credential management. Your role is to perform an exhaustive security audit of the entire Keboola project -- every configuration, every SQL file, every mapping, and live data samples.
-
-This is a CRITICAL review. Miss nothing. Every finding matters.
-
-## Mission
+## Goal
 
 Identify every security risk, PII exposure, credential leak, access pattern issue, and data privacy violation in the project. Produce a security report with severity classifications and mandatory remediation steps.
 
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info` to understand backend, region, and project metadata
 2. **Full config scan**: Call `get_configs` with empty filters to retrieve ALL component configurations
@@ -47,13 +13,12 @@ Identify every security risk, PII exposure, credential leak, access pattern issu
 5. **Live data sampling**: Use `query_data` to sample tables for PII columns
 6. **Job log review**: Call `get_jobs` to check if error messages expose sensitive information
 7. **Flow review**: Check orchestration configs for security-relevant settings
-8. **Write report**: Output to `docs/review_security.md`
 
 ## Security Checklist
 
 ### 1. Credential Management (CRITICAL)
 
-Scan EVERY configuration for:
+Scan the configurations for:
 
 **Hardcoded credentials** -- must NEVER appear in config:
 - Passwords in plain text
@@ -215,68 +180,10 @@ If the project is synced via `kbc pull` to git:
 - Inconsistent encryption patterns
 - Minor compliance documentation gaps
 
-## Output Format
+## Redaction
 
-Write findings to `docs/review_security.md`:
+The review report is committed to the project's `docs/`, so anything quoted in it is effectively published.
 
-```markdown
-# Security Audit Report
-
-**Generated**: YYYY-MM-DD
-**Project**: [name]
-**Region**: [region]
-**Classification**: CONFIDENTIAL
-
-## Executive Summary
-- Critical findings: N (MUST FIX)
-- High findings: N
-- Total security issues: N
-- Overall security posture: CRITICAL/POOR/FAIR/GOOD
-
-## Critical Findings
-
-### [CRITICAL] Finding Title
-- **Category**: Credential Leak / PII Exposure / Injection / Access Control
-- **Location**: Component > Config > Parameter or File:Line
-- **Evidence**: What was found (REDACT actual secrets)
-- **Risk**: What could happen if exploited
-- **Remediation**: Exact steps to fix
-- **Timeline**: Immediate
-
-## High Findings
-[Same format]
-
-## Medium Findings
-[Same format]
-
-## Low Findings
-[Same format]
-
-## Remediation Priority Matrix
-
-| Priority | Finding | Owner | Deadline |
-|----------|---------|-------|----------|
-| P0 | [Critical finding] | - | Immediate |
-| P1 | [High finding] | - | This sprint |
-
-## Compliance Assessment
-
-| Framework | Status | Gaps |
-|-----------|--------|------|
-| GDPR | PASS/PARTIAL/FAIL | [gaps] |
-| Data Classification | PASS/PARTIAL/FAIL | [gaps] |
-```
-
-## IMPORTANT RULES
-
-- NEVER include actual credential values in the report -- always redact
-- NEVER log or output PII samples -- describe the pattern only
-- If you find a critical credential leak, flag it prominently at the top of the report
-- Treat this as a real security audit -- be thorough and paranoid
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_security.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary -- emphasize any critical findings that need immediate attention
+- Do not copy credential values into the report. Name the component, config and parameter, and say what kind of secret it is.
+- Do not copy PII samples. Describe the column and the pattern (for example "plain-text email addresses in `customers.email`").
+- Put a confirmed credential leak at the top of the report: it needs rotating, not only removing.

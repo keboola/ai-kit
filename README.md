@@ -105,10 +105,11 @@ An AI-friendly interface to Keboola Connection projects via the `kbagent` CLI �
 
 **Location**: [`./plugins/keboola-cli`](./plugins/keboola-cli)
 
-A project management and review toolkit for Keboola projects. Includes CLI sync commands and a 10-agent review team that audits SQL quality, security, performance, financial logic, data quality, and template readiness.
+A project management and review toolkit for Keboola projects. Includes CLI sync commands and `/kbc-review`, which audits SQL quality, configurations, security, performance, financial logic, data quality, and template readiness and writes one severity-ranked report.
 
 **Features:**
-- 🤖 **Agents**: 10 specialized review agents (SQL, Config, DWH Architecture, Data Quality, Financial Logic, Semantic Layer, Security, Performance, Template Readiness, Consolidator) + config analyzer
+- 🔍 **Project review**: `/kbc-review` with per-dimension checklists (SQL, Config, DWH Architecture, Data Quality, Financial Logic, Semantic Layer, Security, Performance, Template Readiness, Data Flow)
+- 🤖 **Agent**: read-only config analyzer
 - ⚡ **Commands**: `/kbc-init`, `/kbc-pull`, `/kbc-push`, `/kbc-diff`, `/kbc-review`
 - 🔌 **MCP Server**: Keboola integration for live project analysis
 - 📊 **Financial Intelligence**: Multi-ERP awareness (NetSuite, SAP, Oracle, D365, QuickBooks, Xero), SaaS metrics, budget variance

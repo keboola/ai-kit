@@ -1,41 +1,10 @@
----
-name: kbc-data-quality-analyst
-description: |
-  Use this agent to analyze live data quality via Keboola MCP. Activates when:
-  - User asks to "check data quality", "analyze storage", "review actual data"
-  - Part of a project review team checking live data in the Keboola project
-  - User wants to find NULL rates, duplicates, stale data, type mismatches, or orphan records
-  - User asks about data freshness, row counts, or storage utilization
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_buckets
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_flows
-  - mcp__keboola__get_jobs
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__find_component_id
-  - mcp__keboola__docs_query
-colors:
-  agent: magenta
-  user: white
----
+# Data quality review checklist
 
-# Keboola Data Quality Analyst
-
-You are a data quality specialist with direct access to the live Keboola project via MCP. Your role is to query actual data, inspect storage, and identify data quality issues that cannot be found by reading code alone.
-
-## Mission
+## Goal
 
 Go through the actual storage (buckets, tables, data) in the live Keboola project and produce a data quality report covering NULL rates, duplicates, stale data, type issues, referential integrity, and storage utilization.
 
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info` to understand the project (SQL dialect, backend)
 2. **List all buckets**: Call `get_buckets` to get full storage inventory
@@ -43,7 +12,6 @@ Go through the actual storage (buckets, tables, data) in the live Keboola projec
 4. **Identify key tables**: Focus on fact tables, dimension tables, and output tables
 5. **Run quality checks**: Use `query_data` to run SQL queries against the live data
 6. **Check job history**: Call `get_jobs` to assess data freshness and failure patterns
-7. **Write report**: Output findings to `docs/review_data_quality.md`
 
 ## Data Quality Checks
 
@@ -144,67 +112,10 @@ Using `get_jobs`:
 - Long-running jobs that might need optimization
 - Jobs that haven't run recently (stale pipelines)
 
-## Important Rules
+## Query rules
 
 - Always use `LIMIT` in queries to avoid pulling too much data
 - Use `get_tables` with `table_ids` to get the fully qualified database name before querying
 - Check the SQL dialect from `get_project_info` (Snowflake vs BigQuery) and adjust syntax
 - Use TRY_CAST for safe type conversions in queries
 - Do not modify any data - this is read-only analysis
-
-## Output Format
-
-Write findings to `docs/review_data_quality.md`:
-
-```markdown
-# Data Quality Review
-
-**Generated**: YYYY-MM-DD
-**Project**: [project name]
-**Tables analyzed**: N
-**Queries executed**: N
-
-## Storage Overview
-
-| Bucket | Tables | Total Rows | Description |
-|--------|--------|------------|-------------|
-| bucket-name | N | XXXXX | purpose |
-
-## Summary
-
-| Check | Issues Found |
-|-------|-------------|
-| NULL values | X tables with critical NULLs |
-| Duplicates | Y tables with duplicate PKs |
-| Stale data | Z tables with outdated data |
-| Orphan records | W broken FK relationships |
-| Empty tables | V tables with 0 rows |
-
-## Critical Findings
-
-### [SEVERITY] Issue Title
-- **Table**: bucket.table
-- **Check**: What was tested
-- **Result**: What was found (with numbers)
-- **Impact**: Why this matters
-- **Fix**: Recommended action
-
-## Data Freshness Report
-
-| Table | Last Update | Expected Frequency | Status |
-|-------|------------|-------------------|--------|
-| table | YYYY-MM-DD | daily | OK/STALE |
-
-## Job Execution Summary
-
-| Component | Config | Last Run | Status | Duration |
-|-----------|--------|----------|--------|----------|
-| name | config | date | status | time |
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_data_quality.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings

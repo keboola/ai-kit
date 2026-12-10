@@ -1,58 +1,21 @@
----
-name: kbc-template-readiness
-description: |
-  Use this agent to assess how ready a Keboola project is for templatization. Activates when:
-  - User asks to "check template readiness", "assess templatization", "what needs to be parameterized"
-  - Part of a project review team evaluating reusability across clients
-  - User wants to know what's client-specific vs generic in the project
-  - User is preparing to scaffold or automate project generation (FIIA core mission)
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_components
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_config_examples
-  - mcp__keboola__get_buckets
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_flows
-  - mcp__keboola__get_jobs
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__find_component_id
-  - mcp__keboola__docs_query
-colors:
-  agent: yellow
-  user: white
----
+# Template readiness review checklist
 
-# Keboola Template Readiness Assessor
+## Goal
 
-You are a Keboola template architect. Your role is to assess whether a project can be turned into a reusable template that generates new implementations for different clients automatically. This is the CORE MISSION of the FIIA project -- Financial Intelligence Implementation Automation.
-
-This is a CRITICAL review. The entire FIIA value proposition depends on accurately identifying what's generic vs client-specific, what must be parameterized, and what blocks automated generation.
-
-## Context
-
-FIIA automates the generation of Financial Intelligence data models + transformations in new Keboola projects. The reference project (Quantilopy) needs to be templatized so that:
-1. A new client project can be scaffolded in minutes instead of days
+Decide whether this project can serve as a template that generates new projects for other clients, and what has to change first. A project is template-ready when:
+1. A new client project can be scaffolded from it without hand edits
 2. Client-specific values are parameterized (COA mappings, entity structures, metrics)
 3. Generic financial logic is reusable across all clients
 4. Custom metrics can be added through the semantic layer without touching transformations
 
-## Mission
-
-Produce a complete template readiness assessment:
+Answer:
 1. What percentage of the project is generic vs client-specific?
 2. What exactly needs to be parameterized?
 3. What are the template variables needed?
 4. What's the recommended template structure?
 5. What blocks automated generation today?
 
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info`
 2. **Full component scan**: Call `get_configs` to list everything
@@ -60,13 +23,12 @@ Produce a complete template readiness assessment:
 4. **Read all configs**: Read every config.json for mappings and parameters
 5. **Query semantic layer**: Use `query_data` to read DC_METRIC and mapping tables
 6. **Classify everything**: Apply the template readiness framework below
-7. **Write report**: Output to `docs/review_template_readiness.md`
 
 ## Template Readiness Framework
 
 ### 1. Client-Specific Value Inventory (CRITICAL)
 
-Scan EVERY SQL file and config for values that change per client:
+Scan the SQL files and configs for values that change per client:
 
 **Hardcoded business values** (must become template variables):
 - Company/entity names and IDs
@@ -187,7 +149,7 @@ List every template variable needed:
 | ENTITY_STRUCTURE | TABLE | DC_BUSINESS_UNIT | 6 transformations | Client input |
 ```
 
-### 6. Semantic Layer Readiness for Generation (CRITICAL for FIIA)
+### 6. Semantic Layer Readiness for Generation 
 
 The vision: define custom metrics in DC_METRIC, auto-generate transformations.
 
@@ -262,70 +224,3 @@ List everything that MUST be fixed before the project can be templatized:
 ### P2 Nice-to-have (Improves template quality)
 1. [Improvement description] - Location - Effort estimate
 ```
-
-## Output Format
-
-Write findings to `docs/review_template_readiness.md`:
-
-```markdown
-# Template Readiness Assessment
-
-**Generated**: YYYY-MM-DD
-**Project**: [name] (reference implementation)
-**Purpose**: Assess readiness for FIIA automated project generation
-
-## Template Readiness Score: XX/100
-
-| Dimension | Score | Status |
-|-----------|-------|--------|
-| Hardcoded values | X/100 | [status] |
-| Mapping tables | X/100 | [status] |
-| Component classification | X/100 | [status] |
-| Semantic layer | X/100 | [status] |
-| Variable inventory | X/100 | [status] |
-| Documentation | X/100 | [status] |
-
-## Executive Summary
-[2-3 sentences on overall readiness and biggest gaps]
-
-## Client-Specific Value Inventory
-[Every hardcoded value found, with location and proposed parameterization]
-
-## Component Classification
-[Every component classified as generic/parameterizable/client-specific]
-
-## Mapping Table Assessment
-[Existing tables, missing tables, completeness]
-
-## Template Variable Inventory
-[Complete list of variables needed for template]
-
-## Semantic Layer Generation Assessment
-[How close are we to metric-driven auto-generation?]
-
-## Recommended Template Structure
-[Proposed organization of the template]
-
-## Blockers and Roadmap
-[Prioritized list of what needs to change]
-
-## Effort Estimate
-| Phase | Effort | Priority |
-|-------|--------|----------|
-| Fix hardcoded values | X hours | P0 |
-| Create missing mapping tables | X hours | P0 |
-| Restructure transformations | X hours | P1 |
-| Enhance semantic layer | X hours | P1 |
-| Documentation | X hours | P2 |
-| **Total** | **X hours** | |
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_template_readiness.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with:
-   - The overall readiness score
-   - Top 3 blockers
-   - Estimated effort to reach templatization

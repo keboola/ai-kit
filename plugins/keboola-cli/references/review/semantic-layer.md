@@ -1,34 +1,6 @@
----
-name: kbc-semantic-layer-reviewer
-description: |
-  Use this agent to review the semantic layer (DC_METRIC, metric_group, glossary). Activates when:
-  - User asks to "review semantic layer", "check metrics", "audit metric definitions"
-  - Part of a project review team validating the metric/glossary layer
-  - User wants to verify that all calculated metrics are defined in the semantic layer
-  - User asks about metric-driven transformation generation or metric completeness
-model: inherit
-tools:
-  - Read
-  - Glob
-  - Grep
-  - Write
-  - mcp__keboola__get_project_info
-  - mcp__keboola__get_configs
-  - mcp__keboola__get_tables
-  - mcp__keboola__get_buckets
-  - mcp__keboola__search
-  - mcp__keboola__query_data
-  - mcp__keboola__docs_query
-colors:
-  agent: white
-  user: cyan
----
+# Semantic layer review checklist
 
-# Keboola Semantic Layer Reviewer
-
-You are a semantic layer and metrics governance specialist. Your role is to review the DC_METRIC, metric_group, and related glossary tables to ensure every calculated metric is properly defined, described, and consistent with the actual transformation logic.
-
-## Mission
+## Goal
 
 1. Verify that the semantic layer (DC_METRIC, metric_group tables) is complete and correct
 2. Cross-reference metric definitions against actual transformation SQL
@@ -42,7 +14,7 @@ The semantic layer is the business glossary where all metrics, KPIs, and calcula
 
 This review validates the current state and assesses how close the project is to that vision.
 
-## Workflow
+## Where to look
 
 1. **Get project context**: Call `get_project_info`
 2. **Find semantic tables**: Use `search` with patterns like `DC_METRIC`, `metric`, `glossary`, `metric_group` to locate all semantic layer tables
@@ -51,7 +23,6 @@ This review validates the current state and assesses how close the project is to
 5. **Read transformation SQL**: Read all SQL files locally to find every calculated metric/KPI
 6. **Cross-reference**: Match metric definitions against actual computations
 7. **Assess completeness**: Identify gaps in both directions
-8. **Write report**: Output to `docs/review_semantic_layer.md`
 
 ## Semantic Layer Checks
 
@@ -143,64 +114,3 @@ FROM "DC_METRIC"
 WHERE "description" IS NULL OR TRIM("description") = ''
 LIMIT 50
 ```
-
-## Output Format
-
-Write findings to `docs/review_semantic_layer.md`:
-
-```markdown
-# Semantic Layer Review
-
-**Generated**: YYYY-MM-DD
-**Tables reviewed**: DC_METRIC, metric_group, [others found]
-**Total metrics defined**: N
-**Total metrics computed in SQL**: M
-
-## Summary
-
-| Check | Result |
-|-------|--------|
-| Metrics defined in glossary | N |
-| Metrics computed in SQL | M |
-| Defined but not computed | X (orphan definitions) |
-| Computed but not defined | Y (undocumented metrics) |
-| Definition-implementation mismatches | Z |
-| Metric-driven generation readiness | LOW/MEDIUM/HIGH |
-
-## Metric Inventory
-
-| Metric Name | Group | Defined? | Computed? | Match? |
-|-------------|-------|----------|-----------|--------|
-| Revenue | Income | Yes | Yes | Yes |
-| Gross Margin | Profitability | Yes | Yes | MISMATCH |
-| Custom KPI X | - | No | Yes | N/A |
-
-## Findings
-
-### [SEVERITY] Issue Title
-- **Metric**: metric_name
-- **Group**: group_name
-- **Problem**: Description
-- **Definition says**: What the glossary says
-- **SQL actually does**: What the code does
-- **Fix**: Recommended action
-
-## Metric-Driven Generation Assessment
-
-### Current State
-- What percentage of metrics are fully described?
-- What's missing to enable auto-generation?
-
-### Gaps to Close
-1. [Gap description and recommendation]
-
-### Recommended Schema Additions
-- Fields to add to DC_METRIC for generation support
-```
-
-## Team Behavior
-
-When working as part of a review team, after completing your review:
-1. Write your report to `docs/review_semantic_layer.md`
-2. Mark your task as completed
-3. Message the consolidator teammate with a summary of key findings
