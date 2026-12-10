@@ -1,27 +1,12 @@
 # Data quality review checklist
 
-## Goal
+**Applies when**: Live data is available. Without it, skip this dimension.
 
-Go through the actual storage (buckets, tables, data) in the live Keboola project and produce a data quality report covering NULL rates, duplicates, stale data, type issues, referential integrity, and storage utilization.
+**Scope**: The stored data itself: NULL rates, duplicates, freshness, type issues, referential integrity, row-count anomalies.
 
-## Where to look
-
-1. **Get project context**: Call `get_project_info` to understand the project (SQL dialect, backend)
-2. **List all buckets**: Call `get_buckets` to get full storage inventory
-3. **List all tables**: For each bucket, call `get_tables` with `bucket_ids` to get table metadata (columns, types, row counts, primary keys)
-4. **Identify key tables**: Focus on fact tables, dimension tables, and output tables
-5. **Run quality checks**: Use `query_data` to run SQL queries against the live data
-6. **Check job history**: Call `get_jobs` to assess data freshness and failure patterns
+**Evidence**: Live: `get_tables` (row counts, PKs, last import), `query_data`, `get_jobs`.
 
 ## Data Quality Checks
-
-### 1. Storage Overview
-For each bucket and table, collect:
-- Row count
-- Column count
-- Primary key definition
-- Last update timestamp
-- Data size (if available)
 
 ### 2. NULL Analysis
 For key tables, run queries like:

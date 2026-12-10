@@ -1,24 +1,10 @@
 # Financial logic review checklist
 
-## Goal
+**Applies when**: The project computes financial outputs (P&L, balance sheet, KPIs, budget vs. actuals, GL/COA mapping).
 
-Review all financial calculations in the transformation SQL, validate formulas against accounting standards, and verify that the data model produces correct financial outputs (P&L, Balance Sheet, KPIs, Budget comparisons).
+**Scope**: Whether the financial calculations are correct and complete.
 
-## Where to look
-
-1. **Get project context**: Call `get_project_info` for project overview
-2. **Identify financial transformations**: Look for transformations related to:
-   - P&L (Profit & Loss) / Income Statement
-   - Balance Sheet
-   - KPI calculations
-   - Budget vs Actuals comparison
-   - Journal entries processing
-   - COA (Chart of Accounts) mapping
-   - Entity/business unit consolidation
-   - Revenue recognition
-3. **Read SQL code**: Read every SQL file in financial transformations
-4. **Query live data**: Use `query_data` to sample outputs and verify calculations
-5. **Validate against standards**: Apply the financial checklist below
+**Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (for example trial balance = 0, P&L totals vs. GL).
 
 ## Financial Calculation Checklist
 
@@ -140,34 +126,21 @@ If the project contains SaaS/subscription data, validate:
 - **DPO** (Days Payable Outstanding): (Accounts Payable / COGS) * Days
 - **DIO** (Days Inventory Outstanding): (Inventory / COGS) * Days
 
-### Budget Variance
-- **Actual vs Budget**: Ensure consistent direction (Actual - Budget or Budget - Actual)
-- **Forecast Accuracy**: |Actual - Forecast| / Actual
-- **YoY Growth**: (Current Period - Prior Period) / Prior Period
-- **MoM Growth**: Same formula, monthly grain
-- **Variance categorization**: Favorable (revenue > budget, expense < budget) vs Unfavorable
-
 ## Common Pitfalls from Past Implementations
 
-### COA Mapping Issues (CRITICAL -- most common failure)
+### COA Mapping Issues
 - Clients often have inconsistent COA: same account means different things across entities
 - Unmapped accounts silently drop from reports -- always check for completeness
 - COA hierarchies change over time -- historical data may use old account codes
 - Merged entities may have overlapping account numbers with different meanings
 - Always verify: total from COA-mapped view = total from raw GL (no data loss)
 
-### Multi-Entity Complexity (HIGH)
+### Multi-Entity Complexity
 - Intercompany eliminations are frequently incomplete or wrong
 - Currency consolidation: must use correct rate type (closing for BS, average for P&L)
 - Entity hierarchies: parent-child relationships affect rollup logic
 - Minority interest calculations often missing or incorrect
 - Different entities may have different fiscal year start months
-
-### Data Freshness (HIGH)
-- Source ERP systems update at different frequencies (real-time, daily, weekly)
-- Month-end close processes mean data is provisional until close is complete
-- Budget data may only update quarterly while actuals update daily
-- Stale dimension data (e.g., old COA) applied to current transactions
 
 ## Common Financial Anti-patterns
 

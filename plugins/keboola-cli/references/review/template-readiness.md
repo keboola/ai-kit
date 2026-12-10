@@ -1,8 +1,8 @@
 # Template readiness review checklist
 
-## Goal
+**Applies when**: The user asks for it, or the project is meant to be reused across clients.
 
-Decide whether this project can serve as a template that generates new projects for other clients, and what has to change first. A project is template-ready when:
+**Scope**: Decide whether this project can serve as a template that generates new projects for other clients, and what has to change first. A project is template-ready when:
 1. A new client project can be scaffolded from it without hand edits
 2. Client-specific values are parameterized (COA mappings, entity structures, metrics)
 3. Generic financial logic is reusable across all clients
@@ -15,19 +15,11 @@ Answer:
 4. What's the recommended template structure?
 5. What blocks automated generation today?
 
-## Where to look
-
-1. **Get project context**: Call `get_project_info`
-2. **Full component scan**: Call `get_configs` to list everything
-3. **Read all SQL**: Read every transformation SQL file locally
-4. **Read all configs**: Read every config.json for mappings and parameters
-5. **Query semantic layer**: Use `query_data` to read DC_METRIC and mapping tables
-6. **Classify everything**: Apply the template readiness framework below
+**Evidence**: Local: all SQL and `config.json`. Live (if available): `query_data` on mapping and metric tables.
 
 ## Template Readiness Framework
 
-### 1. Client-Specific Value Inventory (CRITICAL)
-
+### 1. Client-Specific Value Inventory
 Scan the SQL files and configs for values that change per client:
 
 **Hardcoded business values** (must become template variables):
@@ -59,8 +51,7 @@ vendor_id|entity_id|unit_id    # followed by hardcoded values
 - How many times does it appear?
 - What should it become? (variable, mapping table, config parameter)
 
-### 2. Component Classification (CRITICAL)
-
+### 2. Component Classification
 Classify every component as:
 
 | Classification | Meaning | Template Action |
@@ -94,8 +85,7 @@ Classify every component as:
 - Orchestration structure -> Generic if components are generic
 - Scheduling -> Parameterizable
 
-### 3. Mapping Table Completeness (HIGH)
-
+### 3. Mapping Table Completeness
 For the project to be templatizable, client-specific values MUST be in mapping tables, not hardcoded in SQL.
 
 **Check for existing mapping tables**:
@@ -114,8 +104,7 @@ For the project to be templatizable, client-specific values MUST be in mapping t
 
 **Gap analysis**: What mapping tables are MISSING that need to exist?
 
-### 4. Transformation Layer Analysis (HIGH)
-
+### 4. Transformation Layer Analysis
 For each transformation, determine:
 
 ```markdown
@@ -136,8 +125,7 @@ For each transformation, determine:
 05-ads/                 # Optional: application-specific data stores
 ```
 
-### 5. Variable and Parameter Inventory (HIGH)
-
+### 5. Variable and Parameter Inventory
 List every template variable needed:
 
 ```markdown
@@ -149,28 +137,11 @@ List every template variable needed:
 | ENTITY_STRUCTURE | TABLE | DC_BUSINESS_UNIT | 6 transformations | Client input |
 ```
 
-### 6. Semantic Layer Readiness for Generation 
+### 6. Semantic Layer Readiness for Generation
 
-The vision: define custom metrics in DC_METRIC, auto-generate transformations.
+Can a new metric be added by defining it, without editing SQL? Use the `semantic-layer` checklist's "Readiness for Metric-Driven Generation" result for this row of the score.
 
-**Assess**:
-- Can a new metric be added purely by inserting a row in DC_METRIC?
-- Or does adding a metric require modifying SQL code?
-- What's the gap between "describe metric" and "metric is computed"?
-- What schema changes to DC_METRIC would enable auto-generation?
-
-**Required fields for metric-driven generation**:
-- `metric_name`: Business name
-- `metric_formula`: SQL expression
-- `source_table`: Where input data comes from
-- `source_columns`: Which columns are used
-- `aggregation_type`: SUM/AVG/COUNT/etc.
-- `grain`: Monthly/daily/per-entity
-- `output_table`: Where result goes
-- `dependencies`: Other metrics this depends on
-
-### 7. Template Readiness Score (SUMMARY)
-
+### 7. Template Readiness Score
 Calculate an overall score:
 
 | Dimension | Weight | Score (0-100) | Details |
@@ -215,6 +186,8 @@ Thresholds:
 List everything that MUST be fixed before the project can be templatized:
 
 ```markdown
+Report each blocker as a finding: P0 (cannot templatize) is Critical or High, P1 (works but fragile) is Medium, P2 is Low.
+
 ### P0 Blockers (Cannot templatize without fixing)
 1. [Blocker description] - Location - Effort estimate
 

@@ -6,7 +6,6 @@ allowed-tools:
   - Glob
   - Grep
   - Write
-  - Task
   - Agent
 argument-hint: "[project-directory] [dimension ...]"
 ---
@@ -19,36 +18,43 @@ Review a Keboola project and write one report, `docs/PROJECT_REVIEW_REPORT.md`, 
 
 - **Project directory**: the first argument if it is a directory, otherwise the current directory. It must contain `.keboola/manifest.json`; if not, suggest `/kbc-pull` (or `/kbc-init` for a new project) and stop.
 - **Dimensions**: any other arguments name the dimensions to review (for example `/kbc-review security sql-quality`). With none, review all of them.
-- **Live project**: Keboola MCP tools (storage, jobs, `query_data`) add evidence the local files don't have: row counts, job history, data samples. If they aren't available, review from the local files, and say in the report which checks needed live data and were skipped.
+- **Live data**: Keboola MCP tools for this project's stack (storage, jobs, `query_data`) add evidence the local files don't have: row counts, job history, data samples. If they aren't available, review from the local files and say in the report which checks were skipped.
 
 ## Dimensions
 
-Each dimension has a checklist in `${CLAUDE_PLUGIN_ROOT}/references/review/`. Read the checklist for a dimension before reviewing it; it lists what to look for and how to grade it.
+Each dimension has a checklist in `${CLAUDE_PLUGIN_ROOT}/references/review/`. Its first lines say when it applies, what it covers and which evidence it needs.
 
-| Dimension | Checklist | Needs live data |
-|-----------|-----------|-----------------|
+| Dimension | Checklist | Live data |
+|-----------|-----------|-----------|
 | `sql-quality` | [sql-quality.md](../references/review/sql-quality.md) | No |
-| `configurations` | [configurations.md](../references/review/configurations.md) | Partly (job history) |
-| `data-model` | [data-model.md](../references/review/data-model.md) | Partly |
-| `data-quality` | [data-quality.md](../references/review/data-quality.md) | Yes |
-| `financial-logic` | [financial-logic.md](../references/review/financial-logic.md) | Partly |
-| `semantic-layer` | [semantic-layer.md](../references/review/semantic-layer.md) | Yes |
-| `security` | [security.md](../references/review/security.md) | Partly (PII sampling) |
-| `performance` | [performance.md](../references/review/performance.md) | Yes (job durations) |
-| `template-readiness` | [template-readiness.md](../references/review/template-readiness.md) | Partly |
+| `configurations` | [configurations.md](../references/review/configurations.md) | Optional |
+| `data-model` | [data-model.md](../references/review/data-model.md) | Optional |
+| `data-quality` | [data-quality.md](../references/review/data-quality.md) | Required |
+| `financial-logic` | [financial-logic.md](../references/review/financial-logic.md) | Optional |
+| `semantic-layer` | [semantic-layer.md](../references/review/semantic-layer.md) | Required |
+| `security` | [security.md](../references/review/security.md) | Optional |
+| `performance` | [performance.md](../references/review/performance.md) | Optional (job history needs it) |
+| `template-readiness` | [template-readiness.md](../references/review/template-readiness.md) | Optional |
 | `data-flow` | [data-flow.md](../references/review/data-flow.md) | No |
 
-Skip a dimension that doesn't apply, and say why in one line. For example, `financial-logic` and `semantic-layer` only apply when the project has financial transformations or `DC_METRIC`-style metric tables.
+Each check belongs to one dimension, so it is reported once: SQL patterns to `sql-quality`, mappings and primary keys to `configurations`, incremental loading and flow parallelism to `performance`, credentials and PII to `security`.
 
 ## How to run it
 
-Size the work to the project. A small project can be reviewed in this conversation, one dimension after another. For a large one you may hand dimensions to subagents in parallel; give each the project directory, the path of its checklist, and the findings format below, and have it return findings rather than write files. Either way, you write the final report.
+1. **Inventory once.** Read `.keboola/manifest.json`, the component configs and the list of transformation SQL files. If live tools are available, fetch project info, configs, flows and recent jobs once. Every dimension works from this inventory and fetches only what is specific to it.
+2. **Pick the dimensions.** Read only the first lines of each checklist and keep the dimensions whose "Applies when" holds. Without live data, drop the ones that require it. List the dropped ones with a one-line reason.
+3. **Review.** Read the full checklist of each kept dimension and collect findings. A small project can be reviewed in this conversation. For a large one you may use subagents; split them by input (one over the SQL and configs, one over live data) rather than one per dimension, so the same files aren't read many times. Give each the inventory, the checklist paths and the findings format below, and have it return findings rather than write files.
+4. **Write the report** yourself.
 
 ## Findings
 
 Every finding has:
 
-- **Severity**: Critical (wrong numbers, leaked secrets, broken runs), High, Medium or Low, as the checklist grades it
+- **Severity**, one scale for all dimensions:
+  - **Critical**: wrong numbers in outputs, leaked secrets or exposed PII, runs that fail or produce duplicates
+  - **High**: likely to break or mislead soon (missing keys on incremental loads, unsafe casts on source data, wrong flow order)
+  - **Medium**: maintenance and portability problems (hardcoded values, missing descriptions)
+  - **Low**: style and naming
 - **Dimension**
 - **Location**: component / config / file:line / table
 - **Problem** and **impact**
@@ -61,7 +67,7 @@ When several dimensions find the same problem, report it once, list every dimens
 The report is committed to the project's `docs/`, so anything quoted in it is effectively published.
 
 - Do not copy credential values, tokens or connection strings into the report. Name the component, config and parameter instead.
-- Do not copy PII samples. Describe the column and the pattern.
+- Do not copy PII samples. Describe the column and the pattern (for example "plain-text email addresses in `customers.email`").
 - Put a confirmed credential leak at the top of the report: it needs rotating, not only removing.
 
 ## Report

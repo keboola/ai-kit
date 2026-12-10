@@ -1,16 +1,10 @@
 # Data flow review checklist
 
-## Goal
+**Applies when**: Always.
 
-Map how data moves through the project (extractors -> transformations -> writers/apps) and find breaks in that chain. The map also goes into the final report, so the other findings can be read against it.
+**Scope**: How data moves from extractors through transformations to writers and apps, and where that chain breaks. The map goes into the final report.
 
-## Where to look
-
-1. **Project context**: `get_project_info`
-2. **All configs**: `get_configs` with empty filters, or the local `.keboola/manifest.json` and config directories
-3. **Flows**: `get_flows`, or the local orchestrator/flow configs
-4. **Transformation mappings**: read each transformation's `config.json` to trace input/output tables
-5. **Build lineage**: source -> staging -> core -> mart -> consumption
+**Evidence**: Local: `.keboola/manifest.json`, transformation mappings, flow configs. Live (if available): `get_flows`, `get_configs`.
 
 ## Dependency checks
 

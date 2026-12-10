@@ -1,15 +1,12 @@
 # SQL quality review checklist
 
-## Goal
+**Applies when**: Always (any SQL transformation).
 
-Review the SQL files in the project's transformations and produce a detailed findings report with severity ratings and fix recommendations.
+**Scope**: SQL correctness, safety and maintainability in transformation code. Query cost belongs to `performance`.
 
-## Where to look
+**Backend**: the rules below are written for Snowflake. For DuckDB transformations use the dialect notes in the `duckdb-transformation` skill (case sensitivity, `TRY_CAST`, quoting) instead.
 
-1. **Locate project**: Find `.keboola/manifest.json` or the project directory with transformations
-2. **Use Keboola MCP**: Call `get_project_info` to understand the project context, then `get_configs` with `component_types=["transformation"]` to get transformation configs from the live project
-3. **Scan locally**: Use Glob to find all `*.sql` files in transformation directories
-4. **Review each SQL file**: Apply the full checklist below
+**Evidence**: Local: transformation `*.sql` and their `config.json` mappings. Live: not needed.
 
 ## SQL Quality Checklist
 

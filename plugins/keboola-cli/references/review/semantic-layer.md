@@ -1,28 +1,10 @@
 # Semantic layer review checklist
 
-## Goal
+**Applies when**: The project defines metrics in data, for example a metric/glossary table such as `DC_METRIC`, or a Keboola semantic layer.
 
-1. Verify that the semantic layer (DC_METRIC, metric_group tables) is complete and correct
-2. Cross-reference metric definitions against actual transformation SQL
-3. Identify metrics computed in SQL but missing from the semantic layer
-4. Identify metrics defined in the semantic layer but not computed anywhere
-5. Assess readiness for metric-driven transformation generation (future goal: define custom metrics in the glossary and auto-generate transformations)
+**Scope**: Whether every metric computed in SQL is defined, and every defined metric is computed, consistently.
 
-## Context
-
-The semantic layer is the business glossary where all metrics, KPIs, and calculated measures are defined. For future implementations, the vision is that client-specific custom metrics could be described purely in this semantic layer (DC_METRIC, metric_group), and transformations would be auto-generated from those definitions.
-
-This review validates the current state and assesses how close the project is to that vision.
-
-## Where to look
-
-1. **Get project context**: Call `get_project_info`
-2. **Find semantic tables**: Use `search` with patterns like `DC_METRIC`, `metric`, `glossary`, `metric_group` to locate all semantic layer tables
-3. **Get table details**: Call `get_tables` with the found table IDs to get columns, types, and PKs
-4. **Query metric definitions**: Use `query_data` to read all metric definitions from DC_METRIC and metric_group tables
-5. **Read transformation SQL**: Read all SQL files locally to find every calculated metric/KPI
-6. **Cross-reference**: Match metric definitions against actual computations
-7. **Assess completeness**: Identify gaps in both directions
+**Evidence**: Local: transformation SQL. Live: the metric tables (`search`, `get_tables`, `query_data`) or the semantic-layer tools if present.
 
 ## Semantic Layer Checks
 

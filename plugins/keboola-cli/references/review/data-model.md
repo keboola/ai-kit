@@ -1,20 +1,10 @@
 # Data model architecture review checklist
 
-## Goal
+**Applies when**: Always.
 
-Analyze the entire data model (buckets, tables, transformations) and produce:
-1. Current state assessment with issues
-2. Complete proposed redesign with rationale
+**Scope**: Bucket and table structure, naming, layering and dimensional design; propose renames and restructuring as a Current -> Proposed table.
 
-## Where to look
-
-1. **Get project context**: Call `get_project_info` for project overview
-2. **Map all buckets**: Call `get_buckets` to list all storage buckets
-3. **Map all tables**: For each bucket, call `get_tables` with `bucket_ids` to get table details including columns and primary keys
-4. **Review transformation configs**: Call `get_configs` for transformations to see input/output mappings
-5. **Read SQL locally**: Read transformation SQL files to understand the dimensional model
-6. **Sample data**: Use `query_data` selectively to verify table grain and relationships
-7. **Assess and propose**: Apply the full checklist below
+**Evidence**: Local: transformation SQL and mappings. Live (if available): `get_buckets`, `get_tables` (columns, PKs), `query_data` to check grain.
 
 ## Analysis Checklist
 

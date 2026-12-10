@@ -1,31 +1,14 @@
 # Performance review checklist
 
-## Goal
+**Applies when**: Always for SQL and flow structure; the job-history part needs live data.
 
-1. Analyze job execution history to identify slow, failing, and inefficient components
-2. Review SQL for performance anti-patterns
-3. Assess incremental loading coverage
-4. Evaluate flow parallelization opportunities
-5. Review backend sizing and resource utilization
-6. Produce a prioritized optimization roadmap
+**Scope**: Runtime and cost: slow or failing jobs, expensive SQL, missing incremental loads, flow parallelism, backend sizing. Style issues belong to `sql-quality`.
 
-## Where to look
-
-1. **Get project context**: Call `get_project_info` for backend type, region, project scale
-2. **Job history analysis**: Call `get_jobs` with various filters:
-   - All jobs sorted by duration (longest first): `sort_by="durationSeconds"`, `sort_order="desc"`
-   - Failed jobs: `status="error"`
-   - Recent jobs: default sort to see current patterns
-3. **Get detailed job info**: For the slowest/failing jobs, call `get_jobs` with specific `job_ids` to get full details
-4. **Component analysis**: Call `get_configs` to understand all components and their settings
-5. **Table analysis**: Call `get_tables` to check row counts, data sizes
-6. **Flow analysis**: Call `get_flows` to understand orchestration structure and parallelism
-7. **SQL review**: Read all transformation SQL for performance anti-patterns
+**Evidence**: Local: SQL, flow configs, mappings. Live (if available): `get_jobs` sorted by duration and filtered by error, `get_tables` for row counts.
 
 ## Performance Checklist
 
-### 1. Job Execution Analysis (CRITICAL)
-
+### 1. Job Execution Analysis
 **Duration analysis**:
 - Identify the TOP 10 slowest jobs by duration
 - Calculate average/P90/P99 durations per component
@@ -45,8 +28,7 @@
 - Are there concurrent runs competing for resources?
 - Time-of-day patterns: do jobs run during peak/off-peak?
 
-### 2. SQL Performance Anti-patterns (CRITICAL)
-
+### 2. SQL Performance Anti-patterns
 **Query structure**:
 - `SELECT *` instead of explicit columns (forces full table scan)
 - Missing WHERE clauses on large tables
@@ -82,8 +64,7 @@
 - COPY INTO vs INSERT INTO for large loads
 - VARIANT column querying without proper path extraction
 
-### 3. Incremental Loading Assessment (HIGH)
-
+### 3. Incremental Loading Assessment
 For EVERY transformation and writer:
 - **Current state**: Full load or incremental?
 - **Should be incremental?**: Based on table size and update frequency
@@ -96,8 +77,7 @@ For EVERY transformation and writer:
 - Tables > 1M rows without incremental loading = CRITICAL priority
 - Writers doing full replace on large tables = HIGH priority
 
-### 4. Flow Parallelization (HIGH)
-
+### 4. Flow Parallelization
 **Current orchestration**:
 - How many phases? How many tasks per phase?
 - Which tasks run sequentially that could run in parallel?
@@ -115,8 +95,7 @@ For EVERY transformation and writer:
 - Move writers to separate phase from transformations
 - Enable "Continue on Failure" for non-critical tasks
 
-### 5. Backend Sizing (MEDIUM)
-
+### 5. Backend Sizing
 **Transformation sizing**:
 - Are transformations using appropriate Snowflake warehouse size (XS/S/M/L)?
 - Are there small transformations on large warehouses (waste)?
@@ -129,48 +108,23 @@ For EVERY transformation and writer:
 - Largest tables and their access patterns
 - Temporary/staging tables that persist unnecessarily
 
-### 6. Extractor Efficiency (MEDIUM)
-
+### 6. Extractor Efficiency
 - Are extractors using incremental fetch where available?
 - Are extractors pulling unnecessary columns/tables?
 - Are API extractors paginating efficiently?
 - Are database extractors using change detection (CDC, timestamp)?
 - Could multiple small extractor configs be consolidated?
 
-### 7. Writer Efficiency (MEDIUM)
-
+### 7. Writer Efficiency
 - Write mode: incremental vs full replace
 - Are writers pushing full tables when only deltas changed?
 - Are there redundant writers (same data to same destination)?
 - Batch size and concurrency settings optimized?
 
-### 8. Resource Waste (LOW)
-
+### 8. Resource Waste
 - Disabled components still consuming config storage
 - Test/debug transformations left enabled
 - Duplicate configurations doing the same work
 - Abandoned tables in storage (no reader, no writer)
 - Shared code that's defined but never used
 
-## Optimization Impact Scoring
-
-For each recommendation, estimate:
-- **Time saved**: Minutes/hours per pipeline run
-- **Cost saved**: Reduced compute/storage
-- **Effort required**: Hours to implement
-- **Risk**: Low/Medium/High (chance of breaking something)
-
-Priority = (Time saved * Frequency) / (Effort * Risk)
-
-## Validation Queries
-
-```sql
--- Check table sizes for incremental loading priority
-SELECT
-    COUNT(*) AS row_count
-FROM "database"."schema"."large_table"
-LIMIT 1
-
--- Check for expensive operations in query profile
--- (Can only assess from SQL patterns, not actual EXPLAIN plans)
-```
