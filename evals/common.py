@@ -79,6 +79,16 @@ def discover_skills() -> list[Skill]:
     return skills
 
 
+def discover_plugins() -> list[str]:
+    """Plugin directory names under plugins/."""
+    return sorted(p.name for p in PLUGINS_DIR.iterdir() if p.is_dir())
+
+
+def qualified_md_name(path: Path) -> str:
+    """`<plugin>:<name>` for plugins/<plugin>/{agents,commands}/<name>.md."""
+    return f"{path.parts[-3]}:{path.stem}"
+
+
 def discover_markdown(kind: str) -> list[Path]:
     """All command or agent markdown files across plugins (kind: 'commands'|'agents')."""
     return sorted(PLUGINS_DIR.glob(f"*/{kind}/*.md"))

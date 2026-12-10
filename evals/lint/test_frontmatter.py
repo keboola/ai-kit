@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from common import discover_markdown, discover_skills, parse_frontmatter
+from common import discover_markdown, discover_skills, parse_frontmatter, qualified_md_name
 
 SKILLS = discover_skills()
 SKILL_IDS = [s.qualified for s in SKILLS]
@@ -76,7 +76,7 @@ def test_skill_names_unique_within_plugin():
 @pytest.mark.parametrize(
     "path",
     discover_markdown("commands"),
-    ids=lambda p: f"{p.parts[-3]}:{p.stem}",
+    ids=qualified_md_name,
 )
 def test_command_frontmatter(path):
     fm, _body, err = parse_frontmatter(path.read_text(encoding="utf-8"))
@@ -90,7 +90,7 @@ def test_command_frontmatter(path):
 @pytest.mark.parametrize(
     "path",
     discover_markdown("agents"),
-    ids=lambda p: f"{p.parts[-3]}:{p.stem}",
+    ids=qualified_md_name,
 )
 def test_agent_frontmatter(path):
     fm, _body, err = parse_frontmatter(path.read_text(encoding="utf-8"))
@@ -99,12 +99,15 @@ def test_agent_frontmatter(path):
         f"{path}: agent frontmatter is missing `description:` — the router "
         "cannot dispatch to an agent without one"
     )
+    unknown = sorted(set(fm) - ALLOWED_AGENT_KEYS)
+    assert not unknown, f"{path}: unknown agent frontmatter keys {unknown}"
+    assert_no_model_pin(path, fm, qualified_md_name(path))
 
 
-# Keys Claude Code reads from SKILL.md frontmatter (code.claude.com/docs/en/skills)
-# plus the Agent Skills spec (agentskills.io/specification). Anything else is
-# ignored by Claude Code and a hard error on claude.ai uploads and the Skills
-# API. `tools`/`color` are subagent keys; `version` belongs in plugin.json.
+# Keys Claude Code reads from SKILL.md and command frontmatter
+# (code.claude.com/docs/en/skills, which includes the Agent Skills spec keys),
+# checked against the docs on 2026-12-10. Claude Code ignores anything else.
+# `tools`/`color` are subagent keys; `version` belongs in plugin.json.
 ALLOWED_SKILL_KEYS = {
     "name", "description", "when_to_use", "argument-hint", "arguments",
     "disable-model-invocation", "user-invocable", "allowed-tools",
@@ -116,7 +119,8 @@ ALLOWED_SKILL_KEYS = {
 METADATA_AGENT_KEYS = {"model", "tools", "color", "colors"}
 
 # A `model:` pin moves the skill or agent off the user's model. Allowed only
-# with a reason recorded here ("<plugin>:<name>": "why").
+# with a reason recorded here ("<plugin>:<dir or file name>": "why"). Empty
+# because nothing needs a pin today.
 MODEL_PIN_REASONS: dict[str, str] = {}
 
 # Keys Claude Code reads from agents/*.md (code.claude.com/docs/en/sub-agents).
@@ -144,40 +148,46 @@ def test_skill_frontmatter_keys_allowed(skill):
     )
 
 
-@pytest.mark.parametrize("skill", SKILLS, ids=SKILL_IDS)
-def test_skill_model_pin_justified(skill):
-    if "model" in skill.frontmatter:
-        assert f"{skill.plugin}:{skill.name}" in MODEL_PIN_REASONS, (
-            f"{skill.path}: `model: {skill.frontmatter['model']}` moves the "
-            "skill off the user's model; remove it or add a reason to "
-            "MODEL_PIN_REASONS"
-        )
-
-
-@pytest.mark.parametrize(
-    "path",
-    discover_markdown("agents"),
-    ids=lambda p: f"{p.parts[-3]}:{p.stem}",
-)
-def test_agent_frontmatter_keys_allowed(path):
-    fm, _body, err = parse_frontmatter(path.read_text(encoding="utf-8"))
-    assert err is None, f"{path}: {err}"
-    unknown = sorted(set(fm) - ALLOWED_AGENT_KEYS)
-    assert not unknown, f"{path}: unknown agent frontmatter keys {unknown}"
+def assert_no_model_pin(path, fm: dict, qualified: str) -> None:
     model = fm.get("model")
     if model not in (None, "inherit"):
-        assert f"{path.parts[-3]}:{path.stem}" in MODEL_PIN_REASONS, (
-            f"{path}: `model: {model}` pins the agent; use `inherit` or add a "
-            "reason to MODEL_PIN_REASONS"
+        assert qualified in MODEL_PIN_REASONS, (
+            f"{path}: `model: {model}` moves it off the user's model; remove "
+            "it or add a reason to MODEL_PIN_REASONS"
         )
 
 
 @pytest.mark.parametrize("skill", SKILLS, ids=SKILL_IDS)
+def test_skill_model_pin_justified(skill):
+    assert_no_model_pin(skill.path, skill.frontmatter, skill.qualified)
+
+
+@pytest.mark.parametrize("path", discover_markdown("commands"), ids=qualified_md_name)
+def test_command_frontmatter_keys_and_model(path):
+    fm, _body, err = parse_frontmatter(path.read_text(encoding="utf-8"))
+    assert err is None, f"{path}: {err}"
+    unknown = sorted(set(fm) - ALLOWED_SKILL_KEYS)
+    assert not unknown, f"{path}: unknown command frontmatter keys {unknown}"
+    assert_no_model_pin(path, fm, qualified_md_name(path))
+
+
+@pytest.mark.parametrize("skill", SKILLS, ids=SKILL_IDS)
+def test_description_says_when_to_use(skill):
+    """Route on a task boundary, not a persona or keyword list."""
+    desc = skill.description.lstrip()
+    assert desc.startswith("Use ") or "Use when" in desc, (
+        f"{skill.path}: start the description with \"Use when …\" and name "
+        "what belongs to a sibling skill (\"Not for …\")"
+    )
+
+
+SKILLS_WITH_SCRIPTS = [s for s in SKILLS if (s.skill_dir / "scripts").is_dir()]
+
+
+@pytest.mark.parametrize("skill", SKILLS_WITH_SCRIPTS, ids=lambda s: s.qualified)
 def test_skill_with_scripts_states_working_directory(skill):
     """CLAUDE.md: scripts run from the user's project root, so a skill that
     ships scripts/ must say so in a 'Working Directory Context' section."""
-    if not (skill.skill_dir / "scripts").is_dir():
-        pytest.skip("skill has no scripts/")
     assert "Working Directory Context" in skill.body, (
         f"{skill.path}: has scripts/ but no 'Working Directory Context' section"
     )
