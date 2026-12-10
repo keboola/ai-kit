@@ -85,6 +85,7 @@ Scan the configurations for:
 - Do dashboards expose PII without access controls?
 - Are Streamlit secrets properly handled (not in code)?
 - Check for hardcoded connection strings in app code
+- Do user-facing errors show raw exception text or tracebacks (for example `st.error(str(e))`)? They can expose queries, table names and connection details
 
 **Shared code / Variables**:
 - Do shared codes or variables contain secrets?
