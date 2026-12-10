@@ -7,16 +7,68 @@ allowed-tools:
   - Grep
   - Write
   - Agent
-  - mcp__plugin_keboola-cli_keboola__get_project_info
-  - mcp__plugin_keboola-cli_keboola__get_configs
-  - mcp__plugin_keboola-cli_keboola__get_components
-  - mcp__plugin_keboola-cli_keboola__get_buckets
-  - mcp__plugin_keboola-cli_keboola__get_tables
-  - mcp__plugin_keboola-cli_keboola__get_flows
-  - mcp__plugin_keboola-cli_keboola__get_jobs
-  - mcp__plugin_keboola-cli_keboola__search
-  - mcp__plugin_keboola-cli_keboola__query_data
-  - mcp__plugin_keboola-cli_keboola__docs_query
+  # Read-only Keboola MCP tools. Names match only exactly, so each server name is listed:
+  # `keboola` from `claude mcp add`, then the claude.ai Keboola connectors per stack.
+  - mcp__keboola__get_project_info
+  - mcp__keboola__get_configs
+  - mcp__keboola__get_components
+  - mcp__keboola__get_buckets
+  - mcp__keboola__get_tables
+  - mcp__keboola__get_flows
+  - mcp__keboola__get_jobs
+  - mcp__keboola__search
+  - mcp__keboola__query_data
+  - mcp__keboola__docs_query
+  - mcp__claude_ai_Keboola_GCP_US__get_project_info
+  - mcp__claude_ai_Keboola_GCP_US__get_configs
+  - mcp__claude_ai_Keboola_GCP_US__get_components
+  - mcp__claude_ai_Keboola_GCP_US__get_buckets
+  - mcp__claude_ai_Keboola_GCP_US__get_tables
+  - mcp__claude_ai_Keboola_GCP_US__get_flows
+  - mcp__claude_ai_Keboola_GCP_US__get_jobs
+  - mcp__claude_ai_Keboola_GCP_US__search
+  - mcp__claude_ai_Keboola_GCP_US__query_data
+  - mcp__claude_ai_Keboola_GCP_US__docs_query
+  - mcp__claude_ai_Keboola_GCP_EU__get_project_info
+  - mcp__claude_ai_Keboola_GCP_EU__get_configs
+  - mcp__claude_ai_Keboola_GCP_EU__get_components
+  - mcp__claude_ai_Keboola_GCP_EU__get_buckets
+  - mcp__claude_ai_Keboola_GCP_EU__get_tables
+  - mcp__claude_ai_Keboola_GCP_EU__get_flows
+  - mcp__claude_ai_Keboola_GCP_EU__get_jobs
+  - mcp__claude_ai_Keboola_GCP_EU__search
+  - mcp__claude_ai_Keboola_GCP_EU__query_data
+  - mcp__claude_ai_Keboola_GCP_EU__docs_query
+  - mcp__claude_ai_Keboola_AWS_EU__get_project_info
+  - mcp__claude_ai_Keboola_AWS_EU__get_configs
+  - mcp__claude_ai_Keboola_AWS_EU__get_components
+  - mcp__claude_ai_Keboola_AWS_EU__get_buckets
+  - mcp__claude_ai_Keboola_AWS_EU__get_tables
+  - mcp__claude_ai_Keboola_AWS_EU__get_flows
+  - mcp__claude_ai_Keboola_AWS_EU__get_jobs
+  - mcp__claude_ai_Keboola_AWS_EU__search
+  - mcp__claude_ai_Keboola_AWS_EU__query_data
+  - mcp__claude_ai_Keboola_AWS_EU__docs_query
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_project_info
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_configs
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_components
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_buckets
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_tables
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_flows
+  - mcp__claude_ai_Keboola_MCP_AWS_US__get_jobs
+  - mcp__claude_ai_Keboola_MCP_AWS_US__search
+  - mcp__claude_ai_Keboola_MCP_AWS_US__query_data
+  - mcp__claude_ai_Keboola_MCP_AWS_US__docs_query
+  - mcp__claude_ai_Keboola_Azure_Europe__get_project_info
+  - mcp__claude_ai_Keboola_Azure_Europe__get_configs
+  - mcp__claude_ai_Keboola_Azure_Europe__get_components
+  - mcp__claude_ai_Keboola_Azure_Europe__get_buckets
+  - mcp__claude_ai_Keboola_Azure_Europe__get_tables
+  - mcp__claude_ai_Keboola_Azure_Europe__get_flows
+  - mcp__claude_ai_Keboola_Azure_Europe__get_jobs
+  - mcp__claude_ai_Keboola_Azure_Europe__search
+  - mcp__claude_ai_Keboola_Azure_Europe__query_data
+  - mcp__claude_ai_Keboola_Azure_Europe__docs_query
 argument-hint: "[project-directory] [dimension ...]"
 ---
 
@@ -28,7 +80,7 @@ Review a Keboola project and write one report, `docs/PROJECT_REVIEW_REPORT.md`, 
 
 - **Project directory**: the first argument if it is a directory, otherwise the current directory. It must contain `.keboola/manifest.json`; if not, suggest `/kbc-pull` (or `/kbc-init` for a new project) and stop.
 - **Dimensions**: any other arguments name the dimensions to review (for example `/kbc-review security sql-quality`). With none, review every dimension that applies to the project.
-- **Live data**: Keboola MCP tools for this project's stack (storage, jobs, `query_data`) add evidence the local files don't have: row counts, job history, data samples. If they aren't available, review from the local files and say in the report which checks were skipped.
+- **Live data**: Keboola MCP tools for this project's stack (storage, jobs, `query_data`) add evidence the local files don't have: row counts, job history, data samples. The plugin ships no MCP server; use the Keboola server connected in this session. If several are connected, call `get_project_info` on each and use the one whose project id and stack match `.keboola/manifest.json` (`project.id`, `project.apiHost`). If none matches, review from the local files and say in the report which checks were skipped.
 
 ## Dimensions
 

@@ -6,7 +6,27 @@ Claude Code plugin for managing and reviewing Keboola projects.
 
 - [Keboola CLI](https://developers.keboola.com/cli/) installed and in PATH (for the sync commands)
 - Keboola Storage API token (Master token) for project access
-- Keboola MCP server (optional for `/kbc-review`): adds live evidence such as row counts, job history and data samples. The plugin declares a `keboola` HTTP server; without it, the review runs on the local files and says which checks it skipped.
+- Keboola MCP server (optional for `/kbc-review`): adds live evidence such as row counts, job history and data samples. Without it, the review runs on the local files and says which checks it skipped. See [Connecting the Keboola MCP server](#connecting-the-keboola-mcp-server).
+
+## Connecting the Keboola MCP server
+
+The plugin ships no MCP server, because each Keboola stack has its own and the plugin can't know which one your project is on. Connect the server for your project's stack yourself:
+
+1. Find the stack in `.keboola/manifest.json`: `project.apiHost`, for example `connection.us-east4.gcp.keboola.com`.
+2. Its MCP server is the same host with `mcp` in place of `connection`, plus `/mcp`: `https://mcp.us-east4.gcp.keboola.com/mcp`. The exact URL is also in the project under **Users & Settings → MCP Server**.
+3. Add it to Claude Code under the name `keboola`, then run `/mcp` to sign in and pick the project:
+
+   ```bash
+   claude mcp add --transport http keboola https://mcp.us-east4.gcp.keboola.com/mcp
+   ```
+
+   A Keboola connector you already added in claude.ai works too.
+
+`/kbc-review` checks that the project id and stack from the live tools match `.keboola/manifest.json` and ignores live data when they don't.
+
+It pre-approves its read-only tools (`get_project_info`, `get_configs`, `get_components`, `get_buckets`, `get_tables`, `get_flows`, `get_jobs`, `search`, `query_data`, `docs_query`) for a server named `keboola`, and for Keboola's internal claude.ai connectors (`Keboola GCP US`, `Keboola GCP EU`, `Keboola (AWS EU)`, `Keboola MCP AWS US`, `Keboola Azure (Europe)`). Tool permissions match names exactly, so under any other server name, including a claude.ai connector you named yourself, Claude Code asks before each call; to stop that, add the server as `keboola` or allow the tools in your settings, for example `"mcp__<server>__get_tables"`.
+
+**Upgrading from 1.2.x:** earlier versions bundled a server pinned to the GCP us-east4 stack. 1.3.0 no longer does, so connect your stack as above or `/kbc-review` runs without live data.
 
 ## Installation
 
