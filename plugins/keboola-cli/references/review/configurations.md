@@ -2,51 +2,35 @@
 
 **Applies when**: Always.
 
-**Scope**: Extractor, writer, transformation-mapping, flow and app configurations: completeness, mappings, ordering, descriptions.
+**Scope**: Extractor, writer, transformation-mapping, flow and app configurations: completeness, mappings, primary keys, descriptions.
 
-**Evidence**: Local: `config.json` / `meta.json` per component, flow configs. Live (if available): `get_jobs` for failure patterns.
+**Evidence**: Local: `config.json` / `meta.json` per component, flow configs. Live (if available): `get_configs`, `get_tables` for mapped tables.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
 ## Configuration Checklist
 
-### Extractors
-- **Config completeness**: All required fields present
-- **Incremental settings**: Appropriate for the data source
-- **Credentials**: secret parameters use `#`-prefixed keys (details in `security`)
-- **Naming**: Follows project conventions
-- **Duplicate rows**: Multiple config rows extracting overlapping data
+### Extractors and writers
+- **Completeness**: required fields present
+- **Overlapping rows**: several config rows extracting or writing the same data
+- **Writer mappings**: source tables exist and are referenced correctly
+- **Data types**: explicit column types, not auto-detection
+- **Write mode**: append without a primary key duplicates rows at the destination
 
-### Writers
-- **Table mappings**: Source tables exist and are correctly referenced
-- **Write mode**: Append vs replace appropriate for use case
-- **Incremental loading**: Should be enabled where possible
-- **Data type handling**: Explicit types defined, not relying on auto-detection
+### Transformation mappings
+- **Input mappings**: every table the code reads has an input mapping
+- **Output mappings**: every output table the code creates is mapped, with the columns it actually produces
+- **Primary keys**: every output table has one
+- **Hardcoded project references**: fully qualified names or project ids in mappings and parameters
 
-### Transformation Mappings (config.json)
-- **Input mappings**: Every table referenced in SQL has a corresponding input mapping
-- **Output mappings**: SELECT columns match output table schema
-- **Primary keys**: Every output table must have primary key(s) defined
-- **Hardcoded FQNs**: No fully-qualified table names in mappings
-- **Hardcoded project IDs**: No project-specific references
-- **Incremental loading**: Configured where appropriate with proper PKs
-- **Column listing**: Explicit columns in output mappings (not relying on auto-detection)
+### Flows
+- **Disabled tasks**: flag them and look for an explanation
+- **Orphan configs**: configurations not in any flow and not run on their own
+- **Notifications**: error notifications configured
+- **Schedule**: set, and at a sensible time
 
-### Flows / Orchestrations
-- **Task ordering**: Dependencies respected (extract before transform before load)
-- **Disabled tasks**: Flag with warning and check for explanation
-- **Orphan configs**: Configurations not included in any flow
-- **Parallel opportunities**: Tasks that could run in parallel but are sequential
-- **Error handling**: Continue-on-failure settings appropriate
-- **Notifications**: Error notifications configured
-- **Schedule**: Appropriate timing (off-peak for shared environments)
+### Apps
+- **Config validity**: required parameters present
 
-### Applications & Data Apps
-- **Config validity**: Required parameters present
-- **Secrets handling**: No hardcoded connection strings or credentials
-- **Naming**: Follows project conventions
-
-### Component Descriptions
-- **meta.json**: Every component should have a meaningful name and description
-- **Missing descriptions**: Flag as medium severity
-
+### Descriptions
+- **meta.json**: every configuration has a meaningful name and description (missing ones are Medium)

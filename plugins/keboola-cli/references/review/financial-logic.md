@@ -4,195 +4,87 @@
 
 **Scope**: Whether the financial calculations are correct and complete.
 
-**Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (for example trial balance = 0, P&L totals vs. GL).
+**Evidence**: Local: SQL of the financial transformations. Live (if available): `query_data` to reconcile outputs (trial balance = 0, P&L totals vs. GL, mapped total vs. raw GL).
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
-## Financial Calculation Checklist
+## Checklist
 
-### P&L / Income Statement
-- **Revenue calculation**: Is revenue properly recognized? Net vs Gross revenue distinction?
-- **COGS**: Cost of Goods Sold correctly derived from GL accounts?
-- **Gross Profit**: Revenue - COGS (verify formula)
-- **Operating Expenses**: Properly categorized (SG&A, R&D, etc.)?
-- **EBITDA**: Earnings Before Interest, Taxes, Depreciation & Amortization - correctly computed?
-- **EBIT**: EBITDA - D&A (verify)
-- **Net Income**: All items from revenue to net income properly cascading?
-- **Sign conventions**: Are debits/credits handled consistently? (expenses as positive or negative?)
-- **Period handling**: Monthly, quarterly, annual aggregations correct? YTD calculations?
-- **Currency handling**: Multi-currency conversion applied correctly? Consistent rate types (spot, average, closing)?
+### Statements
+- **P&L**: revenue (net vs. gross), COGS, gross profit, opex categories, EBITDA, EBIT and net income cascade correctly
+- **Balance sheet**: assets = liabilities + equity per period; current vs. non-current; modeled as a snapshot, not a flow; retained earnings tied to net income
+- **Journal entries**: debit = credit per transaction; accruals, deferrals and reclassifications handled
 
-### Balance Sheet
-- **Assets = Liabilities + Equity**: Does the balance sheet balance?
-- **Current vs Non-current**: Proper classification?
-- **Account type mapping**: GL accounts correctly mapped to BS line items?
-- **Point-in-time vs period**: BS is a snapshot, not a flow - correctly modeled?
-- **Retained earnings**: Properly linked to P&L net income?
+### Conventions
+- **Signs**: debits and credits handled one way throughout (Critical when revenue or expenses flip sign)
+- **Periods**: monthly/quarterly/annual roll-ups; YTD resets at the fiscal year start, which isn't always January; partial periods in comparisons
+- **Flows vs. stocks**: period measures and point-in-time balances not mixed
 
-### Journal Entries
-- **Debit = Credit**: Every transaction balanced?
-- **Account mapping**: Journal entries correctly mapped to COA hierarchy?
-- **Elimination entries**: Inter-company transactions properly eliminated in consolidation?
-- **Adjustments**: Accruals, deferrals, reclassifications handled?
+### Chart of accounts
+- Every GL account maps to a reporting line; nothing falls into "other" or "unclassified" by accident
+- Hierarchy nested correctly; historical data under old account codes still maps
+- Mapped total = raw GL total (no rows lost in the mapping)
 
-### KPIs and Ratios
-- **Margin calculations**: Gross margin, operating margin, net margin - denominators correct?
-- **Growth rates**: YoY, MoM, QoQ - period comparison logic correct?
-- **Per-unit metrics**: Revenue per customer, ARPU, etc. - divisor correct?
-- **Division by zero**: Protected with NULLIF or CASE WHEN?
-- **Rounding**: Consistent rounding rules applied?
+### Multi-entity and currency
+- Intercompany transactions eliminated in consolidated views (Critical when missing)
+- Rate type fits the measure: closing rate for balance sheet, average for P&L; one base currency assumption made explicit
+- Entity hierarchy drives roll-ups; minority interest where it applies
+- Entities with different fiscal year starts or overlapping account numbers
 
-### Budget vs Actuals
-- **Period alignment**: Budget and actuals on the same grain (monthly, quarterly)?
-- **Variance calculation**: Actual - Budget or Budget - Actual? Consistent direction?
-- **Favorable/Unfavorable**: Revenue variance vs expense variance logic inverted appropriately?
-- **Version handling**: Multiple budget versions (original, revised, forecast) properly distinguished?
+### KPIs and budgets
+- Margins, growth rates and per-unit metrics use the right denominator
+- Budget and actuals on the same grain; variance direction consistent, favorable/unfavorable inverted for expenses
+- Budget versions (original, revised, forecast) kept apart
+- Cash-flow metrics when present: free cash flow = operating cash flow − capex; DSO, DPO and DIO use receivables over revenue and payables or inventory over COGS
+- SaaS metrics when present: MRR excludes one-time fees, ARR = MRR × 12, NRR/GRR and churn formulas, LTV and CAC inputs
 
-### COA (Chart of Accounts)
-- **Hierarchy**: Account groups, categories, subcategories properly nested?
-- **Completeness**: All GL accounts mapped to a reporting line item?
-- **Unmapped accounts**: Any accounts falling into "Other" that shouldn't?
-- **Consolidation mapping**: Multi-entity COA alignment correct?
+### Close and budget cycle (live)
+- Month-end close status tracked, so provisional numbers aren't reported as final
+- Budget data for the current fiscal year
+- Freshness across actuals, COA mappings and exchange rates is checked by `data-quality`
 
-### Entity Consolidation
-- **Inter-company elimination**: Properly removes internal transactions?
-- **Currency translation**: Correct method per entity (current rate, temporal)?
-- **Minority interest**: If applicable, correctly calculated?
-- **Entity hierarchy**: Parent-child relationships properly modeled?
+## ERP sources
 
-## ERP Source System Awareness
+The source ERP decides where the structures above come from:
 
-Financial data may come from any of these ERPs. Understand their structures to validate mappings:
+| ERP | GL | Segmentation |
+|-----|----|--------------|
+| NetSuite | `transaction` + `transactionLine` | subsidiary, department, class, location |
+| SAP | BKPF (header) + BSEG (lines); COA in SKA1/SKAT | company code, cost center (CSKS), profit center (CEPC) |
+| Oracle | segmented account flexfield; primary/secondary ledgers; subledger accounting feeds GL | segments |
+| Dynamics 365 | main accounts + financial dimensions; budget register | dimensions; fiscal calendar per legal entity |
+| QuickBooks / Xero | simple COA by account type | class/location; usually one company per file |
 
-### NetSuite
-- GL uses `account_number`, `subsidiary`, `department`, `class`, `location`
-- Journal entries in `transaction` + `transactionLine` tables
-- COA hierarchy via `account` parent-child relationships
+Check that the ERP's segments survive into the reporting model and that fiscal periods are translated, not assumed.
 
-### SAP (S/4HANA, BW)
-- GL tables: BKPF (header) + BSEG (line items)
-- COA: SKA1/SKAT, cost centers (CSKS), profit centers (CEPC)
-- Company codes, controlling areas, business areas as organizational units
-- FI-CO integration: cost element accounting
+## Finance template example
 
-### Oracle (Fusion, EBS)
-- GL uses segments (company, account, cost center, etc.) in a flex field structure
-- Multiple ledgers: primary, secondary, reporting
-- Subledger accounting (SLA) feeds GL
-- Consolidation sets for multi-entity
+When `template-readiness` reviews a finance project, these are its usual parameters and tables:
 
-### Microsoft Dynamics 365
-- Financial dimensions (department, cost center, business unit) are flexible
-- Chart of accounts with main accounts + dimension combinations
-- Budget register entries for budget vs actuals
-- Fiscal calendar is configurable per legal entity
+- **Client values**: entities and subsidiaries, COA codes and hierarchy, fiscal year start, base currency and rate types, business units, intercompany account codes
+- **Tables**: a global config table, entity/business-unit mapping, COA mapping, metric definitions, fiscal calendar, exchange rates
+- **Structure**: initiation (creates mapping tables, sets variables) -> ERP-specific staging -> generic core (COA mapping, consolidation) -> financial mart driven by the metric definitions -> optional client reports
+- **Blockers**: COA mapping that fits one client's accounts, hardcoded entity or subsidiary codes, single-currency logic, elimination rules naming specific intercompany accounts, staging that only reads one ERP
 
-### QuickBooks / Xero
-- Simplified COA with account types (Income, Expense, Asset, Liability, Equity)
-- Class/location tracking for segmentation
-- Limited multi-entity support -- often one company = one file
-- Export formats: CSV, QBO, journal entry imports
+## Validation queries
 
-### Cross-ERP Validation
-- Verify COA mapping covers ALL source account types
-- Check that ERP-specific fields (subsidiary, segment, dimension) are properly translated
-- Ensure multi-entity structures are preserved through transformations
-- Validate that ERP-specific date formats and fiscal periods align
-
-## SaaS Metrics (if applicable)
-
-If the project contains SaaS/subscription data, validate:
-
-### Revenue Metrics
-- **MRR** (Monthly Recurring Revenue): Only recurring charges, excludes one-time fees
-- **ARR** (Annual Recurring Revenue): MRR * 12 (verify consistency)
-- **Net New MRR**: New + Expansion - Contraction - Churned MRR
-
-### Retention Metrics
-- **Gross Revenue Retention (GRR)**: (Starting MRR - Churned - Contraction) / Starting MRR
-- **Net Revenue Retention (NRR)**: (Starting MRR + Expansion - Contraction - Churned) / Starting MRR
-- **Logo Churn**: Lost customers / Starting customers (count-based, not revenue)
-
-### Unit Economics
-- **CAC** (Customer Acquisition Cost): Total S&M spend / New customers acquired
-- **LTV** (Lifetime Value): ARPU * Gross Margin % / Churn Rate
-- **LTV:CAC Ratio**: Should be > 3x for healthy SaaS
-- **CAC Payback Period**: CAC / (ARPU * Gross Margin %)
-- **Rule of 40**: Revenue Growth % + EBITDA Margin % >= 40%
-
-### Cash Flow Metrics
-- **Operating Cash Flow**: Verify against accrual-based P&L
-- **Free Cash Flow**: Operating CF - CapEx
-- **Cash Conversion Cycle**: DSO + DIO - DPO
-- **DSO** (Days Sales Outstanding): (Accounts Receivable / Revenue) * Days
-- **DPO** (Days Payable Outstanding): (Accounts Payable / COGS) * Days
-- **DIO** (Days Inventory Outstanding): (Inventory / COGS) * Days
-
-## Common Pitfalls from Past Implementations
-
-### COA Mapping Issues
-- Clients often have inconsistent COA: same account means different things across entities
-- Unmapped accounts silently drop from reports -- always check for completeness
-- COA hierarchies change over time -- historical data may use old account codes
-- Merged entities may have overlapping account numbers with different meanings
-- Always verify: total from COA-mapped view = total from raw GL (no data loss)
-
-### Multi-Entity Complexity
-- Intercompany eliminations are frequently incomplete or wrong
-- Currency consolidation: must use correct rate type (closing for BS, average for P&L)
-- Entity hierarchies: parent-child relationships affect rollup logic
-- Minority interest calculations often missing or incorrect
-- Different entities may have different fiscal year start months
-
-## Common Financial Anti-patterns
-
-### Critical
-- Wrong sign convention (revenue showing as negative, expenses as positive inconsistently)
-- Missing elimination entries in consolidated view
-- Balance sheet not balancing
-- Mixing up period (flow) and point-in-time (stock) measures
-- Using wrong exchange rate type for the measure
-
-### High
-- Hardcoded account numbers instead of using COA mapping table
-- Missing fiscal calendar handling (non-calendar fiscal years)
-- Incomplete COA mapping (accounts falling through to "unclassified")
-- YTD calculations that don't reset at fiscal year boundary
-- Budget variance with inconsistent direction convention
-
-### Medium
-- Missing currency conversion
-- Inconsistent rounding across reports
-- KPI formulas without division-by-zero protection
-- Period-over-period comparison not handling partial periods
-
-### Low
-- Overly complex calculations that could be simplified
-- Missing comments on financial business rules
-- Redundant calculations across transformations
-
-## Validation Queries
-
-Use `query_data` to run validation checks:
+They assume the output stores a gross-profit line and a liabilities-and-equity side, with amounts signed the same way; adjust signs to the project's convention first.
 
 ```sql
--- Check if P&L cascades correctly
-SELECT
-    SUM(CASE WHEN line_type = 'REVENUE' THEN amount ELSE 0 END) AS revenue,
-    SUM(CASE WHEN line_type = 'COGS' THEN amount ELSE 0 END) AS cogs,
-    SUM(CASE WHEN line_type = 'GROSS_PROFIT' THEN amount ELSE 0 END) AS gross_profit_reported,
-    revenue - cogs AS gross_profit_calculated
-FROM ...
-LIMIT 100
+-- Gross profit cascades
+SELECT * FROM (
+  SELECT period,
+         SUM(CASE WHEN line_type = 'REVENUE' THEN amount ELSE 0 END)
+       - SUM(CASE WHEN line_type = 'COGS' THEN amount ELSE 0 END)
+       - SUM(CASE WHEN line_type = 'GROSS_PROFIT' THEN amount ELSE 0 END) AS difference
+  FROM <pnl> GROUP BY period
+) WHERE ABS(difference) > 0.01 LIMIT 100;
 
--- Check balance sheet balances
-SELECT
-    period,
-    SUM(CASE WHEN side = 'ASSETS' THEN amount ELSE 0 END) AS assets,
-    SUM(CASE WHEN side = 'LIABILITIES_EQUITY' THEN amount ELSE 0 END) AS liab_equity,
-    assets - liab_equity AS difference
-FROM ...
-GROUP BY period
-HAVING ABS(difference) > 0.01
-LIMIT 100
+-- Balance sheet balances
+SELECT * FROM (
+  SELECT period,
+         SUM(CASE WHEN side = 'ASSETS' THEN amount ELSE 0 END)
+       - SUM(CASE WHEN side = 'LIABILITIES_EQUITY' THEN amount ELSE 0 END) AS difference
+  FROM <balance_sheet> GROUP BY period
+) WHERE ABS(difference) > 0.01 LIMIT 100;
 ```

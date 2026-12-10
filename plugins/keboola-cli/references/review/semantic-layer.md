@@ -1,100 +1,33 @@
 # Semantic layer review checklist
 
-**Applies when**: The project defines metrics in data, for example a metric/glossary table such as `DC_METRIC`, or a Keboola semantic layer.
+**Applies when**: The project defines its metrics somewhere: a Keboola semantic model, or a metric/glossary table, definition files, or a BI or app layer that holds metric formulas.
 
-**Scope**: Whether every metric computed in SQL is defined, and every defined metric is computed, consistently.
+**Scope**: Whether every metric the outputs compute is defined, every defined metric is computed, and the two agree.
 
-**Evidence**: Local: transformation SQL. Live: the metric tables (`search`, `get_tables`, `query_data`) or the semantic-layer tools if present.
+**Evidence**: Find the definitions in this order and use the first source that has them:
+1. **Keboola semantic layer** (live): `search_semantic_context` to find models, then `get_semantic_context` for metrics, datasets, relationships, glossary terms and constraints. Each dataset carries its `tableId`; each metric carries its SQL. `validate_semantic_query` checks a query against the model (joins on undefined keys, aggregates that match no metric); it is best-effort string matching, so treat its result as a hint.
+2. **A metric table** in Storage (live): `search` and `get_tables` to find it, `query_data` to read it.
+3. **Files in the project** (local): definition files, metric formulas in app code, documented metrics in descriptions.
 
-**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides. A check that another dimension owns (SQL patterns: sql-quality; mappings and primary keys: configurations; incremental loading and flow parallelism: performance; credentials and PII: security) is reported there, not here.
+If none exists, report one finding when the outputs compute business metrics (they have no definitions), otherwise skip the dimension; never one finding per metric.
 
-## Semantic Layer Checks
+**Severity and overlap**: the severity labels below are hints; `/kbc-review`'s scale decides, and a check another dimension owns (see the ownership list in `/kbc-review`) is reported there, not here.
 
-### 1. Metric Definition Completeness
-For each metric in DC_METRIC / metric_group:
-- **Name**: Clear, business-friendly name?
-- **Description**: Explains what the metric measures in plain language?
-- **Formula/Calculation**: SQL formula or business rule documented?
-- **Unit**: Currency, percentage, count, ratio, etc.?
-- **Aggregation type**: SUM, AVG, COUNT, MIN, MAX, WEIGHTED_AVG?
-- **Grain**: At what level is this metric calculated? (monthly, daily, per-entity, etc.)
-- **Source tables**: Which tables feed into this metric?
-- **Owner/Domain**: Which business area owns this metric?
+## Checks
 
-### 2. Cross-Reference: Definitions vs Actual SQL
-For each metric defined in the semantic layer:
-- Is it actually computed in a transformation? Where?
-- Does the SQL implementation match the documented formula?
-- Are there discrepancies between definition and implementation?
+### 1. Definitions vs. code
+- Every defined metric: is it computed somewhere, and does that SQL match the definition's formula? A contradiction is Critical.
+- Every metric computed in transformation SQL: is it defined? Undefined metrics on reported outputs are High.
+- Datasets that point at tables or columns that no longer exist (compare `tableId` with `get_tables`).
+- Joins in the code that the model's relationships don't define.
 
-For each metric computed in transformation SQL:
-- Is it defined in DC_METRIC / metric_group?
-- If not, flag as "undocumented metric"
+### 2. Definition quality
+Each metric has a business name, a plain-language description, a formula, a unit, an aggregation and a grain. Missing formula, aggregation or grain is High; missing description or unit is Medium.
 
-### 3. Metric Groups / Hierarchy
-- Are metrics properly grouped (Revenue metrics, Cost metrics, Profitability, etc.)?
-- Is the hierarchy consistent and complete?
-- Are there orphan metrics not in any group?
-- Are group names business-friendly?
+### 3. Consistency
+- Same name, different formula; same formula under several names; duplicates
+- Definitions that are stale (the code changed, the definition didn't) or deprecated but still used
+- Metrics outside any group or model
 
-### 4. Metric Consistency
-- Same metric calculated differently in different places?
-- Naming conflicts (same name, different formula)?
-- Duplicate metric definitions?
-- Deprecated metrics still defined but no longer computed?
-
-### 5. Readiness for Metric-Driven Generation
-Assess whether the semantic layer is structured enough to auto-generate transformations:
-- **Formula field**: Is the SQL formula stored in a queryable format?
-- **Input mapping**: Are source tables/columns referenced?
-- **Output mapping**: Is the target table/column defined?
-- **Dependencies**: Are metric-to-metric dependencies captured?
-- **Parameters**: Are configurable values (thresholds, filters) parameterized?
-- **Completeness**: What percentage of actual metrics are in the glossary?
-
-### 6. Common Semantic Layer Issues
-
-#### Critical
-- Metrics computed in SQL but completely missing from glossary
-- Metric definition contradicts actual SQL implementation
-- Same metric name used for different calculations
-
-#### High
-- Missing formula/calculation description
-- Incomplete metric groups (some metrics ungrouped)
-- Missing aggregation type or grain definition
-- Stale definitions (metric was changed in SQL but glossary not updated)
-
-#### Medium
-- Missing descriptions or unclear naming
-- Inconsistent naming patterns across metrics
-- Missing unit or domain information
-- Metrics defined but never used in any output/dashboard
-
-#### Low
-- Minor description improvements
-- Sorting/ordering of metric groups
-- Missing owner/steward information
-
-## Validation Queries
-
-```sql
--- List all metrics
-SELECT * FROM "DC_METRIC" ORDER BY "metric_group", "metric_name" LIMIT 200
-
--- List metric groups
-SELECT * FROM "metric_group" ORDER BY "group_name" LIMIT 50
-
--- Check for duplicate metric names
-SELECT "metric_name", COUNT(*) AS cnt
-FROM "DC_METRIC"
-GROUP BY "metric_name"
-HAVING COUNT(*) > 1
-LIMIT 20
-
--- Check for metrics without descriptions
-SELECT "metric_name", "description"
-FROM "DC_METRIC"
-WHERE "description" IS NULL OR TRIM("description") = ''
-LIMIT 50
-```
+### 4. Generation readiness
+For template projects (`template-readiness` uses this result): could a new metric be added by defining it, without editing SQL? It needs the formula in a machine-readable form, source tables and columns, the output target, and metric-to-metric dependencies.
