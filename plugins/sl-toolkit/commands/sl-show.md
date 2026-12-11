@@ -9,23 +9,28 @@ argument-hint: "[project-alias] [--type metric|dataset|relationship|constraint|g
 
 # Show Semantic Layer Model
 
-Load the `semantic-layer` skill; `MS` below stands for
+Load the `semantic-layer` skill and follow its **Two clients, one rule** and **Auth & Setup**.
+`MS` below stands for
 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py"` (scripts/metastore.py of that skill).
 
 ## 1. Resolve the project
 
-Follow **Auth & Setup** in the `semantic-layer` skill. Use the argument as the kbagent alias if
-given (`MS --project ALIAS …`). Without one, use `KBC_TOKEN`/`KBC_STACK_URL` if they are set
-(`MS whoami` confirms); otherwise, with kbagent installed, run `MS projects` and use the only
-alias or ask.
+With kbagent (`command -v kbagent`), use the argument as the alias; without one, run
+`kbagent --json project list` and use the only alias or ask. Without kbagent, use
+`KBC_TOKEN`/`KBC_STACK_URL` (`MS whoami` confirms).
 
 ## 2. Pick a model
 
-`MS [--project ALIAS] models` — use the only model if there is one; ask if there are several.
+`kbagent --json semantic-layer model list --project ALIAS` (without kbagent: `MS models`) — use
+the only model if there is one; ask if there are several.
 
 ## 3. Fetch the model
 
-`MS [--project ALIAS] show --model UUID [--type TYPE]` — fetches all five item types in parallel.
+```bash
+kbagent --json semantic-layer show --project ALIAS --model MODEL [--type TYPE]
+# without kbagent:
+MS show --model UUID [--type TYPE]
+```
 
 ## 4. Display
 

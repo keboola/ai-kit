@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
-"""Keboola metastore (semantic layer) client for the sl-toolkit plugin.
+"""Semantic-layer helpers for the sl-toolkit plugin.
 
 Standard library only. Run it from the user's project root:
 
-    python3 <skill>/scripts/metastore.py [--project ALIAS] <command> ...
+    python3 <skill>/scripts/metastore.py <command> ...
 
-Credentials, first match wins:
-  1. --project ALIAS: a project registered in kbagent (`kbagent --json project list`).
-  2. KBC_TOKEN + KBC_STACK_URL (or KBC_URL) environment variables.
+With kbagent installed, the skill talks to the metastore through
+`kbagent --json semantic-layer ...`; this script then only does local work:
+`validate --file` and `bundle` (a model file → a `semantic-layer import`
+file with each dataset's `fqn`), plus `schemas`, which reads column details
+through the kbagent CLI. It never reads kbagent's config file.
+
+Without kbagent, the metastore commands (whoami, models, show, validate
+--model, create, create-model, update, delete, snapshot, push) call the
+metastore directly with KBC_TOKEN + KBC_STACK_URL (or KBC_URL).
+
+A dataset's `fqn` is always its table's warehouse location, built from the
+owning bucket's Storage `backendPath` (linked buckets name the source
+project), the same rule as kbagent's `sql_path`.
 
 Commands print JSON on stdout. Errors go to stderr: exit 1 for a usage or
 input error, 2 for an API or environment error (also when `update` or `push`
@@ -45,7 +55,6 @@ MODEL_KEYS = {
 ITEM_TYPES = tuple(MODEL_KEYS)
 ALL_TYPES = ("semantic-model",) + ITEM_TYPES
 SEVERITY_SUFFIXES = ("_critical", "_warning", "_healthy", "_review")
-SESSION_TOKEN_PREFIX = "kbc-session://"
 DIALECTS = ("Snowflake", "BigQuery")
 PUSH_ATTEMPTS = 3
 
@@ -100,29 +109,6 @@ def metastore_url(stack_url: Any) -> str:
 # ---- Credentials -----------------------------------------------------------
 
 
-def kbagent_config_path(cwd: Path | None = None) -> Path:
-    """Locate kbagent's config.json in the order kbagent itself uses."""
-    env_dir = os.environ.get("KBAGENT_CONFIG_DIR")
-    if env_dir:
-        return Path(env_dir) / "config.json"
-    home = Path.home().resolve()
-    current = (cwd or Path.cwd()).resolve()
-    while True:
-        candidate = current / ".kbagent" / "config.json"
-        if candidate.is_file():
-            return candidate
-        if current in (home, current.parent):
-            break
-        current = current.parent
-    if sys.platform == "darwin":
-        base = home / "Library" / "Application Support"
-    elif sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
-    else:
-        base = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
-    return base / "keboola-agent-cli" / "config.json"
-
-
 def kbagent_json(*args: str, timeout: int = 120) -> Any:
     """`kbagent --json ARGS`, returning the `data` of its envelope."""
     try:
@@ -140,44 +126,14 @@ def kbagent_json(*args: str, timeout: int = 120) -> Any:
     return data
 
 
-def kbagent_projects() -> list[dict[str, Any]]:
-    """Projects registered in kbagent, via its CLI (tokens masked)."""
-    data = kbagent_json("project", "list", timeout=60)
-    if not isinstance(data, list):
-        raise MetastoreError("`kbagent project list` returned no project list")
-    return data
-
-
-def resolve_credentials(project: str | None) -> tuple[str, str]:
-    """Return (token, connection URL)."""
-    if project:
-        path = kbagent_config_path()
-        try:
-            projects = json.loads(path.read_text()).get("projects") or {}
-        except (OSError, json.JSONDecodeError, AttributeError) as e:
-            raise MetastoreError(f"Cannot read kbagent config at {path}: {e}") from None
-        if not isinstance(projects, dict):
-            raise MetastoreError(f"kbagent config at {path} has no project map")
-        entry = projects.get(project)
-        if not isinstance(entry, dict):
-            raise MetastoreError(
-                f"Project alias {project!r} is not in {path}. Known: {sorted(projects)}", 1
-            )
-        token, stack = entry.get("token"), entry.get("stack_url")
-        if not isinstance(token, str) or not token:
-            raise MetastoreError(f"Project {project!r} has no token in {path}")
-        if token.startswith(SESSION_TOKEN_PREFIX):
-            raise MetastoreError(
-                f"Project {project!r} uses a browser-login session, which this script cannot "
-                "use. Set KBC_TOKEN and KBC_STACK_URL to a Storage API token instead."
-            )
-        return token, connection_url(stack)
+def resolve_credentials() -> tuple[str, str]:
+    """Return (token, connection URL) from KBC_TOKEN + KBC_STACK_URL (or KBC_URL)."""
     token = os.environ.get("KBC_TOKEN", "")
     stack = os.environ.get("KBC_STACK_URL") or os.environ.get("KBC_URL", "")
     if not token or not stack:
         raise MetastoreError(
-            "No credentials: pass --project ALIAS (a kbagent project) or set "
-            "KBC_TOKEN and KBC_STACK_URL.",
+            "No credentials: set KBC_TOKEN and KBC_STACK_URL, or use "
+            "`kbagent --json semantic-layer ...` when kbagent is installed.",
             1,
         )
     return token, connection_url(stack)
@@ -242,6 +198,16 @@ class Client:
         except (KeyError, TypeError, ValueError):
             raise MetastoreError("Token verify response has no owner.id") from None
 
+    def table_fqn(self, table_id: str) -> str | None:
+        """The table's warehouse location from Storage (None when Storage reports none)."""
+        url = f"{self.stack}/v2/storage/tables/{urllib.parse.quote(table_id, safe='')}"
+        table = self._request("GET", url)
+        if not isinstance(table, dict) or not isinstance(table.get("bucket"), dict):
+            return None
+        bucket = table["bucket"]
+        return table_sql_path(bucket.get("backend") or "", bucket.get("backendPath") or [],
+                              bucket.get("databaseName") or "", table.get("name") or "")
+
     def items(self, type_: str, model_uuid: str) -> list[dict[str, Any]]:
         """Items of one model. The ?modelId query parameter is unreliable, so filter here."""
         return [i for i in self.get(type_) if attrs(i).get("modelUUID") == model_uuid]
@@ -260,15 +226,30 @@ class Client:
 # ---- Pure helpers -----------------------------------------------------------
 
 
-def db_name(project_id: int) -> str:
-    """Snowflake database of a project. Never bare KEBOOLA."""
-    return f"KEBOOLA_{project_id}"
+def table_sql_path(backend: Any, backend_path: Any, database_name: Any, table_name: Any) -> str | None:
+    """Quote a table's warehouse location the way its backend expects.
 
-
-def fqn(table_id: str, db: str) -> str:
-    """out.c-gold.FACT → "DB"."out.c-gold"."FACT" (split on the last dot only)."""
-    schema, _, table = table_id.rpartition(".")
-    return f'"{db}"."{schema}"."{table}"'
+    Mirrors kbagent's `table_sql_path` (`storage table-detail` → `sql_path`):
+    `backend_path` is the owning bucket's Storage backendPath, used verbatim, so
+    a linked bucket resolves to the source project's database and schema.
+    Snowflake: "DB"."SCHEMA"."TABLE"; BigQuery: `[project`.]`dataset`.`table`.
+    None when the backend is neither, the path is too short, or an identifier
+    contains the quote character.
+    """
+    if not isinstance(backend_path, list) or not all(isinstance(p, str) for p in backend_path):
+        return None
+    backend = backend.lower() if isinstance(backend, str) else ""
+    if backend == "snowflake" and len(backend_path) >= 2:
+        quote, segments = '"', [backend_path[0], backend_path[1], table_name]
+    elif backend == "bigquery" and backend_path:
+        quote, segments = "`", [backend_path[0], table_name]
+        if database_name:
+            segments.insert(0, database_name)
+    else:
+        return None
+    if not all(isinstance(x, str) and x and quote not in x for x in segments):
+        return None
+    return ".".join(f"{quote}{x}{quote}" for x in segments)
 
 
 def code_metric(name: str) -> str:
@@ -296,10 +277,51 @@ def check_model_shape(model: Any) -> dict[str, list[dict[str, Any]]]:
         items = model.get(key) or []
         if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
             raise MetastoreError(f"Model key {key!r} must be a list of objects", 1)
+    for d in model.get("datasets") or []:
+        if not isinstance(d.get("tableId", ""), str):
+            raise MetastoreError(f"Dataset {d.get('name')!r}: tableId must be a string", 1)
     for c in model.get("constraints") or []:
         if not isinstance(c.get("metrics") or [], list):
             raise MetastoreError(f"Constraint {c.get('name')!r}: metrics must be a list of names", 1)
     return model
+
+
+def load_model(path: str) -> dict[str, Any]:
+    """A model file (the /sl-build JSON) or a powerbi-to-sl output directory.
+
+    The directory holds semantic-model.json and one folder per item type
+    (semantic-dataset/, semantic-metric/, …) with one JSON object per file.
+    Items keep their fields; a local `modelUUID` is dropped.
+    """
+    p = Path(path)
+    if not p.is_dir():
+        return check_model_shape(load_json_arg("@" + path))
+    header = p / "semantic-model.json"
+    model: dict[str, Any] = load_json_arg("@" + str(header)) if header.is_file() else {}
+    if not isinstance(model, dict):
+        raise MetastoreError(f"{header} must be a JSON object", 1)
+    for type_, key in MODEL_KEYS.items():
+        items = [load_json_arg("@" + str(f)) for f in sorted((p / type_).glob("*.json"))]
+        model[key] = [{k: v for k, v in i.items() if k != "modelUUID"} if isinstance(i, dict) else i
+                      for i in items]
+    return check_model_shape(model)
+
+
+def with_fqns(model: dict[str, Any], fqn_of: Any) -> list[dict[str, Any]]:
+    """The model's datasets with `fqn` set from `fqn_of(tableId)`; refuses any table without one."""
+    datasets = model.get("datasets") or []
+    tids = sorted({d.get("tableId") for d in datasets if isinstance(d.get("tableId"), str)})
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        fqns = dict(zip(tids, ex.map(fqn_of, tids)))
+    missing = sorted({str(d.get("name")) for d in datasets
+                      if not isinstance(d.get("tableId"), str) or not fqns.get(d["tableId"])})
+    if missing:
+        raise MetastoreError(
+            f"No warehouse location (fqn) for the table of datasets {missing}: check each tableId "
+            "exists in Storage and its bucket has a backendPath.",
+            1,
+        )
+    return [{**d, "fqn": fqns[d["tableId"]]} for d in datasets]
 
 
 def validate(model: dict[str, list[dict[str, Any]]],
@@ -419,14 +441,8 @@ def constraints_referencing(client: Client, model_uuid: str, metric_name: str) -
             if metric_name in (attrs(c).get("metrics") or [])]
 
 
-def cmd_projects(_client: Client | None, _args: argparse.Namespace) -> Any:
-    return [{k: p.get(k) for k in ("alias", "project_name", "project_id", "stack_url", "auth_mode", "is_default")}
-            for p in kbagent_projects()]
-
-
 def cmd_whoami(client: Client, _args: argparse.Namespace) -> Any:
-    pid = client.project_id()
-    return {"stack": client.stack, "metastore": client.metastore, "project_id": pid, "db": db_name(pid)}
+    return {"stack": client.stack, "metastore": client.metastore, "project_id": client.project_id()}
 
 
 def cmd_models(client: Client, _args: argparse.Namespace) -> Any:
@@ -439,7 +455,7 @@ def cmd_show(client: Client, args: argparse.Namespace) -> Any:
 
 def cmd_validate(client: Client | None, args: argparse.Namespace) -> Any:
     if args.file:
-        model = check_model_shape(load_json_arg("@" + args.file))
+        model = load_model(args.file)
     elif client and args.model:
         model = client.model(args.model)
     else:
@@ -449,11 +465,6 @@ def cmd_validate(client: Client | None, args: argparse.Namespace) -> Any:
         schemas = load_json_arg("@" + args.schemas)
         if not isinstance(schemas, dict):
             raise MetastoreError("--schemas must be a JSON object keyed by tableId", 1)
-    if args.deep:
-        if not args.project:
-            raise MetastoreError("--deep needs --project (kbagent alias)", 1)
-        tids = sorted({d.get("tableId") for d in model.get("datasets") or [] if d.get("tableId")})
-        schemas = kbagent_table_schemas(args.project, tids)
     result = validate(model, schemas)
     result["schema_checks"] = schemas is not None
     if schemas is not None:
@@ -464,12 +475,15 @@ def cmd_validate(client: Client | None, args: argparse.Namespace) -> Any:
 
 
 def cmd_schemas(_client: Client | None, args: argparse.Namespace) -> Any:
-    if not args.project:
-        raise MetastoreError("schemas needs --project (kbagent alias)", 1)
-    schemas = kbagent_table_schemas(args.project, sorted(set(args.tables)))
+    tables = set(args.tables)
+    if args.file:
+        tables |= {d["tableId"] for d in load_model(args.file).get("datasets") or [] if d.get("tableId")}
+    if not tables:
+        raise MetastoreError("schemas needs table ids or --file with datasets", 1)
+    schemas = kbagent_table_schemas(args.project, sorted(tables))
     if args.out:
         Path(args.out).write_text(json.dumps(schemas))
-        return {"out": args.out, "tables": sorted(schemas), "missing": sorted(set(args.tables) - set(schemas))}
+        return {"out": args.out, "tables": sorted(schemas), "missing": sorted(tables - set(schemas))}
     return schemas
 
 
@@ -567,28 +581,43 @@ def cmd_snapshot(client: Client, args: argparse.Namespace) -> Any:
     return {"dir": str(out), "items": written}
 
 
+def cmd_bundle(_client: Client | None, args: argparse.Namespace) -> Any:
+    """Write a `kbagent semantic-layer import` file; `fqn` comes from the schemas' `sql_path`."""
+    model = load_model(args.file)
+    schemas = load_json_arg("@" + args.schemas) if args.schemas else {}
+    if not isinstance(schemas, dict):
+        raise MetastoreError("--schemas must be a JSON object keyed by tableId", 1)
+    datasets = with_fqns(model, lambda tid: (schemas.get(tid) or {}).get("sql_path")
+                         if isinstance(schemas.get(tid), dict) else None)
+    snapshot: dict[str, Any] = {"model": {k: model.get(k) for k in ("name", "description", "sql_dialect")}}
+    for key in MODEL_KEYS.values():
+        items = datasets if key == "datasets" else model.get(key) or []
+        snapshot[key] = [{"attributes": i} for i in items]
+    Path(args.out).write_text(json.dumps(snapshot, indent=2, ensure_ascii=False))
+    return {"out": args.out, "model": snapshot["model"],
+            "counts": {key: len(snapshot[key]) for key in MODEL_KEYS.values()}}
+
+
 def cmd_push(client: Client, args: argparse.Namespace) -> Any:
-    """Push a /sl-build model file: create the model (or use --model), then POST every item."""
-    model = check_model_shape(load_json_arg("@" + args.file))
-    db = db_name(client.project_id())
+    """Push a model file or directory: create the model (or use --model), then POST every item."""
+    model = load_model(args.file)
     uuid = args.model
-    if not uuid and not (isinstance(model.get("name"), str) and model["name"].strip()):
-        raise MetastoreError("The model file needs a non-empty name (or pass --model UUID)", 1)
+    dialect = model.get("sql_dialect") or "Snowflake"
     if uuid:
-        found = next((m for m in client.get("semantic-model") if m.get("id") == uuid), None)
-        if found is None:
+        if not any(m.get("id") == uuid for m in client.get("semantic-model")):
             raise MetastoreError(f"No semantic model {uuid}", 1)
-        if attrs(found).get("sql_dialect") != "Snowflake":
-            raise MetastoreError("push writes Snowflake FQNs; this model is not Snowflake (UT-6676)", 1)
-    else:
-        # Snowflake only: fqn() builds the Snowflake form; BigQuery needs the table's
-        # backendPath (UT-6676).
-        uuid = create_model(client, model.get("name"), model.get("description"), "Snowflake")
-    report: dict[str, Any] = {"model": uuid, "db": db, "results": {}}
+    elif not (isinstance(model.get("name"), str) and model["name"].strip()):
+        raise MetastoreError("The model needs a non-empty name (or pass --model UUID)", 1)
+    elif dialect not in DIALECTS:
+        raise MetastoreError(f"sql_dialect must be one of {DIALECTS}, got {dialect!r}", 1)
+    # Every fqn is resolved before anything is written.
+    model = {**model, "datasets": with_fqns(model, client.table_fqn)}
+    if not uuid:
+        uuid = create_model(client, model["name"], model.get("description"), dialect)
+    report: dict[str, Any] = {"model": uuid, "results": {}}
+
     def post(type_: str, item: dict[str, Any]) -> dict[str, Any] | None:
         data = {**item, "modelUUID": uuid}
-        if type_ == "semantic-dataset" and item.get("tableId"):
-            data["fqn"] = fqn(item["tableId"], db)
         for attempt in range(PUSH_ATTEMPTS):
             try:
                 client.post(type_, envelope(item_name(item), data))
@@ -623,11 +652,9 @@ def item_type(short: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--project", help="kbagent project alias (else KBC_TOKEN + KBC_STACK_URL)")
     sub = p.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("projects", help="list kbagent projects")
-    sub.add_parser("whoami", help="stack, metastore URL, project id and Snowflake DB")
+    sub.add_parser("whoami", help="stack, metastore URL and project id")
     sub.add_parser("models", help="list semantic models")
 
     s = sub.add_parser("show", help="all items of a model")
@@ -636,12 +663,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("validate", help="validate a model (remote or a local file)")
     s.add_argument("--model")
-    s.add_argument("--file", help="local model JSON (/sl-build format)")
+    s.add_argument("--file", help="local model: /sl-build JSON file or powerbi-to-sl output directory")
     s.add_argument("--schemas", help="tableId → kbagent table-detail data, JSON file")
-    s.add_argument("--deep", action="store_true", help="fetch table schemas with kbagent (needs --project)")
 
-    s = sub.add_parser("schemas", help="column details of tables via kbagent (needs --project)")
-    s.add_argument("tables", nargs="+", help="table ids")
+    s = sub.add_parser("schemas", help="column details and sql_path of tables via the kbagent CLI")
+    s.add_argument("tables", nargs="*", help="table ids")
+    s.add_argument("--file", help="also every dataset table of this model file or directory")
+    s.add_argument("--project", required=True, help="kbagent project alias")
     s.add_argument("--out", help="write the JSON here (the --schemas input of validate)")
 
     s = sub.add_parser("create", help="POST one item")
@@ -666,18 +694,24 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("snapshot", help="save every item of every type to a directory")
     s.add_argument("--out", required=True)
 
-    s = sub.add_parser("push", help="push a /sl-build model file (Snowflake models only)")
-    s.add_argument("--file", required=True)
-    s.add_argument("--model", help="existing Snowflake model UUID to add the items to")
+    s = sub.add_parser("bundle", help="model file or directory → `kbagent semantic-layer import` file")
+    s.add_argument("--file", required=True, help="/sl-build JSON file or powerbi-to-sl output directory")
+    s.add_argument("--schemas", help="output of `schemas --out` for the model's tables (needed for datasets)")
+    s.add_argument("--out", required=True, help="where to write the import file")
+
+    s = sub.add_parser("push", help="push a model file or directory (without kbagent)")
+    s.add_argument("--file", required=True, help="/sl-build JSON file or powerbi-to-sl output directory")
+    s.add_argument("--model", help="existing model UUID to add the items to")
     return p
 
 
 COMMANDS = {
-    "projects": cmd_projects, "whoami": cmd_whoami, "models": cmd_models, "show": cmd_show,
+    "whoami": cmd_whoami, "models": cmd_models, "show": cmd_show,
     "validate": cmd_validate, "schemas": cmd_schemas, "create": cmd_create, "create-model": cmd_create_model,
     "update": cmd_update, "delete": cmd_delete, "snapshot": cmd_snapshot, "push": cmd_push,
+    "bundle": cmd_bundle,
 }
-NO_CREDENTIALS = {"projects", "schemas"}
+NO_CREDENTIALS = {"schemas", "bundle"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -686,7 +720,7 @@ def main(argv: list[str] | None = None) -> int:
         client = None
         local_validate = args.command == "validate" and args.file
         if args.command not in NO_CREDENTIALS and not local_validate:
-            client = Client(*resolve_credentials(args.project))
+            client = Client(*resolve_credentials())
         result = COMMANDS[args.command](client, args)
     except MetastoreError as e:
         print(f"error: {e}", file=sys.stderr)

@@ -41,64 +41,56 @@ def test_connection_url_normalizes():
 def test_env_credentials(monkeypatch):
     monkeypatch.setenv("KBC_TOKEN", "123-abc")
     monkeypatch.setenv("KBC_STACK_URL", "connection.eu-central-1.keboola.com")
-    assert ms.resolve_credentials(None) == ("123-abc", "https://connection.eu-central-1.keboola.com")
+    assert ms.resolve_credentials() == ("123-abc", "https://connection.eu-central-1.keboola.com")
 
 
 def test_kbc_url_fallback(monkeypatch):
     monkeypatch.setenv("KBC_TOKEN", "t")
     monkeypatch.delenv("KBC_STACK_URL", raising=False)
     monkeypatch.setenv("KBC_URL", "https://connection.keboola.com")
-    assert ms.resolve_credentials(None)[1] == "https://connection.keboola.com"
+    assert ms.resolve_credentials()[1] == "https://connection.keboola.com"
 
 
 def test_missing_credentials(monkeypatch):
     for k in ("KBC_TOKEN", "KBC_STACK_URL", "KBC_URL"):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(ms.MetastoreError, match="No credentials"):
-        ms.resolve_credentials(None)
+        ms.resolve_credentials()
 
 
-def _kbagent_config(tmp_path, monkeypatch, projects):
-    (tmp_path / "config.json").write_text(json.dumps({"projects": projects}))
+def test_kbagent_config_is_never_read(tmp_path, monkeypatch):
+    """Credentials come only from the environment; kbagent's config is kbagent's business."""
+    (tmp_path / "config.json").write_text(json.dumps({"projects": {"p": {"token": "9-x"}}}))
     monkeypatch.setenv("KBAGENT_CONFIG_DIR", str(tmp_path))
-
-
-def test_kbagent_project(tmp_path, monkeypatch):
-    _kbagent_config(tmp_path, monkeypatch, {"prod": {"token": "9-x", "stack_url": "https://connection.keboola.com"}})
-    assert ms.resolve_credentials("prod") == ("9-x", "https://connection.keboola.com")
-
-
-def test_kbagent_unknown_alias(tmp_path, monkeypatch):
-    _kbagent_config(tmp_path, monkeypatch, {"prod": {"token": "9-x", "stack_url": "connection.keboola.com"}})
-    with pytest.raises(ms.MetastoreError, match="prod"):
-        ms.resolve_credentials("dev")
-
-
-def test_kbagent_session_token_refused(tmp_path, monkeypatch):
-    _kbagent_config(tmp_path, monkeypatch,
-                    {"p": {"token": "kbc-session://42", "stack_url": "connection.keboola.com"}})
-    with pytest.raises(ms.MetastoreError, match="browser-login"):
-        ms.resolve_credentials("p")
-
-
-def test_kbagent_config_walks_up_to_local_dir(tmp_path, monkeypatch):
-    monkeypatch.delenv("KBAGENT_CONFIG_DIR", raising=False)
-    monkeypatch.setattr(ms.Path, "home", staticmethod(lambda: tmp_path))
-    (tmp_path / "repo" / ".kbagent").mkdir(parents=True)
-    (tmp_path / "repo" / ".kbagent" / "config.json").write_text("{}")
-    (tmp_path / "repo" / "sub").mkdir()
-    assert ms.kbagent_config_path(tmp_path / "repo" / "sub") == tmp_path / "repo" / ".kbagent" / "config.json"
+    for k in ("KBC_TOKEN", "KBC_STACK_URL", "KBC_URL"):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(ms.MetastoreError, match="No credentials"):
+        ms.resolve_credentials()
+    with pytest.raises(SystemExit):
+        ms.build_parser().parse_args(["--project", "p", "models"])
 
 
 # ---- helpers ---------------------------------------------------------------
 
-def test_fqn_splits_on_last_dot():
-    assert ms.fqn("out.c-gold.FACT_REVENUE", "KEBOOLA_293") == '"KEBOOLA_293"."out.c-gold"."FACT_REVENUE"'
-    assert ms.fqn("in.c-source.dotted.TABLE_X", "KEBOOLA_42") == '"KEBOOLA_42"."in.c-source.dotted"."TABLE_X"'
-
-
-def test_db_name_is_project_specific():
-    assert ms.db_name(293) == "KEBOOLA_293"
+@pytest.mark.parametrize("args, expected", [
+    (("snowflake", ["KEBOOLA_293", "out.c-gold"], "", "FACT"), '"KEBOOLA_293"."out.c-gold"."FACT"'),
+    # Linked bucket: backendPath names the source project's database and schema.
+    (("snowflake", ["KEBOOLA_7", "out.c-shared"], "", "DIM"), '"KEBOOLA_7"."out.c-shared"."DIM"'),
+    (("Snowflake", ["SAPI_9", "in.c-x"], "", "T"), '"SAPI_9"."in.c-x"."T"'),
+    (("bigquery", ["out_c_gold"], "", "FACT"), "`out_c_gold`.`FACT`"),
+    (("bigquery", ["out_c_gold"], "gcp-proj", "FACT"), "`gcp-proj`.`out_c_gold`.`FACT`"),
+    (("snowflake", ["ONLY_DB"], "", "T"), None),
+    (("bigquery", [], "", "T"), None),
+    (("synapse", ["a", "b"], "", "T"), None),
+    (("snowflake", ["DB", 'bad"schema'], "", "T"), None),
+    (("snowflake", ["DB", "S"], "", ""), None),
+    (("snowflake", "DB.S", "", "T"), None),
+    ((None, None, None, None), None),
+    (("snowflake", ["DB", ["S"]], "", "T"), None),
+    (("snowflake", ["DB", "S"], "", {"t": 1}), None),
+])
+def test_table_sql_path(args, expected):
+    assert ms.table_sql_path(*args) == expected
 
 
 def test_code_metric():
@@ -182,6 +174,10 @@ class FakeClient(ms.Client):
     def project_id(self):
         return 293
 
+    def table_fqn(self, table_id):
+        self.calls.append(("FQN", table_id))
+        return None if "MISSING" in table_id else f'"KEBOOLA_7"."{table_id.rpartition(".")[0]}"."X"'
+
 
 def _store():
     return {
@@ -218,20 +214,36 @@ def test_delete_reports_constraint_refs():
     assert out["referenced_by_constraints"] == ["rev_critical"] and c.calls == []
 
 
-def test_push_posts_every_type_with_project_fqn(tmp_path):
+def test_push_posts_every_type_with_storage_fqn(tmp_path):
     f = tmp_path / "m.json"
     f.write_text(json.dumps({"name": "M", "description": "d", **_model(
         glossary=[{"term": "ARR", "definition": "x"}],
         relationships=[{"name": "r", "from": "out.c-g.FACT", "to": "out.c-g.FACT", "on": "1=1"}])}))
     c = FakeClient({})
     out = ms.cmd_push(c, _args(file=str(f), model=None))
-    posted = [(call[1], call[2]["name"]) for call in c.calls]
+    assert c.calls[0] == ("FQN", "out.c-g.FACT")  # resolved before any write
+    posted = [(call[1], call[2]["name"]) for call in c.calls if call[0] == "POST"]
     assert posted[0] == ("semantic-model", "M")
     assert {t for t, _ in posted[1:]} == set(ms.ITEM_TYPES)  # constraints included
     ds = next(call[2] for call in c.calls if call[1] == "semantic-dataset")
-    assert ds["data"]["fqn"] == '"KEBOOLA_293"."out.c-g"."FACT"'
-    assert ds["data"]["modelUUID"] == out["model"] == "new-1"
-    assert c.calls[0][2]["data"]["sql_dialect"] == "Snowflake"
+    assert ds["data"]["fqn"] == '"KEBOOLA_7"."out.c-g"."X"'
+    assert ds["data"]["modelUUID"] == out["model"] == "new-2"
+    assert c.calls[1][2]["data"]["sql_dialect"] == "Snowflake"
+
+
+def test_push_bigquery_model_and_refuses_unknown_table(tmp_path):
+    f = tmp_path / "m.json"
+    f.write_text(json.dumps({"name": "M", "sql_dialect": "BigQuery", **_model()}))
+    c = FakeClient({})
+    ms.cmd_push(c, _args(file=str(f), model=None))
+    assert c.calls[1][2]["data"]["sql_dialect"] == "BigQuery"
+    model = _model()
+    model["datasets"].append({"name": "ghost", "tableId": "out.c-g.MISSING"})
+    f.write_text(json.dumps({"name": "M", **model}))
+    c = FakeClient({})
+    with pytest.raises(ms.MetastoreError, match="ghost"):
+        ms.cmd_push(c, _args(file=str(f), model=None))
+    assert all(call[0] == "FQN" for call in c.calls)  # nothing written
 
 
 def test_update_reports_failed_cascade_and_continues():
@@ -269,18 +281,79 @@ def test_push_retries_only_retryable_errors(tmp_path, monkeypatch):
     assert sum(1 for call in c.calls if call[1] == "semantic-metric") == 3  # one retry, one give-up
 
 
-@pytest.mark.parametrize("models", [[], [{"id": "U", "attributes": {"sql_dialect": "BigQuery"}}],
-                                    [{"id": "U", "attributes": None}]])
-def test_push_into_existing_model_needs_snowflake(tmp_path, models):
+def test_push_into_unknown_model_writes_nothing(tmp_path):
     f = tmp_path / "m.json"
     f.write_text(json.dumps({"name": "M", "metrics": [{"name": "A"}]}))
-    c = FakeClient({"semantic-model": models})
-    with pytest.raises(ms.MetastoreError):
+    c = FakeClient({"semantic-model": [{"id": "OTHER", "attributes": {}}]})
+    with pytest.raises(ms.MetastoreError, match="No semantic model"):
         ms.cmd_push(c, _args(file=str(f), model="U"))
     assert not c.calls
 
 
+def test_table_fqn_reads_bucket_backend_path():
+    def resp(body):
+        r = MagicMock()
+        r.read.return_value = json.dumps(body).encode()
+        r.__enter__ = lambda self: self
+        r.__exit__ = lambda *a: None
+        return r
+    table = {"name": "DIM", "bucket": {"backend": "snowflake", "backendPath": ["KEBOOLA_7", "out.c-shared"]}}
+    with patch("urllib.request.urlopen", return_value=resp(table)) as urlopen:
+        assert ms.Client("t", "connection.keboola.com").table_fqn("out.c-shared.DIM") == '"KEBOOLA_7"."out.c-shared"."DIM"'
+    assert urlopen.call_args[0][0].full_url == "https://connection.keboola.com/v2/storage/tables/out.c-shared.DIM"
+    for body in ([], {"name": "DIM", "bucket": None}, {"name": "DIM", "bucket": {"backend": "snowflake"}}):
+        with patch("urllib.request.urlopen", return_value=resp(body)):
+            assert ms.Client("t", "connection.keboola.com").table_fqn("x.y.DIM") is None
+
+
+# ---- bundle (kbagent import file) and powerbi-to-sl directories --------------
+
+def _pbi_dir(tmp_path):
+    out = tmp_path / "out"
+    for sub in ("semantic-dataset", "semantic-metric", "semantic-glossary"):
+        (out / sub).mkdir(parents=True)
+    (out / "semantic-model.json").write_text(json.dumps({"name": "pbi", "description": "d",
+                                                         "sql_dialect": "Snowflake", "tags": ["x"]}))
+    (out / "semantic-dataset" / "fact.json").write_text(json.dumps(
+        {"modelUUID": "local", "name": "rev", "tableId": "out.c-g.FACT", "fqn": '"out.c-g.FACT"',
+         "fields": [{"name": "AMOUNT", "type": "decimal"}]}))
+    (out / "semantic-metric" / "revenue.json").write_text(json.dumps(
+        {"modelUUID": "local", "name": "Revenue", "dataset": "out.c-g.FACT", "sql": 'SUM("FACT"."AMOUNT")'}))
+    (out / "semantic-glossary" / "arr.json").write_text(json.dumps({"term": "ARR", "definition": "x"}))
+    return out
+
+
+def test_load_model_reads_powerbi_directory(tmp_path):
+    model = ms.load_model(str(_pbi_dir(tmp_path)))
+    assert model["name"] == "pbi" and model["constraints"] == [] and model["relationships"] == []
+    assert "modelUUID" not in model["datasets"][0] and model["glossary"][0]["term"] == "ARR"
+
+
+def test_bundle_writes_import_file_with_sql_path_fqn(tmp_path, capsys):
+    schemas = tmp_path / "schemas.json"
+    schemas.write_text(json.dumps({"out.c-g.FACT": {"columns": ["AMOUNT"],
+                                                    "sql_path": '"KEBOOLA_7"."out.c-g"."FACT"'}}))
+    out = tmp_path / "import.json"
+    assert ms.main(["bundle", "--file", str(_pbi_dir(tmp_path)), "--schemas", str(schemas), "--out", str(out)]) == 0
+    snap = json.loads(out.read_text())
+    assert snap["model"] == {"name": "pbi", "description": "d", "sql_dialect": "Snowflake"}
+    assert snap["datasets"][0]["attributes"]["fqn"] == '"KEBOOLA_7"."out.c-g"."FACT"'
+    assert snap["metrics"][0]["attributes"]["name"] == "Revenue"
+    assert snap["glossary"] == [{"attributes": {"term": "ARR", "definition": "x"}}]
+    assert json.loads(capsys.readouterr().out)["counts"]["glossary"] == 1
+
+
+@pytest.mark.parametrize("schemas", [{}, {"out.c-g.FACT": {"sql_path": None}}, {"out.c-g.FACT": "x"}, []])
+def test_bundle_refuses_table_without_sql_path(tmp_path, capsys, schemas):
+    f = tmp_path / "schemas.json"
+    f.write_text(json.dumps(schemas))
+    out = tmp_path / "import.json"
+    assert ms.main(["bundle", "--file", str(_pbi_dir(tmp_path)), "--schemas", str(f), "--out", str(out)]) == 1
+    assert "error:" in capsys.readouterr().err and not out.exists()
+
+
 @pytest.mark.parametrize("model", [[], {"metrics": "x"}, {"metrics": [1]},
+                                   {"datasets": [{"name": "d", "tableId": ["out.c-g.FACT"]}]},
                                    {"constraints": [{"name": "c", "metrics": "Revenue"}]}])
 def test_bad_model_shape_is_a_clean_error(tmp_path, capsys, model):
     f = tmp_path / "m.json"
@@ -346,3 +419,17 @@ def test_cli_without_credentials_exits_1(monkeypatch, capsys):
         monkeypatch.delenv(k, raising=False)
     assert ms.main(["models"]) == 1
     assert "No credentials" in capsys.readouterr().err
+
+
+def test_schemas_reads_table_ids_from_model(tmp_path, monkeypatch, capsys):
+    seen = {}
+    def fake(project, tids):
+        seen[project] = tids
+        return {t: {"sql_path": "x"} for t in tids if t != "in.c-x.GONE"}
+    monkeypatch.setattr(ms, "kbagent_table_schemas", fake)
+    out = tmp_path / "s.json"
+    argv = ["schemas", "in.c-x.GONE", "--file", str(_pbi_dir(tmp_path)), "--project", "p", "--out", str(out)]
+    assert ms.main(argv) == 0
+    assert seen["p"] == ["in.c-x.GONE", "out.c-g.FACT"]
+    assert json.loads(capsys.readouterr().out)["missing"] == ["in.c-x.GONE"]
+    assert ms.main(["schemas", "--project", "p"]) == 1

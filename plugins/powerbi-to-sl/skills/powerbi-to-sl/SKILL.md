@@ -6,7 +6,7 @@ description: "Use when migrating an existing Microsoft Power BI semantic model i
 # powerbi-to-sl — Power BI → Keboola Semantic Layer Migration
 
 Read existing PowerBI artifacts → map to Keboola SL payloads → write JSON
-files → user confirms → push via `sl-toolkit` or direct REST. Companion to
+files → user confirms → push with `sl-toolkit`. Companion to
 `sl-toolkit` (greenfield); this is the brownfield path.
 
 ## Working Directory Context
@@ -130,43 +130,30 @@ JSON schemas.
 
 ## Step 5 — Push (optional, gated on user confirmation)
 
-Confirm with the user before any write. Two paths:
+Confirm with the user before any write. The push needs the `sl-toolkit` plugin: load its
+`semantic-layer` skill, which defines `MS` (its `scripts/metastore.py`) and the project
+choice (**Auth & Setup**). Push `./out/` as a whole with the skill's **Push a model file or
+directory** row; it reads the directory as it is, so add `semantic-glossary/` or
+`semantic-constraint/` folders (one JSON object per file) first if the user wants glossary
+terms or constraints in the model.
 
-**Path A — via `sl-toolkit`** (preferred if that plugin is installed; it
-owns the canonical generate–validate–push pipeline):
+With kbagent:
 
-> "Hand off to `sl-toolkit`? It owns the canonical push pipeline for any
-> SL model. Or push directly to the metastore REST API?"
-
-If `sl-toolkit` chosen, invoke its push step with `--source ./out/`.
-
-**Path B — direct REST** (when `sl-toolkit` is not available):
-
-```python
-import json, os, urllib.request, glob
-from concurrent.futures import ThreadPoolExecutor
-TOKEN = os.environ['KBC_STORAGE_TOKEN']
-METASTORE = os.environ['KBC_METASTORE_URL']  # e.g. https://metastore.us-east4.gcp.keboola.com
-
-def post(kind, payload):
-    req = urllib.request.Request(
-        f'{METASTORE}/api/v1/repository/semantic-{kind}',
-        data=json.dumps(payload).encode(),
-        headers={'X-StorageAPI-Token': TOKEN, 'Content-Type': 'application/json'},
-        method='POST')
-    return urllib.request.urlopen(req, timeout=30).read()
-
-# Model first — get the UUID, propagate to children
-model_uuid = json.loads(post('model', json.load(open('./out/semantic-model.json'))))['data']['id']
-for kind in ['dataset','metric','relationship']:
-    payloads = []
-    for f in glob.glob(f'./out/semantic-{kind}/*.json'):
-        p = json.load(open(f))
-        p['modelUUID'] = model_uuid
-        payloads.append(p)
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        list(ex.map(lambda p: post(kind, p), payloads))
+```bash
+# Column details and sql_path of every table the datasets point at
+MS schemas --file ./out/ --project "$PROJECT" --out ./out/schemas.json
+MS bundle --file ./out/ --schemas ./out/schemas.json --out ./out/import.json
+kbagent --json semantic-layer model create --project "$PROJECT" --name "$MODEL_NAME" \
+  --sql-dialect "$DIALECT"                  # MODEL = data.model.id
+kbagent --json semantic-layer import --project "$PROJECT" --model "$MODEL" --file ./out/import.json
 ```
+
+Without kbagent (`KBC_TOKEN` + `KBC_STACK_URL` set): `MS push --file ./out/`.
+
+Each dataset's `fqn` becomes its table's real warehouse location (the bucket's Storage
+`backendPath`), replacing the placeholder the migrator writes. A table that does not exist in
+Storage under `<BUCKET_PREFIX>.<table>` stops the push before anything is written: load the
+tables first, or fix `tableId`. Report the per-type created / skipped / failed counts.
 
 ---
 
@@ -220,7 +207,7 @@ for kind in ['dataset','metric','relationship']:
 | Input        | Keboola storage + SQL transformations | TMDL folder or per-table JSON     |
 | Generation   | LLM-driven from schema + KPIs         | Mechanical structural translation |
 | Validation   | Auto-fix + LLM critique               | jsonschema validate + WARNINGS    |
-| Push         | Owns push pipeline                    | Hands off to `sl-toolkit` push    |
+| Push         | Owns push pipeline                    | Pushes `./out/` with `sl-toolkit` |
 
 When both are installed, this skill *produces* SL payloads and *delegates*
 push to `sl-toolkit`. Reuse, not overlap.

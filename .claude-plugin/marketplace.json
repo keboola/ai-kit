@@ -53,7 +53,7 @@
     {
       "name": "powerbi-to-sl",
       "description": "Migrate an existing Microsoft Power BI semantic model (TMDL or per-table JSON) into a Keboola semantic layer model. Brownfield companion to sl-toolkit.",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "source": "./plugins/powerbi-to-sl",
       "category": "development"
     },
@@ -67,7 +67,7 @@
     {
       "name": "sl-toolkit",
       "description": "Semantic layer toolkit for Keboola — inspect, validate, and build models via the metastore API. CRUD operations handled conversationally via the semantic-layer skill. (Renamed from sl-builder in v3.0.0.)",
-      "version": "3.1.1",
+      "version": "3.2.0",
       "source": "./plugins/sl-toolkit",
       "category": "development"
     }

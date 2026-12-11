@@ -15,20 +15,20 @@ Schema discovery → SQL context → business questions → generate → validat
 
 ## Step 0 — Setup
 
-Load the `semantic-layer` skill; `MS` below stands for
+Load the `semantic-layer` skill and follow its **Two clients, one rule** and **Auth & Setup**.
+`MS` below stands for
 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py"` (scripts/metastore.py of that skill).
 
 ```bash
 export KBAGENT_CONVERSATION_ID="$(uuidgen)"
 ```
 
-Resolve the project with **Auth & Setup** in the `semantic-layer` skill and store the chosen
-kbagent alias as `PROJECT`. **Never auto-select a project.** Then:
+Resolve the project and store the chosen kbagent alias as `PROJECT`. **Never auto-select a
+project.** Then:
 
 ```bash
-MS --project "$PROJECT" whoami      # stack, metastore, Snowflake DB (KEBOOLA_<projectId>)
-MS --project "$PROJECT" models      # existing models
-command -v kbagent >/dev/null && kbagent --json storage tables --project "$PROJECT" > /tmp/sl_tables.json
+kbagent --json semantic-layer model list --project "$PROJECT"   # existing models
+kbagent --json storage tables --project "$PROJECT" > /tmp/sl_tables.json
 ```
 
 If kbagent is **not** available: skip Step 2 schema fetch — ask the user instead:
@@ -59,8 +59,13 @@ Infer from schemas and SQL if the user doesn't know.
 Fetch the shortlisted tables' columns (10 in parallel):
 
 ```bash
-MS --project "$PROJECT" schemas TABLE_ID [TABLE_ID …] --out /tmp/sl_schemas.json
+MS schemas TABLE_ID [TABLE_ID …] --project "$PROJECT" --out /tmp/sl_schemas.json
 ```
+
+Each entry is kbagent's `storage table-detail` data: columns, types and `sql_path`, the table's
+warehouse location that becomes the dataset `fqn` in Step 5. Store the model dialect as `DIALECT`
+from the entries' `backend`: `snowflake` → `Snowflake`, `bigquery` → `BigQuery`. (Without
+kbagent, ask the user which backend the project uses.)
 
 Also fetch SQL transformation context (run in parallel with schemas):
 
@@ -145,9 +150,11 @@ samples file — Step 3 will then skip all VERSION-conditional metrics.
 
 Build `/tmp/sl_model.json` with keys:
 ```json
-{"name": "...", "description": "...", "datasets": [...], "metrics": [...],
- "relationships": [...], "glossary": [...], "constraints": [...]}
+{"name": "...", "description": "...", "sql_dialect": "<DIALECT>", "datasets": [...],
+ "metrics": [...], "relationships": [...], "glossary": [...], "constraints": [...]}
 ```
+
+Leave `fqn` out of datasets: Step 5 fills it in from each table's `sql_path`.
 
 Use **payload shapes, field roles, VERSION rule, and constraint encoding** from the `semantic-layer` skill.
 Prefer SQL formulas found in transformation context over guesses.
@@ -178,9 +185,18 @@ Fix all errors and re-run until `errors` is empty.
 Show summary and ask *"Confirm model name and say 'go'."* Never push without explicit 'go'.
 
 ```bash
-MS --project "$PROJECT" push --file /tmp/sl_model.json [--model "$UPDATE_ID"]
+MS bundle --file /tmp/sl_model.json --schemas /tmp/sl_schemas.json --out /tmp/sl_import.json
+# new model (skip when updating; then MODEL is "$UPDATE_ID"):
+kbagent --json semantic-layer model create --project "$PROJECT" --name "<name>" \
+  --sql-dialect "$DIALECT" --description "<description>"      # MODEL = data.model.id
+kbagent --json semantic-layer import --project "$PROJECT" --model "$MODEL" --file /tmp/sl_import.json
 ```
 
-`push` creates the model (unless `--model` is given), sets each dataset's `fqn` from the
-project's DB and POSTs datasets, metrics, relationships, glossary and constraints. Report the
-per-type `ok` / `failed` counts it prints.
+`bundle` sets each dataset's `fqn` from its table's `sql_path` and refuses a table without one.
+`import` posts datasets, metrics, relationships, glossary and constraints in that order. An item
+whose name already exists in the model is skipped; re-run with `--overwrite` only after the user
+agrees to replace those items. Report the per-type `created` / `skipped` / `failed` counts.
+
+Without kbagent (the user described the tables in Step 0), push with
+`MS push --file /tmp/sl_model.json [--model "$UPDATE_ID"]`: it reads each table's location from
+Storage, then creates the model and posts every item.

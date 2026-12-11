@@ -161,8 +161,10 @@ Semantic layer tools for Keboola — inspect, validate, and build models via the
 **Features:**
 - ⚡ **Commands**: `/sl-show`, `/sl-validate`, `/sl-build`
 - 🗣️ **Conversational CRUD**: add/edit/remove entities by just asking — the `semantic-layer` skill handles it
-- 🔑 **kbagent-free**: show, validate, and all CRUD require only a Storage API token
-- 🧰 **Tested metastore client**: `scripts/metastore.py` holds auth, URL → metastore derivation, CRUD, validation, snapshot and push, under unit tests in CI
+- 🛠️ **kbagent-driven**: uses `kbagent --json semantic-layer …` when kbagent is installed (browser-login projects included)
+- 🔑 **Works without kbagent too**: show, validate, CRUD and push run on the tested `scripts/metastore.py` with only a Storage API token
+- 🎯 **Real FQNs**: a dataset's `fqn` is its table's Storage location, so linked buckets and BigQuery work
+- 📦 **One push path**: `metastore.py bundle` + `kbagent semantic-layer import` push `/sl-build` and powerbi-to-sl models, glossary and constraints included
 - 🔄 **Cascade rename**: editing a metric name updates it in place (`PATCH`) and updates every constraint that references it
 - ✅ **Deep validation**: phantom field and type-mismatch checks against actual Snowflake schemas
 - 🏗️ **Greenfield wizard**: `sl-build` does full schema discovery → SQL analysis → generate → validate → push

@@ -8,67 +8,78 @@ description: "Use when creating, inspecting, validating or changing a Keboola se
 Use the commands in this plugin for structured operations:
 `/sl-show` · `/sl-validate` · `/sl-build`
 
-For **add / edit / remove** operations, work conversationally with `scripts/metastore.py`
-(below). No slash command needed.
+For **add / edit / remove** operations, work conversationally (below). No slash command needed.
 
 ## Working Directory Context
 
-Run `scripts/metastore.py` from the **user's project root** as
-`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py" …` (written `MS` below). It
-writes only where you point it (`snapshot --out`), never into the skill directory.
+Run every command from the **user's project root**. `scripts/metastore.py` is called as
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py" …` (written `MS`
+below). It writes only where you point it (`--out`), never into the skill directory.
 
 ---
+
+## Two clients, one rule
+
+| kbagent installed (`command -v kbagent`) | No kbagent |
+|---|---|
+| `kbagent --json semantic-layer …` (alias `sl`) does every metastore call. `MS` only does local work: `validate --file`, `schemas`, `bundle`. | `MS` calls the metastore itself with `KBC_TOKEN` + `KBC_STACK_URL`. |
+
+Never mix them for one task, and never read kbagent's config file for a token: kbagent never
+prints one, and it holds browser-login projects that have no Storage token at all.
 
 ## Auth & Setup
 
-`metastore.py` resolves credentials itself, first match wins:
+**With kbagent.** List projects with `kbagent --json project list` and pass `--project ALIAS`
+to every command. Use the alias the user names, the only one if there is one, otherwise ask.
+**Never auto-select among several.** A user with only a Storage API token can still use
+kbagent without registering it: prefix each command with
+`KBAGENT_PROJECT_FROM_ENV=1 KBC_TOKEN=… KBC_STORAGE_API_URL=https://connection…` and pass
+`--project __env__`.
 
-1. `--project ALIAS` — a project registered in kbagent. List them with
-   `MS projects` (runs `kbagent --json project list`).
-   Use the alias the user names, the only one if there is one, otherwise ask. **Never
-   auto-select among several.**
-2. `KBC_TOKEN` + `KBC_STACK_URL` (or `KBC_URL`) environment variables.
-3. Neither: ask the user for a **Storage API token** (Keboola UI → Settings → API Tokens) and
-   the **connection URL** (e.g. `connection.eu-central-1.keboola.com`), then pass them as
-   `KBC_TOKEN=… KBC_STACK_URL=… MS …`.
+**Without kbagent.** Set `KBC_TOKEN` + `KBC_STACK_URL` (or `KBC_URL`); if they are missing, ask
+the user for a **Storage API token** (Keboola UI → Settings → API Tokens) and the
+**connection URL** (e.g. `connection.eu-central-1.keboola.com`). `MS whoami` prints the stack,
+the metastore URL and the project id. The metastore host is the connection host with
+`connection.` swapped for `metastore.` on every cloud (`connection.keboola.com` →
+`metastore.keboola.com`); any other host is an error, not a guess.
 
-Check the result with `whoami`: it prints the stack, the metastore URL, the project id and the
-Snowflake DB. The metastore host is the connection host with `connection.` swapped for
-`metastore.` on every cloud (`connection.keboola.com` → `metastore.keboola.com`); any other host
-is an error, not a guess. A kbagent project logged in through the browser has no Storage token
-the script can use — it says so; fall back to option 2 or 3.
-
-> kbagent is **not required** for CRUD operations or `/sl-show`/`/sl-validate`.
-> It is only needed for `/sl-build` (schema + SQL discovery) and `/sl-validate --deep`
-> (phantom-field checks against Snowflake).
+`/sl-build` discovery (tables, columns, SQL, value probes) needs kbagent.
 
 ---
 
-## metastore.py
+## Commands
 
-Every command prints JSON. Exit 1 = bad input, 2 = API/environment error, 3 = `validate` found
-errors.
+`kbagent` rows read `kbagent --json semantic-layer <cmd> --project ALIAS`; `--model` takes a
+model name or UUID and may be left out when the project has one model. Each prints kbagent's
+JSON envelope (`status`, `data`, or `error`).
 
-| Task | Command |
-|---|---|
-| List models | `models` |
-| All items of a model | `show --model UUID [--type metric\|dataset\|relationship\|glossary\|constraint]` |
-| Validate | `validate --model UUID [--deep]` (remote) or `validate --file MODEL.json [--schemas SCHEMAS.json]` (local) |
-| Add an item | `create <type> --model UUID --data JSON\|@file` |
-| Add a model | `create-model --name N --dialect Snowflake\|BigQuery [--description D]` |
-| Columns of tables (kbagent) | `--project ALIAS schemas TABLE_ID… --out SCHEMAS.json` |
-| Edit an item | `update <type> <id-or-name> --model UUID --data JSON --dry-run`, then without `--dry-run` |
-| Remove an item | `delete <type> <id-or-name> --model UUID --dry-run`, then without `--dry-run` |
-| Back up everything | `snapshot --out DIR` |
-| Push a /sl-build model file (Snowflake only; BigQuery FQNs need UT-6676) | `push --file MODEL.json [--model UUID]` |
+| Task | With kbagent | Without kbagent (`MS`) |
+|---|---|---|
+| List models | `model list` | `models` |
+| All items of a model | `show --model M [--type metric\|dataset\|relationship\|glossary\|constraint]` | `show --model UUID [--type …]` |
+| Validate a model | `validate --model M [--deep]` | `validate --model UUID` |
+| Validate a local model file | `MS validate --file MODEL [--schemas SCHEMAS.json]` | same |
+| Columns + `sql_path` of tables | `MS schemas [TABLE_ID…] [--file MODEL] --project ALIAS --out SCHEMAS.json` | — |
+| Create a model | `model create --name N --sql-dialect Snowflake\|BigQuery [--description D]` | `create-model --name N --dialect …` |
+| Push a model file or directory | `MS bundle --file MODEL --schemas SCHEMAS.json --out IMPORT.json`, then `import --model M --file IMPORT.json [--dry-run] [--overwrite]` | `push --file MODEL [--model UUID]` |
+| Add one item | as push, with a model file holding that item | `create <type> --model UUID --data JSON\|@file` |
+| Edit an item | `edit <type> --name NAME --new-… [--yes]` | `update <type> <id-or-name> --model UUID --data JSON --dry-run`, then without `--dry-run` |
+| Remove an item | `remove <type> --name NAME --yes` | `delete <type> <id-or-name> --model UUID --dry-run`, then without |
+| Back up everything | `export --model M -o FILE` | `snapshot --out DIR` |
 
-`<type>` is `dataset`, `metric`, `relationship`, `glossary` or `constraint`.
+`MODEL` is a `/sl-build` model file (`{"name", "description", "sql_dialect", "datasets": [...],
+"metrics": [...], "relationships": [...], "glossary": [...], "constraints": [...]}`) or a
+powerbi-to-sl output directory (`semantic-model.json` plus one folder per type). `<type>` is
+`dataset`, `metric`, `relationship`, `glossary` or `constraint`.
 
-The script wraps each item in the metastore's POST envelope (`name`, `data` with `modelUUID`,
-`branch: main`, `schemaVersion: 1.0.0`, `scope: project`) and filters list results by
-`modelUUID` itself, because the `?modelId` query parameter is unreliable. `--data` takes the
-item fields below, not the envelope. A model's data is
-`{"name": …, "description": …, "sql_dialect": "Snowflake"}`.
+`MS` exits 1 on bad input, 2 on an API or environment error (also when some pushed items
+failed; the JSON lists them) and 3 when `validate` found errors. kbagent's `import` reports
+`created`, `skipped`, `overwritten` and `failed` per type; any `failed` entry is a failure.
+
+`MS push` and `MS create` wrap each item in the metastore's POST envelope (`name`, `data` with
+`modelUUID`, `branch: main`, `schemaVersion: 1.0.0`, `scope: project`) and filter list results
+by `modelUUID` themselves, because the `?modelId` query parameter is unreliable. `--data` takes
+the item fields below, not the envelope.
 
 ---
 
@@ -92,10 +103,13 @@ item fields below, not the envelope. A model's data is
 }
 ```
 
-**FQN** — `"<DB>"."<schema>"."<table>"`, splitting the tableId on its **last** dot. The DB is
-project-specific: `KEBOOLA_<projectId>` (e.g. `KEBOOLA_293`), shown by `whoami`. `push` fills
-`fqn` in for you. **Never hardcode `KEBOOLA`** — a bare `KEBOOLA` reference fails at Snowflake
-query time.
+**FQN** — the table's warehouse location, built from its bucket's Storage `backendPath`:
+`"<DB>"."<schema>"."<table>"` on Snowflake, `` `<dataset>`.`<table>` `` on BigQuery (with the GCP
+project in front when Storage reports one). A **linked bucket** points at the source project's
+database, so never build the FQN from the project id. kbagent's `storage table-detail` (and so
+`MS schemas`) returns it as `sql_path`; `MS bundle` and `MS push` fill `fqn` in from it and
+refuse a table that has none. `kbagent semantic-layer validate --deep` reports a stored `fqn`
+that no longer matches (`FQN_MISMATCH`).
 
 **Field roles:**
 - `PK_*/FK_*` → `key`
@@ -201,25 +215,34 @@ Warn (non-blocking):
 
 ## CRUD Operations
 
-Resolve the project and `MODEL_UUID` first (`models`). Before any write, take a `snapshot`.
+Resolve the project and model first. Before any write, back the model up (`export` /
+`MS snapshot`).
 
 ### Add an entity
 
-Build the payload from the shapes above and show it to the user before running `create`. For a
-constraint, every name in `metrics[]` must be an existing semantic-metric; `create` refuses it
-otherwise, because a missing name becomes an orphan FK in downstream `DIM_METRIC_THRESHOLD`.
+Build the payload from the shapes above and show it to the user. With kbagent, put it in a
+small model file (for example `{"datasets": [ … ]}`) and push it like a full model: `MS bundle`,
+then `import` into the existing model. kbagent's single-item `add` commands take only flags
+(no dataset `fields`), so they do not fit hand-built payloads. Without kbagent, use `MS create`.
+For a constraint, every name in `metrics[]` must be an existing semantic-metric (`MS validate
+--file` and `MS create` check it): a missing name becomes an orphan FK in downstream
+`DIM_METRIC_THRESHOLD`.
 
 ### Edit an entity
 
-Run `update … --dry-run` and show the user the plan: the current values, the changes and, for a
-metric rename, the constraints it will update and the `CODE_METRIC` change. Run it without
-`--dry-run` only after they confirm.
+Show the user the plan first: the current values, the changes and, for a metric rename, the
+constraints it will update and the `CODE_METRIC` change. Run the write only after they confirm.
 
-`update` sends a partial `PATCH` with only the changed fields. The object keeps its UUID and
-gains a revision, so history survives and references by UUID stay valid. A metric rename also
-patches every constraint whose `metrics[]` names it. **Do not edit by DELETE + POST**: it mints
-a new UUID, resets revision history, breaks references to the old UUID and leaves the layer
-missing the object if the POST fails.
+- With kbagent: `edit <type> --name NAME --new-…` updates in place; a metric rename also
+  updates every constraint that names it (`--yes` skips its prompt, so pass it only after the
+  user confirmed). To change fields `edit` has no flag for (a dataset's `fields`, for example),
+  `export` the model, change the item in a model file, and `import --overwrite` it.
+- Without kbagent: `MS update … --dry-run` prints that plan; run it again without `--dry-run`.
+
+Both send an in-place update: the object keeps its UUID and gains a revision, so history
+survives and references by UUID stay valid. **Do not edit by DELETE + POST**: it mints a new
+UUID, resets revision history, breaks references to the old UUID and leaves the layer missing
+the object if the POST fails.
 
 > **⚠ Dataset/relationship renames** are not cascaded. Renaming a dataset's *semantic name* is
 > safe. Changing its `tableId` breaks all metrics and relationships pointing to it — coordinate
@@ -227,8 +250,9 @@ missing the object if the POST fails.
 
 ### Remove an entity
 
-Run `delete … --dry-run`; for a metric it lists the constraints that reference it. Tell the user,
-and delete only after they confirm.
+For a metric, list the constraints that name it first (`show --type constraint`, or `MS
+delete … --dry-run`). Tell the user, and delete only after they confirm (`remove … --yes` /
+`MS delete` without `--dry-run`).
 
 ---
 
@@ -248,8 +272,8 @@ surface only as a generic "Validation failed", so they are easy to misdiagnose. 
 project's real backend from the stack rather than assuming Snowflake.
 
 **modelUUID differs per project** — dev and prod have different UUIDs for the same
-logical model. When promoting, fetch the target project's model list to find its UUID,
-then replace `modelUUID` on each item before POSTing.
+logical model. `kbagent semantic-layer promote --from-project A --to-project B` copies a model
+and rewrites `modelUUID`; `import --model` does the same for a file.
 
-**Snapshot before destructive changes** — `snapshot --out DIR` saves every item of every type;
-the metastore has no undo.
+**Back up before destructive changes** — `kbagent … export` or `MS snapshot --out DIR` saves
+every item; the metastore has no undo.

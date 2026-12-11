@@ -12,9 +12,9 @@ uv run --with-requirements plugins/sl-toolkit/tests/requirements.txt pytest -q p
 
 | File | Covers |
 |---|---|
-| `test_smoke.py` | jsonschema round-trip for all 6 entity types (envelope + data shape), `sqlDialect` camelCase invariant, constraint severity suffix, FQN uses `KEBOOLA_<projectId>` |
-| `test_metastore.py` | `scripts/metastore.py`: connection URL → metastore URL on AWS, Azure and GCP hosts (and loud failure on anything else), credential resolution (env vars, kbagent config, session-login refusal), `fqn()`, validation rules, PATCH with rename cascade, delete dry-run, push of every entity type |
-| `test_skill_consistency.py` | Greps `SKILL.md` and command markdowns to assert: no hardcoded `KEBOOLA` fqn, `sql_dialect` not `sqlDialect`, no `allowed-tools` in reference-skill frontmatter, no inline metastore HTTP code or macOS-only paths (commands call `scripts/metastore.py`), no literal placeholder strings, VERSION rule instructs probing |
+| `test_smoke.py` | jsonschema round-trip for all 6 entity types (envelope + data shape), `sqlDialect` camelCase invariant, constraint severity suffix, FQN is a quoted three-part path, never bare `KEBOOLA` |
+| `test_metastore.py` | `scripts/metastore.py`: connection URL → metastore URL on AWS, Azure and GCP hosts (and loud failure on anything else), env-only credentials (kbagent's config is never read), FQN from `backendPath` (Snowflake, linked bucket, BigQuery, unsafe input), validation rules, PATCH with rename cascade, delete dry-run, push of every entity type, `bundle` into a kbagent import file, powerbi-to-sl directories |
+| `test_skill_consistency.py` | Greps `SKILL.md` and command markdowns to assert: no hardcoded `KEBOOLA` fqn, `sql_dialect` not `sqlDialect`, no `allowed-tools` in reference-skill frontmatter, no inline metastore HTTP code or macOS-only paths, commands call `kbagent --json semantic-layer` and `scripts/metastore.py`, no `KEBOOLA_<projectId>` FQN, no literal placeholder strings, VERSION rule instructs probing |
 
 ## Fixtures and schemas
 
