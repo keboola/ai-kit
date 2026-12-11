@@ -19,7 +19,7 @@ Gaps that force the skill to recommend kbagent or filesystem paths for things MC
 - **No Git deployment mode via MCP.** `modify_streamlit_data_app` only supports Code mode. Git-mode apps (the recommended choice for multi-file projects) require the Configuration API or kbagent.
 - **No log-reading tool beyond the 20-line tail.** `get_data_apps(...).deployment_info.logs` returns only the most recent lines. For real debugging the agent has to direct the user to the Keboola UI Terminal Log tab.
 - **No workspace management.** Cannot create / grant / list / delete workspaces via MCP. Local-dev workspace setup falls back to UI or kbagent.
-- **No direct secret management.** Adding / removing / listing `dataApp.secrets` has to go through `modify_streamlit_data_app` (which couples it to source-code edits) or the Configuration API directly.
+- **No MCP tool to list secret names.** Setting, rotating and removing secrets is covered by the `secrets` argument of `modify_python_js_data_app` / `modify_streamlit_data_app`. Listing secret names still needs `kbagent data-app secrets-list`.
 - **No project-feature discovery.** Agents can't programmatically detect whether the direct-grant feature is enabled on the project — currently has to ask the user or read error responses.
 
 ## kbagent CLI
