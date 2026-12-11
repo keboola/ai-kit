@@ -1,0 +1,24 @@
+---
+title: Set up the guide with the prerequisites box
+slug: 'guide/prereqs-box'
+description: 'A how-to with the Before you start box; one item does not open with the thing in bold.'
+---
+
+import Prereqs from '../../../components/Prereqs.astro';
+
+Set up the guide. This page puts what you need in the Before you start box, the layout D17 asks for.
+
+{/* How-to-type page. Fixture page used by check.test.mjs. */}
+
+<Prereqs id="before-you-start" needs={['project']}>
+  <li><strong>A guide folder</strong> you can write to.</li>
+  <li>a token with write access, which D17 reports.</li>
+</Prereqs>
+
+## Set the guide up
+
+**Goal:** have a working guide.
+
+1. Run `guide setup --yes`.
+
+**Result:** `guide status` prints `ready`.
