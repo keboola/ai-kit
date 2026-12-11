@@ -115,7 +115,7 @@ kbagent data-app create --project P --name "Revenue Dashboard" --slug revenue-da
 
 `create` deploys the app as part of the call, so don't run a separate `data-app deploy` after it. `--slug` is required. `--git-auth organization` excludes `--git-public`, `--git-username`, the `--git-pat-*` flags and `--use-managed-git-repo`.
 
-To switch an existing app (on an external repo with a PAT or SSH key, or on the managed repo) to org auth, use `git-change` or `git-auth-set`. Don't use `config update`, `sync push` or a hand edit for it: they write the configuration directly. For an app on the managed repo, copy the code and close the drafts first. Example:
+To switch an existing app (on an external repo with a PAT or SSH key, or on the managed repo) to org auth, use `git-change` (`git-auth-set` works only for an app already on an external repo; it refuses a managed one). Don't use `config update`, `sync push` or a hand edit for it: they write the configuration directly. For an app on the managed repo, copy the code and close the drafts first. Example:
 
 ```bash
 kbagent data-app git-change --project P --app-id N --git-repo https://github.com/acme/revenue-dashboard --git-branch main --git-auth organization --dry-run   # shows the request; checks nothing
