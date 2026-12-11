@@ -114,17 +114,9 @@ git push keboola HEAD:main   # skip when the step above printed STOP
 
 Never force-push to skip the join: `main` is the prod branch.
 
-Reverse direction (Keboola → GitHub scratch). Mint and clone in one shell command: use the
-mint block with a `readOnly` credential and this line in place of its last one.
-```bash
-git clone --single-branch --branch main "https://kai:${TOKEN}@${HTTPS_URL#https://}" app
-```
-Then:
-```bash
-cd app
-git remote add github <scratch-repo-url>
-git push github main:<scratch-branch>     # never a shared branch; never --force
-```
+Reverse direction (Keboola → GitHub): follow the move paragraph in `SKILL.md`. A `readOnly`
+credential, `git clone --mirror` with git asking for the token (or a credential helper reading
+it from a file), never the token in a URL, then `git push <url> --all` and `git push <url> --tags`.
 
 ---
 

@@ -22,12 +22,13 @@ If the app's source is in a GitHub repo (`github.com`, or a GHE host the stack i
 kbagent data-app create --project <alias> --name "<Display Name>" --slug <slug> \
   --git-repo https://github.com/<org>/<repo> --git-auth organization --git-branch main --type python-js --wait
 
-# an existing app already on an EXTERNAL repo (PAT / SSH key) -- git-auth-set never deploys
-kbagent data-app git-auth-set --project <alias> --app-id <id> --git-auth organization
-kbagent data-app deploy --project <alias> --app-id <id> --wait
+# an existing app already on an EXTERNAL repo (PAT / SSH key) -- git-change deploys only with --deploy
+kbagent data-app git-change --project <alias> --app-id <id> --git-repo https://github.com/<org>/<repo> --git-branch main --git-auth organization --deploy
 ```
 
-**An app on a Keboola-managed repo can't switch.** The managed repo is fixed when the app is created, and both `git-auth-set` and the MCP rebind refuse it. Every app created from the Keboola Apps page is one. For such an app, either copy the code into its managed repo (the rest of this skill), or create a new app on the GitHub repo, but only once the user agrees to a second app next to the managed one.
+Change an existing app's Git setup (repository, managed or external, branch, authentication or credentials) only with `git-change` (or the MCP tool `change_data_app_git_repository`), never by editing the configuration's Git section. The call checks that Keboola can read the repository, keeps the managed credentials consistent and takes the app lock.
+
+**An app on a Keboola-managed repository moves with its own command.** Call it "the Keboola-managed repository" every time. Move it with `git-change` or `change_data_app_git_repository`. Every app created from the Keboola Apps page is one. First ask the user how Keboola will read the GitHub repository, and don't assume one way: `--git-auth organization` (a GitHub organization connected to the Keboola organization; the only way drafts work), `--git-auth none` (public), `--git-username <user> --git-pat-file <file>` (a password or token) or `--git-ssh-key-file <file>` (an SSH key, with an SSH URL). The secret stays in the file. With the MCP connected, then check with `check_data_app_git_repository` and that way as `auth_type` (`none` for a password or SSH key, which the check can't take; see `github-organization-auth.md` step 2), once; if `can_change` is false, tell the user only the blockers, their fixes and that nothing changed, and stop, with no word about the copy, the deletion, the switch or the deploy; the only next step to name is "tell me when it is fixed and I'll check again". Ask for the copy and the confirmation only when it is true. A switch away from the managed repo deletes it, and its tokens stop working at once, so copy the code first. Mint a `readOnly` token (`git-credentials-create --type http_token --permissions readOnly`). Clone with `git clone --mirror`; Git asks for a username and a password: any username works (for example `kai`), and the token is the password. Never put the token in the URL. Push to the GitHub repo with `git push <url> --all` and `git push <url> --tags`, never `git push --mirror`. Then run `kbagent data-app git-change --project <alias> --app-id <id> --git-repo <url> --git-branch main <way> --deploy` (`--dry-run` shows the change first), or the MCP tool `change_data_app_git_repository` followed by a deploy. When the check says the Keboola-managed repository is empty (`source_repository_empty`), there is nothing to copy. The change doesn't copy code, and without `--deploy` it doesn't deploy. Close open drafts first, and tell the user that the managed repo's push tokens stop working. Or keep the app on the managed repo and copy the code into it (the rest of this skill).
 
 Confirm the prerequisites before creating: a missing connection only shows up at deploy time. `create --wait` then deletes the new app again (unless `--keep-on-failure`), so the user ends up with nothing deployed.
 
@@ -103,7 +104,7 @@ Always mint against the **prod** app. A draft runs a branch of the prod app's re
 - **Never print it.** Never commit it, never `echo` it into a file, never paste it into a log or message. Read it with `jq` from a variable, as above, so the secret never reaches your context.
 - The remote URL in the scratch clone's `.git/config` holds the secret. Don't print it (`git remote -v`, `git config --get remote.keboola.url`), and run `git remote remove keboola` when you are done.
 - **A failed call stops here with kbagent's error** (403: not an admin token, 409: not a managed repo, not found: wrong app id). The error has no secret in it, so it is safe to read.
-- To clone the managed repo instead (Keboola → GitHub), replace the last line with `git clone --single-branch --branch main "https://kai:${TOKEN}@${HTTPS_URL#https://}" app`.
+- To copy the managed repo out (Keboola → GitHub), don't put the token in the URL: see the move paragraph in the section on organization auth above.
 - It only works for a **managed** repo. An app created with `--git-repo <url>` gets 409.
 
 ## 3. Clone / push pattern (raw git)
