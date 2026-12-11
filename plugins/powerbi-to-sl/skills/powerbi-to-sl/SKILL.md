@@ -144,7 +144,7 @@ With kbagent:
 MS schemas --file ./out/ --project "$PROJECT" --out ./out/schemas.json
 MS bundle --file ./out/ --schemas ./out/schemas.json --out ./out/import.json
 kbagent --json semantic-layer model create --project "$PROJECT" --name "$MODEL_NAME" \
-  --sql-dialect "$DIALECT"                  # MODEL = data.model.id
+  --sql-dialect "<model.sql_dialect bundle printed>"   # MODEL = data.model.id
 kbagent --json semantic-layer import --project "$PROJECT" --model "$MODEL" --file ./out/import.json
 ```
 
@@ -152,8 +152,11 @@ Without kbagent (`KBC_TOKEN` + `KBC_STACK_URL` set): `MS push --file ./out/`.
 
 Each dataset's `fqn` becomes its table's real warehouse location (the bucket's Storage
 `backendPath`), replacing the placeholder the migrator writes. A table that does not exist in
-Storage under `<BUCKET_PREFIX>.<table>` stops the push before anything is written: load the
-tables first, or fix `tableId`. Report the per-type created / skipped / failed counts.
+Storage under `<BUCKET_PREFIX>.<table>` stops the push before anything is written. The migrator
+slugifies table names (`Sales Orders` → `sales-orders`), so compare the ids with
+`kbagent --json storage tables` first. To fix one, change it everywhere in `./out/`: the
+dataset's `tableId`, the metrics' `dataset` and the relationships' `from` / `to`. A dialect that
+does not match the tables' backend stops it too. Report the per-type created / skipped / failed counts.
 
 ---
 

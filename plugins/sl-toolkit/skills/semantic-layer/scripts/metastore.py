@@ -62,9 +62,11 @@ PUSH_ATTEMPTS = 3
 class MetastoreError(Exception):
     """An error the user can act on. exit_code 1 = input, 2 = API/environment."""
 
-    def __init__(self, message: str, exit_code: int = 2, retryable: bool = False) -> None:
+    def __init__(self, message: str, exit_code: int = 2, retryable: bool = False,
+                 status: int | None = None) -> None:
         super().__init__(message)
         self.exit_code = exit_code
+        self.status = status  # HTTP status of a failed request
         # True only when the request surely did not take effect (no connection, or
         # 503 Service Unavailable), so repeating it cannot create a duplicate. 502/504
         # are not retried: the metastore may have created the item behind the gateway.
@@ -161,7 +163,7 @@ class Client:
         except urllib.error.HTTPError as e:
             detail = e.read().decode(errors="replace")[:500]
             raise MetastoreError(f"{method} {url} → {e.code}: {detail}",
-                                 retryable=e.code == 503) from None
+                                 retryable=e.code == 503, status=e.code) from None
         except urllib.error.URLError as e:
             # Only DNS failures and refused connections surely happened before the request was sent.
             raise MetastoreError(f"{method} {url} failed: {e.reason}",
@@ -201,7 +203,12 @@ class Client:
     def table_fqn(self, table_id: str) -> str | None:
         """The table's warehouse location from Storage (None when Storage reports none)."""
         url = f"{self.stack}/v2/storage/tables/{urllib.parse.quote(table_id, safe='')}"
-        table = self._request("GET", url)
+        try:
+            table = self._request("GET", url)
+        except MetastoreError as e:
+            if e.status == 404:
+                return None
+            raise
         if not isinstance(table, dict) or not isinstance(table.get("bucket"), dict):
             return None
         bucket = table["bucket"]
@@ -322,17 +329,33 @@ def load_schemas(path: str) -> dict[str, Any]:
 def with_fqns(model: dict[str, Any], fqn_of: Any) -> list[dict[str, Any]]:
     """The model's datasets with `fqn` set from `fqn_of(tableId)`; refuses any table without one."""
     datasets = model.get("datasets") or []
+    no_table = sorted(str(d.get("name")) for d in datasets if not d.get("tableId"))
+    if no_table:
+        raise MetastoreError(f"Datasets {no_table} have no tableId", 1)
     tids = sorted(dataset_table_ids(model))
     with ThreadPoolExecutor(max_workers=10) as ex:
         fqns = dict(zip(tids, ex.map(fqn_of, tids)))
-    missing = sorted({str(d.get("name")) for d in datasets if not fqns.get(d.get("tableId"))})
+    missing = sorted(t for t in tids if not fqns[t])
     if missing:
         raise MetastoreError(
-            f"No warehouse location (fqn) for the table of datasets {missing}: check each tableId "
-            "exists in Storage and its bucket has a backendPath.",
+            f"No warehouse location (fqn) for tables {missing}: check each tableId exists in "
+            "Storage and its bucket has a backendPath (`schemas` needs kbagent 0.95+ for sql_path).",
             1,
         )
     return [{**d, "fqn": fqns[d["tableId"]]} for d in datasets]
+
+
+def resolve_dialect(declared: Any, datasets: list[dict[str, Any]]) -> str:
+    """The model's sql_dialect: the one its tables' backend implies, which a declared one must match."""
+    found = {"BigQuery" if d["fqn"].startswith("`") else "Snowflake" for d in datasets}
+    if len(found) > 1:
+        raise MetastoreError("The model's tables are on both Snowflake and BigQuery", 1)
+    dialect = declared or next(iter(found), "Snowflake")
+    if dialect not in DIALECTS:
+        raise MetastoreError(f"sql_dialect must be one of {DIALECTS}, got {dialect!r}", 1)
+    if found and dialect not in found:
+        raise MetastoreError(f"sql_dialect {dialect!r} does not match the tables' backend ({found.pop()})", 1)
+    return dialect
 
 
 def validate(model: dict[str, list[dict[str, Any]]],
@@ -476,6 +499,8 @@ def cmd_validate(client: Client | None, args: argparse.Namespace) -> Any:
         schemas = load_schemas(args.schemas)
     result = validate(model, schemas)
     result["schema_checks"] = schemas is not None
+    if args.schemas and schemas is None:
+        result["warnings"].append(f"--schemas file {args.schemas} not found; schema checks were skipped")
     if schemas is not None:
         missing = sorted(dataset_table_ids(model) - set(schemas))
         if missing:
@@ -595,7 +620,8 @@ def cmd_bundle(_client: Client | None, args: argparse.Namespace) -> Any:
     model = load_model(args.file)
     schemas = load_schemas(args.schemas) if args.schemas else {}
     datasets = with_fqns(model, lambda tid: e.get("sql_path") if isinstance(e := schemas.get(tid), dict) else None)
-    snapshot: dict[str, Any] = {"model": {k: model.get(k) for k in ("name", "description", "sql_dialect")}}
+    snapshot: dict[str, Any] = {"model": {"name": model.get("name"), "description": model.get("description"),
+                                          "sql_dialect": resolve_dialect(model.get("sql_dialect"), datasets)}}
     for key in MODEL_KEYS.values():
         items = datasets if key == "datasets" else model.get(key) or []
         snapshot[key] = [{"attributes": i} for i in items]
@@ -608,16 +634,17 @@ def cmd_push(client: Client, args: argparse.Namespace) -> Any:
     """Push a model file or directory: create the model (or use --model), then POST every item."""
     model = load_model(args.file)
     uuid = args.model
-    dialect = model.get("sql_dialect") or "Snowflake"
+    declared = model.get("sql_dialect")
     if uuid:
-        if not any(m.get("id") == uuid for m in client.get("semantic-model")):
+        found = next((m for m in client.get("semantic-model") if m.get("id") == uuid), None)
+        if found is None:
             raise MetastoreError(f"No semantic model {uuid}", 1)
+        declared = attrs(found).get("sql_dialect")
     elif not (isinstance(model.get("name"), str) and model["name"].strip()):
         raise MetastoreError("The model needs a non-empty name (or pass --model UUID)", 1)
-    elif dialect not in DIALECTS:
-        raise MetastoreError(f"sql_dialect must be one of {DIALECTS}, got {dialect!r}", 1)
-    # Every fqn is resolved before anything is written.
+    # Every fqn is resolved, and checked against the dialect, before anything is written.
     model = {**model, "datasets": with_fqns(model, client.table_fqn)}
+    dialect = resolve_dialect(declared, model["datasets"])
     if not uuid:
         uuid = create_model(client, model["name"], model.get("description"), dialect)
     report: dict[str, Any] = {"model": uuid, "results": {}}

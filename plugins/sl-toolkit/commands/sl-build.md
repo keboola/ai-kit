@@ -63,9 +63,7 @@ MS schemas TABLE_ID [TABLE_ID …] --project "$PROJECT" --out /tmp/sl_schemas.js
 ```
 
 Each entry is kbagent's `storage table-detail` data: columns, types and `sql_path`, the table's
-warehouse location that becomes the dataset `fqn` in Step 5. Store the model dialect as `DIALECT`
-from the entries' `backend`: `snowflake` → `Snowflake`, `bigquery` → `BigQuery`. (Without
-kbagent, ask the user which backend the project uses.)
+warehouse location that becomes the dataset `fqn` in Step 5.
 
 Also fetch SQL transformation context (run in parallel with schemas):
 
@@ -150,11 +148,12 @@ samples file — Step 3 will then skip all VERSION-conditional metrics.
 
 Build `/tmp/sl_model.json` with keys:
 ```json
-{"name": "...", "description": "...", "sql_dialect": "<DIALECT>", "datasets": [...],
+{"name": "...", "description": "...", "datasets": [...],
  "metrics": [...], "relationships": [...], "glossary": [...], "constraints": [...]}
 ```
 
-Leave `fqn` out of datasets: Step 5 fills it in from each table's `sql_path`.
+Leave `fqn` out of datasets: Step 5 fills it in from each table's `sql_path`. `sql_dialect` may
+be left out too: Step 5 takes it from the tables' backend (a declared one must match it).
 
 Use **payload shapes, field roles, VERSION rule, and constraint encoding** from the `semantic-layer` skill.
 Prefer SQL formulas found in transformation context over guesses.
@@ -188,11 +187,12 @@ Show summary and ask *"Confirm model name and say 'go'."* Never push without exp
 MS bundle --file /tmp/sl_model.json --schemas /tmp/sl_schemas.json --out /tmp/sl_import.json
 # new model (skip when updating; then MODEL is "$UPDATE_ID"):
 kbagent --json semantic-layer model create --project "$PROJECT" --name "<name>" \
-  --sql-dialect "$DIALECT" --description "<description>"      # MODEL = data.model.id
+  --sql-dialect "<model.sql_dialect bundle printed>" --description "<description>"   # MODEL = data.model.id
 kbagent --json semantic-layer import --project "$PROJECT" --model "$MODEL" --file /tmp/sl_import.json
 ```
 
-`bundle` sets each dataset's `fqn` from its table's `sql_path` and refuses a table without one.
+`bundle` sets each dataset's `fqn` from its table's `sql_path`, refuses a table without one, and
+prints the model's `sql_dialect` (Snowflake or BigQuery) from the tables' backend.
 `import` posts datasets, metrics, relationships, glossary and constraints in that order. An item
 whose name already exists in the model is skipped; re-run with `--overwrite` only after the user
 agrees to replace those items. Report the per-type `created` / `skipped` / `failed` counts.

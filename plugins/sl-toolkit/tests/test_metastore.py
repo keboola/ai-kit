@@ -171,7 +171,11 @@ class FakeClient(ms.Client):
 
     def table_fqn(self, table_id):
         self.calls.append(("FQN", table_id))
-        return None if "MISSING" in table_id else f'"KEBOOLA_7"."{table_id.rpartition(".")[0]}"."X"'
+        if "MISSING" in table_id:
+            return None
+        if ".c-bq." in table_id:
+            return "`out_c_bq`.`X`"
+        return f'"KEBOOLA_7"."{table_id.rpartition(".")[0]}"."X"'
 
 
 def _store():
@@ -226,19 +230,54 @@ def test_push_posts_every_type_with_storage_fqn(tmp_path):
     assert c.calls[1][2]["data"]["sql_dialect"] == "Snowflake"
 
 
-def test_push_bigquery_model_and_refuses_unknown_table(tmp_path):
+def _bq_model(**over):
+    m = _model()
+    m["datasets"][0]["tableId"] = m["metrics"][0]["dataset"] = "out.c-bq.FACT"
+    return {"name": "M", **m, **over}
+
+
+def test_push_takes_dialect_from_the_tables_backend(tmp_path):
     f = tmp_path / "m.json"
-    f.write_text(json.dumps({"name": "M", "sql_dialect": "BigQuery", **_model()}))
+    f.write_text(json.dumps(_bq_model()))  # no sql_dialect declared
     c = FakeClient({})
     ms.cmd_push(c, _args(file=str(f), model=None))
     assert c.calls[1][2]["data"]["sql_dialect"] == "BigQuery"
+
+
+@pytest.mark.parametrize("store, model", [
+    ({}, {"sql_dialect": "Snowflake"}),  # declared dialect vs BigQuery tables
+    ({"semantic-model": [{"id": "U", "attributes": {"sql_dialect": "Snowflake"}}]}, {}),  # existing model
+])
+def test_push_refuses_dialect_mismatch_before_writing(tmp_path, store, model):
+    f = tmp_path / "m.json"
+    f.write_text(json.dumps(_bq_model(**model)))
+    c = FakeClient(store)
+    with pytest.raises(ms.MetastoreError, match="does not match"):
+        ms.cmd_push(c, _args(file=str(f), model="U" if store else None))
+    assert all(call[0] == "FQN" for call in c.calls)
+
+
+def test_push_refuses_unknown_table_and_missing_table_id(tmp_path):
+    f = tmp_path / "m.json"
     model = _model()
     model["datasets"].append({"name": "ghost", "tableId": "out.c-g.MISSING"})
     f.write_text(json.dumps({"name": "M", **model}))
     c = FakeClient({})
-    with pytest.raises(ms.MetastoreError, match="ghost"):
+    with pytest.raises(ms.MetastoreError, match="out.c-g.MISSING"):
         ms.cmd_push(c, _args(file=str(f), model=None))
     assert all(call[0] == "FQN" for call in c.calls)  # nothing written
+    model["datasets"][-1] = {"name": "loose"}
+    f.write_text(json.dumps({"name": "M", **model}))
+    with pytest.raises(ms.MetastoreError, match="no tableId"):
+        ms.cmd_push(FakeClient({}), _args(file=str(f), model=None))
+
+
+def test_resolve_dialect_refuses_mixed_backends():
+    with pytest.raises(ms.MetastoreError, match="both"):
+        ms.resolve_dialect(None, [{"fqn": '"A"."B"."C"'}, {"fqn": "`a`.`b`"}])
+    assert ms.resolve_dialect(None, []) == "Snowflake"
+    with pytest.raises(ms.MetastoreError, match="one of"):
+        ms.resolve_dialect("snowflake", [])
 
 
 def test_update_reports_failed_cascade_and_continues():
@@ -299,6 +338,15 @@ def test_table_fqn_reads_bucket_backend_path():
     for body in ([], {"name": "DIM", "bucket": None}, {"name": "DIM", "bucket": {"backend": "snowflake"}}):
         with patch("urllib.request.urlopen", return_value=resp(body)):
             assert ms.Client("t", "connection.keboola.com").table_fqn("x.y.DIM") is None
+    # A missing table is "no location", so with_fqns can list every one; other errors stay errors.
+    for code, missing in ((404, True), (500, False)):
+        err = urllib.error.HTTPError("u", code, "x", email.message.Message(), io.BytesIO(b""))
+        with patch("urllib.request.urlopen", side_effect=err):
+            if missing:
+                assert ms.Client("t", "connection.keboola.com").table_fqn("x.y.GONE") is None
+            else:
+                with pytest.raises(ms.MetastoreError):
+                    ms.Client("t", "connection.keboola.com").table_fqn("x.y.GONE")
 
 
 # ---- bundle (kbagent import file) and powerbi-to-sl directories --------------
@@ -336,6 +384,10 @@ def test_bundle_writes_import_file_with_sql_path_fqn(tmp_path, capsys):
     assert snap["metrics"][0]["attributes"]["name"] == "Revenue"
     assert snap["glossary"] == [{"attributes": {"term": "ARR", "definition": "x"}}]
     assert json.loads(capsys.readouterr().out)["counts"]["glossary"] == 1
+    # The directory declares Snowflake; BigQuery tables are a mismatch.
+    bq = tmp_path / "bq.json"
+    bq.write_text(json.dumps({"out.c-g.FACT": {"sql_path": "`out_c_g`.`FACT`"}}))
+    assert ms.main(["bundle", "--file", str(out.parent / "out"), "--schemas", str(bq), "--out", str(out)]) == 1
 
 
 @pytest.mark.parametrize("schemas", [{}, {"out.c-g.FACT": {"sql_path": None}}, {"out.c-g.FACT": "x"}, []])
@@ -361,7 +413,8 @@ def test_validate_without_schemas_file_skips_schema_checks(tmp_path, capsys):
     f = tmp_path / "m.json"
     f.write_text(json.dumps(_model()))
     assert ms.main(["validate", "--file", str(f), "--schemas", str(tmp_path / "none.json")]) == 0
-    assert json.loads(capsys.readouterr().out)["schema_checks"] is False
+    result = json.loads(capsys.readouterr().out)
+    assert result["schema_checks"] is False and "not found" in result["warnings"][0]
 
 
 def test_non_json_response_is_a_metastore_error():
