@@ -205,8 +205,8 @@ class Client:
         if not isinstance(table, dict) or not isinstance(table.get("bucket"), dict):
             return None
         bucket = table["bucket"]
-        return table_sql_path(bucket.get("backend") or "", bucket.get("backendPath") or [],
-                              bucket.get("databaseName") or "", table.get("name") or "")
+        return table_sql_path(bucket.get("backend"), bucket.get("backendPath"),
+                              bucket.get("databaseName"), table.get("name"))
 
     def items(self, type_: str, model_uuid: str) -> list[dict[str, Any]]:
         """Items of one model. The ?modelId query parameter is unreliable, so filter here."""
@@ -307,14 +307,25 @@ def load_model(path: str) -> dict[str, Any]:
     return check_model_shape(model)
 
 
+def dataset_table_ids(model: dict[str, Any]) -> set[str]:
+    """Table ids of the model's datasets (check_model_shape made them strings)."""
+    return {d["tableId"] for d in model.get("datasets") or [] if d.get("tableId")}
+
+
+def load_schemas(path: str) -> dict[str, Any]:
+    schemas = load_json_arg("@" + path)
+    if not isinstance(schemas, dict):
+        raise MetastoreError("--schemas must be a JSON object keyed by tableId", 1)
+    return schemas
+
+
 def with_fqns(model: dict[str, Any], fqn_of: Any) -> list[dict[str, Any]]:
     """The model's datasets with `fqn` set from `fqn_of(tableId)`; refuses any table without one."""
     datasets = model.get("datasets") or []
-    tids = sorted({d.get("tableId") for d in datasets if isinstance(d.get("tableId"), str)})
+    tids = sorted(dataset_table_ids(model))
     with ThreadPoolExecutor(max_workers=10) as ex:
         fqns = dict(zip(tids, ex.map(fqn_of, tids)))
-    missing = sorted({str(d.get("name")) for d in datasets
-                      if not isinstance(d.get("tableId"), str) or not fqns.get(d["tableId"])})
+    missing = sorted({str(d.get("name")) for d in datasets if not fqns.get(d.get("tableId"))})
     if missing:
         raise MetastoreError(
             f"No warehouse location (fqn) for the table of datasets {missing}: check each tableId "
@@ -462,13 +473,11 @@ def cmd_validate(client: Client | None, args: argparse.Namespace) -> Any:
         raise MetastoreError("validate needs --model UUID or --file MODEL.json", 1)
     schemas = None
     if args.schemas and Path(args.schemas).is_file():
-        schemas = load_json_arg("@" + args.schemas)
-        if not isinstance(schemas, dict):
-            raise MetastoreError("--schemas must be a JSON object keyed by tableId", 1)
+        schemas = load_schemas(args.schemas)
     result = validate(model, schemas)
     result["schema_checks"] = schemas is not None
     if schemas is not None:
-        missing = sorted({d.get("tableId") for d in model.get("datasets") or []} - set(schemas) - {None})
+        missing = sorted(dataset_table_ids(model) - set(schemas))
         if missing:
             result["warnings"].append(f"no column details for {missing}; their schema checks were skipped")
     return result
@@ -477,7 +486,7 @@ def cmd_validate(client: Client | None, args: argparse.Namespace) -> Any:
 def cmd_schemas(_client: Client | None, args: argparse.Namespace) -> Any:
     tables = set(args.tables)
     if args.file:
-        tables |= {d["tableId"] for d in load_model(args.file).get("datasets") or [] if d.get("tableId")}
+        tables |= dataset_table_ids(load_model(args.file))
     if not tables:
         raise MetastoreError("schemas needs table ids or --file with datasets", 1)
     schemas = kbagent_table_schemas(args.project, sorted(tables))
@@ -584,11 +593,8 @@ def cmd_snapshot(client: Client, args: argparse.Namespace) -> Any:
 def cmd_bundle(_client: Client | None, args: argparse.Namespace) -> Any:
     """Write a `kbagent semantic-layer import` file; `fqn` comes from the schemas' `sql_path`."""
     model = load_model(args.file)
-    schemas = load_json_arg("@" + args.schemas) if args.schemas else {}
-    if not isinstance(schemas, dict):
-        raise MetastoreError("--schemas must be a JSON object keyed by tableId", 1)
-    datasets = with_fqns(model, lambda tid: (schemas.get(tid) or {}).get("sql_path")
-                         if isinstance(schemas.get(tid), dict) else None)
+    schemas = load_schemas(args.schemas) if args.schemas else {}
+    datasets = with_fqns(model, lambda tid: e.get("sql_path") if isinstance(e := schemas.get(tid), dict) else None)
     snapshot: dict[str, Any] = {"model": {k: model.get(k) for k in ("name", "description", "sql_dialect")}}
     for key in MODEL_KEYS.values():
         items = datasets if key == "datasets" else model.get(key) or []

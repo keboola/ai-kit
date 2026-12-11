@@ -15,9 +15,8 @@ Load the `semantic-layer` skill and follow its **Two clients, one rule** and **A
 
 ## 1. Resolve project + model
 
-The argument is the kbagent alias; without one, `kbagent --json project list` and ask. Pick the
-model with `kbagent --json semantic-layer model list --project ALIAS`. Without kbagent, use
-`KBC_TOKEN`/`KBC_STACK_URL` and `MS models`.
+Per **Auth & Setup**; the argument, if given, is the kbagent alias. Pick the model with
+`kbagent --json semantic-layer model list --project ALIAS` (without kbagent: `MS models`).
 
 ## 2. Run the checks
 
@@ -33,9 +32,8 @@ prints `{"errors": [...], "warnings": [...]}` and exits 3 when there are errors.
 
 ## 3. Deep check (--deep flag)
 
-`--deep` needs kbagent. It reads every dataset's table from Storage and adds PHANTOM FIELD,
-REL PHANTOM, METRIC PHANTOM, AGG ON STRING and FQN_MISMATCH (a stored `fqn` that is not the
-table's warehouse location). Without kbagent, skip it and report: *"Basic validation passed.
+`--deep` needs kbagent; it adds the schema checks from **Validation Rules** and
+`FQN_MISMATCH`. Without kbagent, skip it and report: *"Basic validation passed.
 Install kbagent for deep schema checks (phantom fields, type mismatches, stale FQNs)."*
 
 Report a final count: `N errors, M warnings` or `✓ model is valid`.

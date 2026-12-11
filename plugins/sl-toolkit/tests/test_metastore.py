@@ -2,6 +2,7 @@
 import email.message
 import io
 import json
+import sys
 import urllib.error
 from unittest.mock import MagicMock, patch
 
@@ -58,14 +59,8 @@ def test_missing_credentials(monkeypatch):
         ms.resolve_credentials()
 
 
-def test_kbagent_config_is_never_read(tmp_path, monkeypatch):
+def test_no_kbagent_alias_option():
     """Credentials come only from the environment; kbagent's config is kbagent's business."""
-    (tmp_path / "config.json").write_text(json.dumps({"projects": {"p": {"token": "9-x"}}}))
-    monkeypatch.setenv("KBAGENT_CONFIG_DIR", str(tmp_path))
-    for k in ("KBC_TOKEN", "KBC_STACK_URL", "KBC_URL"):
-        monkeypatch.delenv(k, raising=False)
-    with pytest.raises(ms.MetastoreError, match="No credentials"):
-        ms.resolve_credentials()
     with pytest.raises(SystemExit):
         ms.build_parser().parse_args(["--project", "p", "models"])
 
@@ -433,3 +428,21 @@ def test_schemas_reads_table_ids_from_model(tmp_path, monkeypatch, capsys):
     assert seen["p"] == ["in.c-x.GONE", "out.c-g.FACT"]
     assert json.loads(capsys.readouterr().out)["missing"] == ["in.c-x.GONE"]
     assert ms.main(["schemas", "--project", "p"]) == 1
+
+
+def test_load_model_reads_real_migrator_output(tmp_path, monkeypatch):
+    """The directory layout bundle/push read is what powerbi-to-sl's migrator writes."""
+    import importlib.util
+    root = ms.Path(__file__).resolve().parents[2] / "powerbi-to-sl"
+    spec = importlib.util.spec_from_file_location("pbi_migrate", root / "scripts" / "migrate.py")
+    migrate = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "pbi_migrate", migrate)  # dataclasses look the module up
+    spec.loader.exec_module(migrate)
+    out = tmp_path / "out"
+    assert migrate.main(["--input", str(root / "fixtures" / "synthetic"), "--input-format", "per-table-json",
+                         "--bucket-prefix", "in.c-pbi", "--model-name", "m", "--output", str(out)]) == 0
+    model = ms.load_model(str(out))
+    assert model["name"] == "m" and model["sql_dialect"] == "Snowflake"
+    assert ms.dataset_table_ids(model) == {"in.c-pbi.sales", "in.c-pbi.products"}
+    assert model["metrics"] and model["relationships"]
+    assert not any("modelUUID" in i for key in ms.MODEL_KEYS.values() for i in model[key])

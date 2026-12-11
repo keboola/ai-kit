@@ -15,9 +15,7 @@ Load the `semantic-layer` skill and follow its **Two clients, one rule** and **A
 
 ## 1. Resolve the project
 
-With kbagent (`command -v kbagent`), use the argument as the alias; without one, run
-`kbagent --json project list` and use the only alias or ask. Without kbagent, use
-`KBC_TOKEN`/`KBC_STACK_URL` (`MS whoami` confirms).
+Per **Auth & Setup**; the argument, if given, is the kbagent alias.
 
 ## 2. Pick a model
 

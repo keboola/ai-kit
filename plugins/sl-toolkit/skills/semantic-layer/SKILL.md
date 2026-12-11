@@ -62,7 +62,7 @@ JSON envelope (`status`, `data`, or `error`).
 | Columns + `sql_path` of tables | `MS schemas [TABLE_ID…] [--file MODEL] --project ALIAS --out SCHEMAS.json` | — |
 | Create a model | `model create --name N --sql-dialect Snowflake\|BigQuery [--description D]` | `create-model --name N --dialect …` |
 | Push a model file or directory | `MS bundle --file MODEL --schemas SCHEMAS.json --out IMPORT.json`, then `import --model M --file IMPORT.json [--dry-run] [--overwrite]` | `push --file MODEL [--model UUID]` |
-| Add one item | as push, with a model file holding that item | `create <type> --model UUID --data JSON\|@file` |
+| Add one item | see **Add an entity** | `create <type> --model UUID --data JSON\|@file` |
 | Edit an item | `edit <type> --name NAME --new-… [--yes]` | `update <type> <id-or-name> --model UUID --data JSON --dry-run`, then without `--dry-run` |
 | Remove an item | `remove <type> --name NAME --yes` | `delete <type> <id-or-name> --model UUID --dry-run`, then without |
 | Back up everything | `export --model M -o FILE` | `snapshot --out DIR` |
