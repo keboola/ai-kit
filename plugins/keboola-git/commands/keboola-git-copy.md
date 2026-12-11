@@ -40,16 +40,19 @@ that drives it.
    straight from that repo with organization auth instead: no copy, no PAT, no 15MB cap, and drafts and
    previews through the MCP draft flow (`dataapp-developer`). It needs the Keboola GitHub App installed on the GitHub organization and that
    organization connected to the Keboola organization, by a Keboola organization admin who owns the GitHub
-   organization (https://help.keboola.com/management/organization/#connect-github). Have the user confirm both: a missing connection only fails at
+   organization (https://help.keboola.com/management/organization/#connect-github). With the MCP connected, check first with `check_data_app_git_repository`. If `can_change` is false, tell the user only
+   the blockers, their fixes and that nothing changed, and stop. Otherwise have the user confirm both: a missing connection only fails at
    deploy (`create --wait` then deletes the new app unless `--keep-on-failure`). If they choose it:
    - **No app yet** (or the user agrees to a new one): `kbagent data-app create --project <alias> --name <app-name>
      --slug <slug> --git-repo <url> --git-auth organization --git-branch <branch> --type python-js --wait`.
      It deploys as part of the call.
-   - **An existing app on an external repo (PAT / SSH key):** `kbagent data-app git-auth-set --project <alias>
-     --app-id <id> --git-auth organization`, then `kbagent data-app deploy --project <alias> --app-id <id> --wait`.
-   - **An existing app on a Keboola-managed repo** (`--app-id` given, or one found in step 1) can't switch.
-     Creating a new app means a second app next to it, so only do that with the user's yes. Otherwise continue
-     with step 1.
+   - **An existing app on an external repo (PAT / SSH key):** `kbagent data-app git-change --project <alias>
+     --app-id <id> --git-repo <url> --git-branch <branch> --git-auth organization --deploy`. Never edit the
+     configuration's Git section directly: `git-change` checks that the repository can be read and takes the app lock.
+   - **An existing app on a Keboola-managed repo** (`--app-id` given, or one found in step 1) moves in two
+     steps: copy the code to the GitHub repo, then `kbagent data-app git-change --project <alias> --app-id <id> --git-repo <url> --git-branch <branch> --git-auth organization --deploy`.
+     Close open drafts first, and get the user's yes: the managed repo is deleted and its push tokens stop working at once. A new app
+     would be a second app next to it, so don't create one. Otherwise continue with step 1.
 
    Stop here once the org-auth app deploys. Details: the `keboola-git` skill, §Source already on GitHub?
    Continue with step 1 when they want the managed repo.
