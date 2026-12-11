@@ -80,6 +80,17 @@ def test_no_inline_metastore_code():
         assert "scripts/metastore.py" in read(md), f"{md.name} must call scripts/metastore.py"
 
 
+def test_commands_use_kbagent_semantic_layer():
+    """With kbagent installed the metastore goes through `kbagent --json semantic-layer`;
+    metastore.py takes no kbagent alias and builds no FQN from the project id."""
+    for md in COMMANDS:
+        assert "kbagent --json semantic-layer" in read(md), f"{md.name} must call kbagent semantic-layer"
+    for md in ALL_MD:
+        text = read(md)
+        assert "MS --project" not in text, f"{md.name}: metastore.py no longer takes a kbagent alias"
+        assert "KEBOOLA_<projectId>" not in text, f"{md.name}: fqn comes from the table's backendPath"
+
+
 def test_no_literal_placeholder_strings_in_python_heredocs():
     """Regression: H2c — no literal 'PROJECT'/'TOKEN'/'METASTORE'/'CONV_ID' strings."""
     literals = ["'PROJECT_ALIAS'", "'CONV_ID'", "'TOKEN'", "'METASTORE'"]

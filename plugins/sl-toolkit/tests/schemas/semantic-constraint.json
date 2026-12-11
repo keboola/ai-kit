@@ -2,25 +2,64 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "semantic-constraint.data",
   "type": "object",
-  "required": ["name", "constraintType", "metrics", "ruleExpression", "severity", "modelUUID"],
-  "additionalProperties": true,
+  "required": [
+    "name",
+    "constraintType",
+    "metrics",
+    "rule",
+    "modelUUID"
+  ],
+  "additionalProperties": false,
   "properties": {
-    "name":           {"type": "string", "minLength": 1, "pattern": ".*_(critical|warning|healthy|review)$"},
-    "constraintType": {"type": "string", "enum": ["range", "threshold", "expression"]},
-    "metrics":        {"type": "array", "minItems": 1, "items": {"type": "string"}},
-    "ruleExpression": {
-      "type": "object",
-      "properties": {
-        "bounds": {
-          "type": "object",
-          "properties": {
-            "min": {"type": "number"},
-            "max": {"type": "number"}
-          }
-        }
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "constraintType": {
+      "type": "string",
+      "enum": [
+        "inequality",
+        "equality",
+        "range",
+        "composition",
+        "exclusion",
+        "temporal",
+        "conditional"
+      ]
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "string"
       }
     },
-    "severity":  {"type": "string", "enum": ["error", "warning", "info"]},
-    "modelUUID": {"type": "string", "minLength": 1}
-  }
+    "severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "modelUUID": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "description": {},
+    "datasets": {},
+    "scope": {},
+    "isActive": {},
+    "tags": {},
+    "owner": {},
+    "ai": {}
+  },
+  "description": "Checked against the live metastore schema (`kbagent semantic-layer schema --type constraint`, 2026-12-11): `rule` is a string and unknown keys such as `ruleExpression` are rejected."
 }

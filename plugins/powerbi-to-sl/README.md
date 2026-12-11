@@ -8,7 +8,8 @@ Brownfield companion to [`sl-toolkit`](../sl-toolkit/). Where `sl-toolkit`
 generates a new semantic layer from Keboola tables + business questions,
 `powerbi-to-sl` translates an existing Power BI model structurally — tables,
 columns, measures, relationships — and hands the resulting payloads to
-`sl-toolkit`'s push pipeline (or to direct REST).
+`sl-toolkit`'s push (`metastore.py bundle` + `kbagent semantic-layer import`,
+or `metastore.py push` without kbagent).
 
 ## Inputs
 
@@ -34,8 +35,9 @@ out/
   WARNINGS.md                            # un-mapped types, complex DAX, etc.
 ```
 
-Push is **not** automatic. The skill produces files; `sl-toolkit` (or the
-user directly) handles the push to the Keboola metastore.
+Push is **not** automatic. The skill produces files; after the user confirms, it
+pushes `./out/` with `sl-toolkit` (Step 5 of the skill), which sets each dataset's
+`fqn` from its table's Storage location.
 
 ## Run
 
@@ -62,6 +64,10 @@ schemas aren't on disk; set `SCHEMAS_DIR` to override the default location.
 CI runs them on every pull request (`.github/workflows/skill-evals.yml`).
 
 ## Changelog
+
+- 1.1.0 — Step 5 has one push path through `sl-toolkit` (`metastore.py bundle` +
+  `kbagent semantic-layer import`, or `metastore.py push`), glossary and constraints
+  included; the inline REST code with a hand-typed metastore URL is gone.
 
 - 1.0.1 — the skill asks for the artifacts path in chat instead of `read -p`, which cannot
   prompt in Claude Code's non-interactive shell; the migrator is called by its plugin path.
