@@ -182,7 +182,7 @@ that no longer matches (`FQN_MISMATCH`).
   "name": "net_margin_critical",
   "constraintType": "range",
   "metrics": ["Net Profit Margin"],
-  "ruleExpression": { "bounds": { "min": -2.0, "max": 0.05 } },
+  "rule": "Net Profit Margin >= -2.0 AND Net Profit Margin <= 0.05",
   "severity": "error"
 }
 ```
@@ -190,7 +190,12 @@ that no longer matches (`FQN_MISMATCH`).
 - Encode 4-level health bands in the **name suffix**: `_critical` / `_warning` / `_healthy` / `_review`
 - Downstream pipelines parse the suffix; `severity` is secondary
 - `metrics[]` must contain **exact metric names** — any mismatch creates orphan FKs in DIM_METRIC_THRESHOLD
-- `bounds`: omit `max` for open-ended upper bound (store as NULL downstream, never as 0)
+- `rule` is a **string** expression over the metric names (`profit <= revenue`). The metastore
+  rejects any key it does not know, so an object such as `ruleExpression: {bounds: …}` fails
+  with a bare `422 Validation failed`. For an open-ended range write only the lower bound
+  (`Net Profit Margin >= 0.15`), never an upper bound of 0
+- `constraintType`: `inequality`, `equality`, `range`, `composition`, `exclusion`, `temporal` or
+  `conditional`; `name` matches `^[a-z][a-z0-9_]*$`
 
 ---
 
@@ -207,6 +212,7 @@ When checking a model, flag these as errors:
 - **SUM ON PCT** — `SUM(...)` where column name contains `PCT`
 - **DUPLICATES** — duplicate `name` within datasets/metrics/relationships, or `term` in glossary
 - **CONSTRAINT ORPHAN** — constraint `metrics[]` entry has no matching semantic-metric name
+- **CONSTRAINT RULE** — constraint has no `rule` string (checked by `MS validate --file`)
 
 Warn (non-blocking):
 - Constraint name lacks `_critical/_warning/_healthy/_review` suffix
@@ -238,6 +244,10 @@ constraints it will update and the `CODE_METRIC` change. Run the write only afte
   user confirmed). To change fields `edit` has no flag for (a dataset's `fields`, for example),
   `export` the model, change the item in a model file, and `import --overwrite` it.
 - Without kbagent: `MS update … --dry-run` prints that plan; run it again without `--dry-run`.
+
+A metric rename updates the constraints' `metrics[]`, **not their `rule` text**, which still
+names the old metric. Show those rules in the plan and, after the rename, update each one
+(`edit constraint --name C --new-rule "…"` / `MS update constraint C --data '{"rule": "…"}'`).
 
 Both send an in-place update: the object keeps its UUID and gains a revision, so history
 survives and references by UUID stay valid. **Do not edit by DELETE + POST**: it mints a new

@@ -100,7 +100,7 @@ def _model(**over):
             {"name": "AMOUNT", "type": "decimal"}, {"name": "LABEL", "type": "integer"}]}],
         "metrics": [{"name": "Revenue", "dataset": "out.c-g.FACT", "sql": 'SUM("FACT"."AMOUNT")'}],
         "relationships": [], "glossary": [],
-        "constraints": [{"name": "rev_critical", "metrics": ["Revenue"]}],
+        "constraints": [{"name": "rev_critical", "metrics": ["Revenue"], "rule": "Revenue >= 0"}],
     }
     m.update(over)
     return m
@@ -115,11 +115,13 @@ def test_validate_rules():
         metrics=[{"name": "Margin", "dataset": "out.c-g.MISSING", "sql": 'SUM("FACT"."MARGIN_PCT")'},
                  {"name": "Margin", "dataset": "out.c-g.FACT", "sql": "1"}],
         relationships=[{"name": "r", "from": "out.c-g.FACT", "to": "out.c-g.DIM", "on": "x"}],
-        constraints=[{"name": "no_suffix", "metrics": ["Revenue"]}],
+        constraints=[{"name": "no_suffix", "metrics": ["Revenue"], "rule": "Revenue >= 0"},
+                     {"name": "old_shape_review", "metrics": ["Revenue"], "ruleExpression": {"bounds": {"min": 0}}}],
     )
     out = ms.validate(model)
     joined = "\n".join(out["errors"])
-    for code in ("DUPLICATES in metrics", "DANGLING METRIC", "SUM ON PCT", "DANGLING REL", "CONSTRAINT ORPHAN"):
+    for code in ("DUPLICATES in metrics", "DANGLING METRIC", "SUM ON PCT", "DANGLING REL", "CONSTRAINT ORPHAN",
+                 "CONSTRAINT RULE 'old_shape_review'"):
         assert code in joined
     assert any("suffix" in w for w in out["warnings"])
 
@@ -183,7 +185,8 @@ def _store():
         "semantic-metric": [{"id": "m1", "attributes": {"name": "Revenue", "modelUUID": "U"}},
                             {"id": "m9", "attributes": {"name": "Revenue", "modelUUID": "OTHER"}}],
         "semantic-constraint": [{"id": "c1", "attributes": {"name": "rev_critical", "modelUUID": "U",
-                                                            "metrics": ["Revenue", "Cost"]}}],
+                                                            "metrics": ["Revenue", "Cost"],
+                                                            "rule": "Revenue >= Cost"}}],
     }
 
 
@@ -199,6 +202,7 @@ def test_update_rename_cascades_to_constraints():
     assert c.calls[1] == ("PATCH", "semantic-constraint", "c1", {"data": {"metrics": ["Total Revenue", "Cost"]}})
     assert out["code_metric"] == {"from": "REVENUE", "to": "TOTAL_REVENUE"}
     assert out["constraints_updated"] == ["rev_critical"]
+    assert out["rules_to_update"] == {"rev_critical": "Revenue >= Cost"}
 
 
 def test_update_dry_run_writes_nothing():

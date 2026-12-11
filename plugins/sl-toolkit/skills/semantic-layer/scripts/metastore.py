@@ -426,6 +426,8 @@ def validate(model: dict[str, list[dict[str, Any]]],
                                 f"declared {f.get('type')} but Snowflake STRING")
 
     for c in constraints:
+        if not isinstance(c.get("rule"), str) or not c["rule"].strip():
+            errors.append(f"CONSTRAINT RULE '{c.get('name')}': rule must be a non-empty string expression")
         for mn in c.get("metrics") or []:
             if mn not in metric_names:
                 errors.append(f"CONSTRAINT ORPHAN '{c.get('name')}' → '{mn}' not in model")
@@ -563,6 +565,9 @@ def cmd_update(client: Client, args: argparse.Namespace) -> Any:
         "type": type_, "id": target.get("id"), "name": old_name, "changes": changes,
         "before": {k: attrs(target).get(k) for k in changes},
         "constraints_to_update": [attrs(c).get("name") for c in cascade],
+        # The cascade rewrites metrics[], not the rule text that names the metric.
+        "rules_to_update": {attrs(c).get("name"): attrs(c).get("rule") for c in cascade
+                            if old_name in str(attrs(c).get("rule") or "")},
     }
     if metric_rename and any(item_name(attrs(m)) == new_name for m in client.items(type_, args.model)):
         raise MetastoreError(f"A metric named {new_name!r} already exists in the model", 1)
