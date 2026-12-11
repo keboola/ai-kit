@@ -276,8 +276,9 @@ def test_resolve_dialect_refuses_mixed_backends():
     with pytest.raises(ms.MetastoreError, match="both"):
         ms.resolve_dialect(None, [{"fqn": '"A"."B"."C"'}, {"fqn": "`a`.`b`"}])
     assert ms.resolve_dialect(None, []) == "Snowflake"
+    assert ms.resolve_dialect("snowflake", [{"fqn": '"A"."B"."C"'}]) == "Snowflake"
     with pytest.raises(ms.MetastoreError, match="one of"):
-        ms.resolve_dialect("snowflake", [])
+        ms.resolve_dialect("Redshift", [])
 
 
 def test_update_reports_failed_cascade_and_continues():
@@ -390,7 +391,8 @@ def test_bundle_writes_import_file_with_sql_path_fqn(tmp_path, capsys):
     assert ms.main(["bundle", "--file", str(out.parent / "out"), "--schemas", str(bq), "--out", str(out)]) == 1
 
 
-@pytest.mark.parametrize("schemas", [{}, {"out.c-g.FACT": {"sql_path": None}}, {"out.c-g.FACT": "x"}, []])
+@pytest.mark.parametrize("schemas", [{}, {"out.c-g.FACT": {"sql_path": None}}, {"out.c-g.FACT": "x"}, [],
+                                     {"out.c-g.FACT": {"sql_path": ["A", "B"]}}, {"out.c-g.FACT": {"sql_path": 1}}])
 def test_bundle_refuses_table_without_sql_path(tmp_path, capsys, schemas):
     f = tmp_path / "schemas.json"
     f.write_text(json.dumps(schemas))

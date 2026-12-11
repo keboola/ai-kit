@@ -185,7 +185,8 @@ Show summary and ask *"Confirm model name and say 'go'."* Never push without exp
 
 ```bash
 MS bundle --file /tmp/sl_model.json --schemas /tmp/sl_schemas.json --out /tmp/sl_import.json
-# new model (skip when updating; then MODEL is "$UPDATE_ID"):
+# new model (skip when updating; then MODEL is "$UPDATE_ID", and the sql_dialect bundle printed
+# must equal that model's sql_dialect from `model list`, or stop and tell the user):
 kbagent --json semantic-layer model create --project "$PROJECT" --name "<name>" \
   --sql-dialect "<model.sql_dialect bundle printed>" --description "<description>"   # MODEL = data.model.id
 kbagent --json semantic-layer import --project "$PROJECT" --model "$MODEL" --file /tmp/sl_import.json

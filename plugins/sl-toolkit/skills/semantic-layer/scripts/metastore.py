@@ -335,11 +335,12 @@ def with_fqns(model: dict[str, Any], fqn_of: Any) -> list[dict[str, Any]]:
     tids = sorted(dataset_table_ids(model))
     with ThreadPoolExecutor(max_workers=10) as ex:
         fqns = dict(zip(tids, ex.map(fqn_of, tids)))
-    missing = sorted(t for t in tids if not fqns[t])
+    missing = sorted(t for t in tids if not (isinstance(fqns[t], str) and fqns[t]))
     if missing:
         raise MetastoreError(
             f"No warehouse location (fqn) for tables {missing}: check each tableId exists in "
-            "Storage and its bucket has a backendPath (`schemas` needs kbagent 0.95+ for sql_path).",
+            "Storage and its bucket has a backendPath (`schemas` needs kbagent 0.95+ for sql_path; "
+            "every table missing at once can also mean a wrong stack URL).",
             1,
         )
     return [{**d, "fqn": fqns[d["tableId"]]} for d in datasets]
@@ -350,7 +351,9 @@ def resolve_dialect(declared: Any, datasets: list[dict[str, Any]]) -> str:
     found = {"BigQuery" if d["fqn"].startswith("`") else "Snowflake" for d in datasets}
     if len(found) > 1:
         raise MetastoreError("The model's tables are on both Snowflake and BigQuery", 1)
-    dialect = declared or next(iter(found), "Snowflake")
+    canonical = {d.lower(): d for d in DIALECTS}
+    dialect = canonical.get(declared.lower(), declared) if isinstance(declared, str) else declared
+    dialect = dialect or next(iter(found), "Snowflake")
     if dialect not in DIALECTS:
         raise MetastoreError(f"sql_dialect must be one of {DIALECTS}, got {dialect!r}", 1)
     if found and dialect not in found:
