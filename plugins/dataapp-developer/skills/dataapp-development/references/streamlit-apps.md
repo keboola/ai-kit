@@ -7,7 +7,7 @@ This reference covers Keboola-specific concerns for Streamlit apps: how they get
 ## Contents
 - Deployment modes (Code mode vs Git Repository mode)
 - Base image and packages
-- Secrets (UI upload vs repo-based `.streamlit/secrets.toml`)
+- Secrets (MCP `secrets` argument, UI upload, repo-based `.streamlit/secrets.toml`)
 - Theming
 - AgGrid Enterprise
 - Storage access from Streamlit
@@ -47,9 +47,22 @@ From backend version 1.15.0 onward, the runtime exposes a Python version selecto
 
 ## Secrets
 
-Secrets reach a Streamlit app on Keboola through `st.secrets`, but how they get there depends on the deployment mode. There are two upload paths and they behave differently.
+Secrets reach a Streamlit app on Keboola through `st.secrets`, but how they get there depends on the deployment mode. There are three ways to set them and they behave differently.
 
-**1. Direct UI upload of `secrets.toml`.** In the configuration UI you can paste or upload a `secrets.toml` file. Keboola parses it and stores each value as a flat, top-level secret. Importantly, **TOML sections are not preserved**. A file like:
+**1. MCP `secrets` argument (the default for an app deployed on Keboola).** `modify_streamlit_data_app(configuration_id=..., secrets={"NAME": "value"})`, on create or update:
+
+- `{"NAME": "value"}` sets or replaces; `{"NAME": null}` removes (removing a missing name does nothing). Names not in the call are kept; without `secrets` the stored secrets are untouched.
+- The app gets them on `deploy_data_app`. To change only secrets, update with `name=''`, `description=''`, `source_code=''` and `packages=[]`: the script, packages, slug, name and description are kept.
+- The key is `NAME` or `#NAME` (the same secret); `NAME` must match `^[A-Za-z_][A-Za-z0-9_]*$`. Streamlit keeps the case: `#api_key` and `#API_KEY` are two secrets. Two keys naming the same secret in one call are refused.
+- The value is a non-empty string. `""` is refused (use `null` to remove), and so is the `[REDACTED]` placeholder config reads return. A `KBC::` cipher is stored as is.
+- Stored encrypted as `#NAME`. Values are never returned: the output lists names only (`secrets_set` / `secrets_removed`) and errors name keys, never values. No MCP tool lists or reads secrets; `kbagent data-app secrets-list` lists names.
+- The whole call is validated first: one invalid entry refuses it and nothing is written.
+- `update_config` refuses the `keboola.data-apps` component; use the `secrets` argument.
+- Never ask the user to paste a secret value into chat when the client offers a secure input. Never echo or print a value.
+
+The same argument works on `modify_python_js_data_app`, where names match case-insensitively and secrets go on the prod app: [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §Secrets and drafts.
+
+**2. Direct UI upload of `secrets.toml`.** In the configuration UI you can paste or upload a `secrets.toml` file. Keboola parses it and stores each value as a flat, top-level secret. Importantly, **TOML sections are not preserved**. A file like:
 
 ```toml
 [snowflake]
@@ -59,7 +72,7 @@ user = "data_app_user"
 
 is imported as two flat keys: `snowflake.account` collapses to `account`, and you access it as `st.secrets["account"]`, not `st.secrets["snowflake"]["account"]`. If you rely on grouped access, either flatten the keys yourself (`snowflake_account`, `snowflake_user`) or use the repo path below.
 
-**2. Repo-based `.streamlit/secrets.toml`.** For Git-deployed apps you can commit a `.streamlit/secrets.toml` (only when the repo is private, obviously). Streamlit reads it directly and nested groups work the way the TOML spec says they do:
+**3. Repo-based `.streamlit/secrets.toml`.** For Git-deployed apps you can commit a `.streamlit/secrets.toml` (only when the repo is private, obviously). Streamlit reads it directly and nested groups work the way the TOML spec says they do:
 
 ```toml
 [snowflake]
@@ -73,8 +86,8 @@ account = st.secrets["snowflake"]["account"]
 
 Two more rules apply regardless of upload path:
 
-- **Do not name a secret `KBC_TOKEN`.** The platform sets it automatically -- you get a scoped Storage API token at runtime without doing anything. Naming a custom secret `KBC_TOKEN` either fails or shadows the platform value.
-- **The `#`-prefix convention** from `dataApp.secrets` strips the `#` and uppercases the name when exporting as an environment variable. So a secret called `#my_api_key` lands in the container as `MY_API_KEY`. Use this for anything you also want to read via `os.environ` rather than `st.secrets`.
+- **Do not name a secret `KBC_TOKEN`, `KBC_URL`, `WORKSPACE_ID` or `BRANCH_ID`.** The platform sets `KBC_TOKEN` automatically -- you get a scoped Storage API token at runtime without doing anything -- and `WORKSPACE_ID` / `BRANCH_ID` are managed by the MCP server and `storage_access`. The MCP refuses to set or remove these names, in any case.
+- **The `#`-prefix convention** from `dataApp.secrets` strips the `#` and uppercases the name when exporting as an environment variable. So a secret called `#my_api_key` lands in the container as `MY_API_KEY`. `st.secrets` strips the `#` but keeps the case: `st.secrets["my_api_key"]`. Use the env var for anything you also want to read via `os.environ` rather than `st.secrets`.
 
 ## Theming
 

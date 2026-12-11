@@ -124,6 +124,7 @@ modify_python_js_data_app(
 - A changed prod config reaches users at the next prod deploy, not before. It reaches the draft only when the draft is created again.
 - Need a config change once the draft runs? Change `PROD`, then `delete_python_js_data_app_draft(configuration_id=PROD, draft_id=DRAFT_ID)` and create it again on the same branch (§5). The code is on the branch; nothing is lost but the URL.
 - `storage` **replaces** the whole block on update: send the complete mapping, not a delta.
+- Secrets go on `PROD` too: §Secrets and drafts.
 
 ### 3. Mint a push credential
 
@@ -244,6 +245,18 @@ Returns `configuration_id`, `data_app_id`, `repo_url`. Then go back to §2–§5
 3. **Passed** — accepted. Pass it only when the user asked for that URL. After the next deploy the app moves to the new URL and the old one stops working: tell the user both.
 
 `branch` on update repoints an **external-git** app, an app on a customer-provided repo. It is rejected for the prod app on a Keboola-managed repo, whose branch the platform owns. Redeploy afterwards to serve the new branch.
+
+## Secrets and drafts
+
+`modify_python_js_data_app(name='', description='', configuration_id=PROD, secrets={"NAME": "value"})` sets or replaces a secret, `{"NAME": null}` removes it. `name` and `description` are required; `''` keeps the stored values. A draft copies the prod config when it is created and has no update API, so:
+
+- Set secrets on the **prod** app (`configuration_id=PROD`).
+- A draft created afterwards has them.
+- An existing draft does not get them: delete it (`delete_python_js_data_app_draft`) and create it again on the same branch (§5).
+- Prod gets them on `deploy_data_app`.
+- A legacy draft (an `isDraft` configuration) takes `secrets` on its own `configuration_id`.
+
+Names match case-insensitively here: `api_key` replaces a stored `#API_KEY`. Values are never returned. Rules and reserved names: [streamlit-apps.md](streamlit-apps.md) §Secrets.
 
 ## Apps on organization auth
 
