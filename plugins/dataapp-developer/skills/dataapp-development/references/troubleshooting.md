@@ -96,7 +96,7 @@
 
 **Cause:** Required secret not configured in `dataApp.secrets`.
 
-**Fix:** Add the secret. UI: Configuration → Secrets → `#KEY=value`. kbagent: `kbagent data-app secrets-set --app-id N --secret '#KEY=value'` then `data-app deploy --wait`. Secret names get `#` stripped, dashes→underscores, uppercased: `#my-key` → env `MY_KEY`.
+**Fix:** Add the secret. MCP: `modify_python_js_data_app(name='', description='', configuration_id=<prod>, secrets={"KEY": "value"})`, or for Streamlit `modify_streamlit_data_app` with the same arguments plus `source_code=''`, `packages=[]`; then `deploy_data_app` ([streamlit-apps.md](streamlit-apps.md) §Secrets). Alternatives: UI: Configuration → Secrets → `#KEY=value`. kbagent: `kbagent data-app secrets-set --app-id N --secret '#KEY=value'` then `data-app deploy --wait`. Secret names get `#` stripped, dashes→underscores, uppercased: `#my-key` → env `MY_KEY`. The MCP `secrets` argument accepts only names of letters, digits and `_`, not starting with a digit.
 
 ## `missing required env vars: WORKSPACE_ID` / `KeyError: 'BRANCH_ID'` (or any Storage Access env var) on app start
 

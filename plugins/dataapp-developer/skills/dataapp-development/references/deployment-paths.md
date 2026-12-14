@@ -71,6 +71,7 @@ Available tools:
   With `git_repository="https://github.com/<org>/<repo>"` and `git_auth="organization"` it instead creates a prod app on the customer's private GitHub repo, read through the organization's GitHub connection: no managed repo, no PAT. Drafts and previews work as on a managed repo when prod deploys from `main`. With a `configuration_id` it changes the repository, `git_auth` or `branch` of an existing app through the change call. To move an app off a Keboola-managed repo, which covers every app created from the Apps page or by Kai, use `change_data_app_git_repository` after the code is copied. A new app needs the user's yes, and your reply has to say why. See [github-organization-auth.md](github-organization-auth.md).
 - `create_python_js_data_app_git_credential(configuration_id)` — mints a push `git_clone_url` for a prod app: a one-time secret on a managed repo, or a token that expires in about an hour (`expires_at`) on an org-auth repo.
 - `change_data_app_git_repository(configuration_id, target, repository, branch, entrypoint, auth_type, username, password, ssh_key)` — moves an existing Python/JS or Streamlit app to another repository (`entrypoint` is for Streamlit only; Python/JS refuses it): `target` is `managed` or `external`, `auth_type` is `organization`, `password`, `ssh_key` or `none`. It does not copy code and does not deploy, and it is refused while drafts are open. Before every call, also a branch-only or auth-only change, check with `check_data_app_git_repository` (read-only, same arguments, returns `can_change` and `blockers`; an app on an external repo keeps its auth type unless the user asks for another); if `can_change` is false, tell the user only the blockers, their fixes and that nothing changed, and stop. Copy the code first, then deploy after. Steps: [github-organization-auth.md](github-organization-auth.md).
+- `secrets` argument of `modify_python_js_data_app` / `modify_streamlit_data_app` — sets, rotates and removes app secrets, on create or update: `secrets={"NAME": "value"}` sets or replaces, `{"NAME": null}` removes, names left out are kept. To change only secrets, update with Python/JS `name=''`, `description=''` (e.g. `modify_python_js_data_app(name='', description='', configuration_id=PROD, secrets={"NAME": "value"})`); Streamlit additionally `source_code=''`, `packages=[]`. Then `deploy_data_app` so the app gets them. Python/JS: set them on the prod app ([python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §Secrets and drafts). Values are never returned and there is no MCP tool to list or read them. The reserved names `KBC_TOKEN`, `KBC_URL`, `WORKSPACE_ID`, `BRANCH_ID` are refused. Never ask the user to paste a value into chat when the client offers a secure input; never echo or print a value. Details: [streamlit-apps.md](streamlit-apps.md) §Secrets.
 - `query_data`, `get_tables`, `get_project_info` — for validating data before writing code.
 
 After `modify_streamlit_data_app`, ALWAYS call `deploy_data_app(action="deploy")` — without this, changes do not take effect. The existing running app keeps serving the previous code.
@@ -135,6 +136,8 @@ For **Python/JS** apps:
 - Edit locally, push to the draft branch (the draft serves it in seconds), then publish: merge into `main` and `deploy_data_app` via MCP or `kbagent data-app deploy`. Both MCP and kbagent drive the same tools here.
 - A customer-provided private GitHub repo: connect it with organization auth before asking for a PAT or SSH key — [github-organization-auth.md](github-organization-auth.md). Through the MCP, such an app on `main` takes the draft flow with a short-lived push token.
 
+Secrets, both types: the MCP `secrets` argument as in Path A, then `deploy_data_app`.
+
 Best fit for:
 
 - Iterating on existing apps with complex changes.
@@ -157,7 +160,7 @@ Best fit for:
 Full lifecycle via the `kbagent data-app` command group. Use this when:
 
 - You're working in an agentic CLI environment without MCP (or in addition to MCP).
-- You need fine-grained control over secrets, deployment versions, simpleAuth passwords.
+- You need fine-grained control over deployment versions, simpleAuth passwords, or want to list secret names. Setting and removing secrets doesn't need this path: the MCP `secrets` argument does it (Path A).
 - You want to validate the repo before burning a deploy cycle.
 - You want the fast local-iteration loop (`streamlit run` against real workspace creds) and you can handle CLI errors when they happen.
 
@@ -180,6 +183,8 @@ Commands:
 | List secrets (metadata only)    | `kbagent data-app secrets-list --app-id N`                                                         |
 | Remove a secret                 | `kbagent data-app secrets-remove --app-id N --key '#KEY' --yes`                                    |
 | Delete app                      | `kbagent data-app delete --app-id N --yes`                                                         |
+
+With MCP available, set and remove secrets with the MCP `secrets` argument (Path A); the kbagent `secrets-set` / `secrets-remove` rows are the alternative. `secrets-list` is the only way to list secret names: MCP has no list tool.
 
 Typical create flow:
 
@@ -265,7 +270,7 @@ If both Path B and Path C are available, prefer Path B for one-off changes and P
 - You're building a Python or JS (non-Streamlit) app -> any path with git; read [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) first.
 - You want to iterate on a Streamlit dashboard with screenshots -> Path B.
 - You're scripting deploys in CI -> Path C.
-- You need to set or rotate secrets -> Path C.
+- You need to set, rotate or remove secrets -> the MCP `secrets` argument (Path A / B), then `deploy_data_app`. Path C (`kbagent data-app secrets-set`) is the alternative, and the way to list secret names.
 - The app's code is in a private GitHub repo -> organization auth on any path with git, before a PAT ([github-organization-auth.md](github-organization-auth.md)).
 
 See [streamlit-apps.md](streamlit-apps.md) and [python-js-apps.md](python-js-apps.md) for the per-type build details once you've picked a path. For Python/JS, [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) decides which app you build into.
