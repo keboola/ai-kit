@@ -124,6 +124,7 @@ modify_python_js_data_app(
 - A changed prod config reaches users at the next prod deploy, not before. It reaches the draft only when the draft is created again.
 - Need a config change once the draft runs? Change `PROD`, then `delete_python_js_data_app_draft(configuration_id=PROD, draft_id=DRAFT_ID)` and create it again on the same branch (§5). The code is on the branch; nothing is lost but the URL.
 - `storage` **replaces** the whole block on update: send the complete mapping, not a delta.
+- kbagent users set writable tables on the prod app with `kbagent data-app writable-tables-add --project P --app-id <prod app id> --table <id>`, then deploy. Never a Storage token in the app's secrets — [storage-access.md](storage-access.md) §Read-write direct access.
 - Secrets go on `PROD` too: §Secrets and drafts.
 
 ### 3. Mint a push credential

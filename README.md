@@ -72,7 +72,7 @@ A toolkit for building and deploying data apps to Keboola — Streamlit developm
 - 🚀 **App Types**: Streamlit (Code or Git), React + Vite + Express (Python/JS default, no CDN), the same with a Python backend
 - 🔑 **GitHub organization auth**: deploy from a customer's private GitHub repo through the organization's GitHub connection instead of a PAT or SSH key; Custom Python and dbt use the same connection
 - 🏗️ **Prod app + drafts**: Python/JS apps build into the existing prod app via a draft, so an app created from the Keboola Apps page is never duplicated; an existing draft is continued, a legacy draft is converted onto its branch, publishing removes the draft and its branch, and a running draft can be checked in the agent's own browser through a preview link
-- 💾 **Storage**: RO workspace (default), RW direct access via Query Service, input mapping (legacy), per-user data on workspaces governed by row-level security (the React + Vite template forwards the app user token; queries stay simple, preprocessing goes into a transformation)
+- 💾 **Storage**: RO workspace (default), RW direct access via Query Service, app write-back through Writable Tables (kbagent / MCP / UI, never a Storage token), input mapping (legacy), per-user data on workspaces governed by row-level security (the React + Vite template forwards the app user token; queries stay simple, preprocessing goes into a transformation)
 - 🔒 **Authentication**: None / Basic / OIDC / GitHub / GitLab / JumpCloud
 - ⚡ **Performance**: Opinionated DuckDB caching pattern (Python + Node templates included)
 - 🎨 **Styling**: Default Keboola theme + optional bundled React+Vite stack + brand customization paths
