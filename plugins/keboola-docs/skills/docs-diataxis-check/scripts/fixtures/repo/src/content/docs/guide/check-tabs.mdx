@@ -1,0 +1,39 @@
+---
+title: Load the guide table with check tabs
+slug: 'guide/check-tabs'
+description: 'A how-to whose Check is Prompt, UI and CLI tabs; one label is misspelled.'
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Load the guide table. The check at the end is a set of tabs, the form D18 asks for.
+
+{/* How-to-type page. Fixture page used by check.test.mjs. */}
+
+## Load the table
+
+**Goal:** the guide table in Storage.
+
+1. Run `guide load`.
+
+**Result:** the table is loaded.
+
+**Check:**
+
+<Tabs syncKey="howto">
+<TabItem label="Prompt">
+
+Is the table in.c-guide.data in Storage?
+
+</TabItem>
+<TabItem label="UI">
+
+The table is listed in **Storage**.
+
+</TabItem>
+<TabItem label="CLI">
+
+Run `kbagent storage tables --bucket-id in.c-guide`.
+
+</TabItem>
+</Tabs>
