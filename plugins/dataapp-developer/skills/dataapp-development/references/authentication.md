@@ -17,10 +17,12 @@ and do not require any code changes inside the app.
   is not a concern.
 - **OIDC** — SSO via Auth0, Google Cloud, Microsoft Entra ID, or Okta. Pick
   this if your organization already runs one of these identity providers.
+  Generic OIDC, Azure OIDC (Entra ID) and Okta can also restrict by IdP groups
+  ("Allowed Roles"); see "Restricting OIDC to groups" below.
 - **GitHub OAuth** — restrict access by organization, team, repository, or
   allowed users. Pick this if your audience is a developer org and access
   maps to GitHub membership.
-- **GitLab OAuth** — restrict by groups, projects, or roles. Pick this if
+- **GitLab OAuth** — restrict by groups or projects. Pick this if
   your audience lives in GitLab.
 - **JumpCloud OIDC** — restrict by roles. Pick this if your org is managed
   via JumpCloud.
@@ -68,7 +70,30 @@ With row-level security, set `runtime.workspace.rlsPolicies` in the same config 
  "auth_rules": [{"type": "pathPrefix", "value": "/", "auth_required": true, "auth": ["google"]}]}
 ```
 
+To restrict a Generic OIDC, Azure OIDC (Entra ID) or Okta provider to IdP groups, add
+`"allowed_roles": ["<group>", …]` to it (rules below). Never on Google or Auth0: they send no
+`groups` claim, so every user would get 403.
+
 Encrypt the secret before you write it (`POST https://encryption.<stack>/encrypt?componentId=keboola.data-apps&projectId=<id>`, body = the secret as `text/plain`); a config written outside the UI is stored as sent. Ask the user for the client ID and secret, never search for them.
+
+## Restricting OIDC to groups
+
+`allowed_roles` (UI: "Allowed Roles") lists the IdP groups that may open the app. The UI shows it
+and keeps it on save; MCP takes it in the `oidc` argument. Per-provider setup of the claim:
+[Limit sign-in to groups](https://help.keboola.com/data-apps/authentication/#limit-sign-in-to-groups-allowed-roles).
+
+- The IdP must send a `groups` claim (ID token, or `userinfo` when the token has none). A user in
+  none of the listed groups gets 403, and so does everyone when the claim is missing.
+- Values must match the claim exactly, case included. Entra ID sends group object IDs unless the
+  app registration is set to emit names; a user in more than 200 groups gets no claim at all.
+  Okta sends group names.
+- Google and Auth0: no field in the UI. Their forms show roles that are already stored and keep
+  them on save, but the roles deny everyone: Google sends no `groups` claim, and `groups` is a
+  restricted claim in Auth0, so an Action cannot add it. Remove such roles; restrict Auth0 users
+  in Auth0 instead. MCP rejects `allowed_roles` for a Google issuer.
+- No `allowed_roles` (key absent) lets in any user the IdP logs in. Never write `[]` into the
+  config directly: the proxy rejects an empty list as a config error.
+  In MCP's `oidc` argument, `allowed_roles=[]` is fine: it removes the key.
 
 ## Basic auth gotcha
 

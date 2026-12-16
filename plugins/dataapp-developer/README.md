@@ -21,7 +21,7 @@ Toolkit for building and deploying Keboola Apps. Provides `dataapp-development`,
 - DuckDB caching for read-only apps (Python and Node patterns)
 - Styling — Keboola palette as Tailwind tokens in the bundled template, shadcn/ECharts option, Streamlit theming
 - Dashboard patterns — SQL-first, sidebar filters, charts, formatting, sortable tables
-- Kai integration — optional natural-language assistant via `kai-client` and `kai-agent`; `runtime.kai.enabled` with its own token and `x-workspace-id`
+- Kai integration — optional natural-language assistant via `kai-client` (Python) or `<KaiChat />` and the api-client relay (JS), on `kai-agent`; `runtime.kai.enabled` with its own token and `x-workspace-id`
 - Dev workflow — validate → build → verify loop with Keboola MCP and Playwright MCP
 - Troubleshooting — POST/, PEP 668, WebSocket, streaming, port mismatch, exit 153, non-numeric `WORKSPACE_ID`, missing env vars
 
@@ -61,7 +61,7 @@ See `skills/mcp-data-app/SKILL.md` for the full workflow.
 **What it covers:**
 
 - The semantic layer already carries the physical mapping (`semantic-dataset` `tableId`/`fqn`, `semantic-metric` SQL) — the business-facing display names are labels, not physical columns
-- The one rule the MCP system-prompt workflow doesn't spell out: confirm the real columns via Keboola MCP (e.g. `get_table` on the dataset's `tableId`) and use the metric SQL verbatim before embedding any query
+- The one rule the MCP system-prompt workflow doesn't spell out: confirm the real columns via Keboola MCP (e.g. `get_tables` with the dataset's `tableId` in `table_ids`) and use the metric SQL verbatim before embedding any query
 - A worked example of the failure it prevents (dashboard built from semantic display names ≠ physical columns in `out.c-nyc-aggregations-duckdb.rpt_*`)
 
 ## MCP Servers

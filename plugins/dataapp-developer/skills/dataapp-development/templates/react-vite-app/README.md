@@ -64,6 +64,7 @@ In dev mode the user can pick a part of the page in Keboola's app preview and as
 ## Dependencies
 
 - Add one by editing `package.json` — the setup scripts run `npm install`, never `npm ci`, so a lagging lockfile still boots. Commit the regenerated lockfile. Renaming the package (`name` in `package.json`) changes the lockfile too: regenerate it the same way.
+- Add a package the browser code imports to `optimizeDeps.include` in `vite.config.ts` too, and remove it there when you remove it here. Otherwise an import of it written while the dev server runs makes Vite re-optimize on the next page load, and that page crashes on two copies of React.
 - Generate the lockfile with the image's npm (11.12.1 in the `…_node-24` images; `npm -v` in the container tells), or the container rewrites it on first install and every push looks like a dependency change: `npx -y npm@11.12.1 install --package-lock-only`.
 - npm, not bun: the dev-mode watcher looks for the legacy `bun.lockb`.
 

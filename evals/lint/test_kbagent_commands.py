@@ -1,7 +1,7 @@
-"""Tier 0 — plugin markdown must not teach kbagent commands that no longer exist.
+"""Tier 0 — plugin markdown must not teach commands or tools that no longer exist.
 
-Agents copy these commands as written, so a removed command or a renamed flag
-fails on the first call. Each pattern below is a form that kbagent 1.x rejects.
+Agents copy these as written, so a removed command, a renamed flag or a retired
+MCP tool name fails on the first call. Each pattern below is such a form.
 """
 
 from __future__ import annotations
@@ -23,6 +23,9 @@ REMOVED_FORMS = {
     ),
     "`data-app secrets-set` takes the secret as `--secret '#KEY=VAL'`, not as an argument": re.compile(
         r"data-app secrets-set\b(?:(?!--secret)[^\n`])*\s'#"
+    ),
+    "retired Keboola MCP tool; use `get_tables`, `get_jobs` or `get_configs`": re.compile(
+        r"(?<![\w.])(?<!def )(?:get_table|get_job|list_jobs|get_config)(?!\w)"
     ),
 }
 

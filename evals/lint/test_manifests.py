@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from common import MARKETPLACE_JSON, PLUGINS_DIR, REPO_ROOT
+from common import MARKETPLACE_JSON, PLUGINS_DIR, REPO_ROOT, discover_plugins
 
 MARKETPLACE = json.loads(MARKETPLACE_JSON.read_text(encoding="utf-8"))
 ENTRIES = {p["name"]: p for p in MARKETPLACE["plugins"]}
@@ -50,7 +50,7 @@ def test_every_marketplace_source_exists():
 
 
 def test_every_plugin_dir_is_published():
-    on_disk = {p.name for p in PLUGINS_DIR.iterdir() if p.is_dir()}
+    on_disk = set(discover_plugins())
     unpublished = on_disk - set(ENTRIES)
     assert not unpublished, (
         f"Plugins on disk but missing from marketplace.json: {sorted(unpublished)}"

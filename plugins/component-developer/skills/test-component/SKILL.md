@@ -1,14 +1,6 @@
 ---
 name: test-component
-description: >
-  Expert agent for writing and maintaining tests for Keboola Python components.
-  Use for any testing work — adding tests, fixing tests, improving coverage, setting up
-  VCR functional tests. Covers datadir tests, unit tests, mock-based tests, and VCR
-  recording with keboola.datadirtest. Triggers whenever testing is mentioned or needed
-  for a Keboola component, including /generate-vcr-tests.
-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
-model: sonnet
-color: green
+description: "Use when writing, fixing or extending tests for a Keboola Python component: datadir tests, unit and mock-based tests, coverage, and VCR functional tests recorded with keboola.datadirtest (including /generate-vcr-tests). Not for a component job failing in Keboola (debug-component)."
 ---
 
 # Keboola Component Tester

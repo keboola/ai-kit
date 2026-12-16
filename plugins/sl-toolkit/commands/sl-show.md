@@ -9,51 +9,25 @@ argument-hint: "[project-alias] [--type metric|dataset|relationship|constraint|g
 
 # Show Semantic Layer Model
 
-## 1. Resolve credentials
+Load the `semantic-layer` skill and follow its **Two clients, one rule** and **Auth & Setup**.
+`MS` below stands for
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py"` (scripts/metastore.py of that skill).
 
-Use the **setup recipe** from the `semantic-layer` skill (3-step fallback: env vars → kbagent config → ask user).
+## 1. Resolve the project
 
-If kbagent is installed, list available aliases first:
-```python
-import json, os
-cfg_path = os.path.expanduser('~/Library/Application Support/keboola-agent-cli/config.json')
-if os.path.exists(cfg_path):
-    cfg = json.load(open(cfg_path))
-    for alias in sorted(cfg['projects']): print(alias)
-```
-Use the argument if provided, the only alias if just one exists, otherwise ask.
-If kbagent is not installed, ask for token + connection URL directly (see setup recipe).
+Per **Auth & Setup**; the argument, if given, is the kbagent alias.
 
 ## 2. Pick a model
 
-```python
-import urllib.request, json
-from concurrent.futures import ThreadPoolExecutor
+`kbagent --json semantic-layer model list --project ALIAS` (without kbagent: `MS models`) — use
+the only model if there is one; ask if there are several.
 
-# API helpers — canonical defs in semantic-layer SKILL.md API Primitives
-def api_get(path):
-    req = urllib.request.Request(f"{METASTORE}{path}",
-                                  headers={'X-StorageAPI-Token': TOKEN})
-    return json.loads(urllib.request.urlopen(req, timeout=15).read()).get('data', [])
+## 3. Fetch the model
 
-models = api_get('/api/v1/repository/semantic-model')
-for m in models: print(m['id'], m.get('attributes', {}).get('name', '?'))
-```
-Use the only model if one exists; ask if multiple. Store as `MODEL_UUID`.
-
-## 3. Fetch all entity types in parallel
-
-```python
-TYPES = ['semantic-dataset','semantic-metric','semantic-relationship',
-         'semantic-glossary','semantic-constraint']
-
-def fetch(t):
-    items = api_get(f"/api/v1/repository/{t}")
-    return t, [i['attributes'] for i in items
-               if i.get('attributes', {}).get('modelUUID') == MODEL_UUID]
-
-with ThreadPoolExecutor(max_workers=5) as ex:
-    results = dict(ex.map(fetch, TYPES))
+```bash
+kbagent --json semantic-layer show --project ALIAS --model MODEL [--type TYPE]
+# without kbagent:
+MS show --model UUID [--type TYPE]
 ```
 
 ## 4. Display

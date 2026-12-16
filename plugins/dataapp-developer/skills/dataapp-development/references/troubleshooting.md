@@ -46,7 +46,7 @@
 
 **Cause:** Nginx buffers the entire upstream response before forwarding (SSE / long responses).
 
-**Fix:** `proxy_buffering off; proxy_cache off; proxy_request_buffering off;` in the relevant location block. See [python-js-apps.md](python-js-apps.md) §Nginx (SSE snippet); for Kai chat specifically, [kai-integration.md](kai-integration.md) §Pattern B.
+**Fix:** `proxy_buffering off; proxy_cache off; proxy_request_buffering off;` in the relevant location block. See [python-js-apps.md](python-js-apps.md) §Nginx (SSE snippet). The Kai relay in a JS app turns buffering off itself ([kai-integration.md](kai-integration.md) §Pattern B).
 
 ## App won't start / restart loop
 
@@ -96,7 +96,7 @@
 
 **Cause:** Required secret not configured in `dataApp.secrets`.
 
-**Fix:** Add the secret. UI: Configuration → Secrets → `#KEY=value`. kbagent: `kbagent data-app secrets-set --app-id N --secret '#KEY=value'` then `data-app deploy --wait`. Secret names get `#` stripped, dashes→underscores, uppercased: `#my-key` → env `MY_KEY`.
+**Fix:** Add the secret. MCP: `modify_python_js_data_app(name='', description='', configuration_id=<prod>, secrets={"KEY": "value"})`, or for Streamlit `modify_streamlit_data_app` with the same arguments plus `source_code=''`, `packages=[]`; then `deploy_data_app` ([streamlit-apps.md](streamlit-apps.md) §Secrets). Alternatives: UI: Configuration → Secrets → `#KEY=value`. kbagent: `kbagent data-app secrets-set --app-id N --secret '#KEY=value'` then `data-app deploy --wait`. Secret names get `#` stripped, dashes→underscores, uppercased: `#my-key` → env `MY_KEY`. The MCP `secrets` argument accepts only names of letters, digits and `_`, not starting with a digit.
 
 ## `missing required env vars: WORKSPACE_ID` / `KeyError: 'BRANCH_ID'` (or any Storage Access env var) on app start
 
@@ -132,7 +132,7 @@
 
 **Cause:** the workspace is governed and Query Service refused the query: no signed-in user (password login, a draft, a query at startup or in a timer, a Storage-token call), a query it cannot rewrite (not a plain `SELECT`, a table function, a write), or an invalid policy. The precise reason is only in the Query Service log.
 
-**Fix:** see [storage-access.md](storage-access.md) §Row-level security — "Who is refused", "Simple queries only", "Writes", "Turning row-level security on". An app built before `@keboola/api-client/sdk/dataAppServer` does not forward the user token at all: SKILL.md rule 19.
+**Fix:** see [storage-access.md](storage-access.md) §Row-level security — "Who is refused", "Simple queries only", "Writes", "Turning row-level security on". An app built before `@keboola/api-client/sdk/dataAppServer` does not forward the user token at all: see SKILL.md's hard rule "A Node app queries Query Service through `@keboola/api-client/sdk/dataAppServer`".
 
 ## A governed app shows no rows for a table
 
@@ -157,7 +157,7 @@
 - 400 `Invalid x-workspace-id header; expected a positive integer` — `WORKSPACE_ID` is not numeric; see §Non-numeric `WORKSPACE_ID`.
 - 401 `Invalid storage API token` — the Kai token expired (90 days after the deploy) or was revoked.
 
-**Fix:** Send `KAI_STORAGE_API_TOKEN` (with `runtime.kai.enabled`) and `x-workspace-id: $WORKSPACE_ID` on every Kai request; redeploy the app for a fresh token. See [kai-integration.md](kai-integration.md) §Token and headers.
+**Fix:** Send `KAI_STORAGE_API_TOKEN` (with `runtime.kai.enabled`) and `x-workspace-id: $WORKSPACE_ID` on every Kai request (a JS app's api-client relay sends both); redeploy the app for a fresh token. See [kai-integration.md](kai-integration.md) §Token and headers.
 
 ## Reading logs
 

@@ -10,7 +10,7 @@ _LOGO_PATH = os.path.join(os.path.dirname(__file__), "static", "keboola-logo.svg
 with open(_LOGO_PATH, "rb") as _f:
     _LOGO_DATA_URI = "data:image/svg+xml;base64," + base64.b64encode(_f.read()).decode()
 
-# Fully qualified table name. Copy from mcp__keboola__get_table's
+# Fully qualified table name. Copy from mcp__keboola__get_tables'
 # `fully_qualified_name` field — the database prefix is required so
 # Data Catalog (cross-project linked) tables also resolve.
 # Snowflake quoting shown. On a BigQuery project use backticks and the mangled

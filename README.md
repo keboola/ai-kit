@@ -9,13 +9,13 @@ Install skills using [skills tool](https://github.com/vercel-labs/skills): `npx 
 Alternatively, install via the Claude Code plugin marketplace:
 
 ```bash
-/plugin marketplace add keboola/claude-kit
+/plugin marketplace add keboola/ai-kit
 ```
 
 After installation, enable the plugins you need:
 
 ```bash
-/plugin install component-developer
+/plugin install component-developer@keboola-claude-kit
 ```
 
 ## Repository Structure
@@ -23,7 +23,7 @@ After installation, enable the plugins you need:
 The repository is organized into a plugin-based architecture to make prompts and agents easy to discover and use:
 
 ```
-claude-kit/
+ai-kit/
 ├── .claude-plugin/
 │   └── marketplace.json     # Marketplace configuration
 ├── plugins/
@@ -54,8 +54,8 @@ marketplace to add.
 A specialized toolkit for building production-ready Keboola Python components following best practices and architectural patterns.
 
 **Features:**
-- 🎯 **Skills**: Build component, build UI, debug, test, VCR test, review, backward compatibility review, migrate to UV, getting started
-- ⚡ **Commands**: Init, run, fix, review, migrate-repo, schema-test
+- 🎯 **Skills**: Develop component, build UI, debug, test (datadir, unit, VCR), review (code quality + backward compatibility), migrate to UV, get started, component defaults, Keboola context
+- ⚡ **Commands**: review, schema-test, generate-vcr-tests
 - 🔌 **MCP Server**: Keboola integration
 - 📋 **Configuration Schemas**: JSON Schema with UI elements
 - 🚀 **CI/CD Integration**: Developer Portal and deployment workflows
@@ -77,7 +77,7 @@ A toolkit for building and deploying data apps to Keboola — Streamlit developm
 - 🔒 **Authentication**: None / Basic / OIDC / GitHub / GitLab / JumpCloud
 - ⚡ **Performance**: Opinionated DuckDB caching pattern (Python + Node templates included)
 - 🎨 **Styling**: Default Keboola theme + optional bundled React+Vite stack + brand customization paths
-- 🤖 **Kai Integration**: Optional natural-language assistant via `kai-client`
+- 🤖 **Kai Integration**: Optional natural-language assistant via `kai-client` (Python) or `<KaiChat />` (JS)
 - 📦 **Templates**: 5 runnable starters (Streamlit, Python-only, Node-only, Python+Node, DuckDB cache)
 - 🔌 **MCP Servers**: Keboola (remote HTTP) and Playwright (browser automation)
 - 🔌 **MCP hosting**: host any MCP server (Keboola MCP as the worked example) as a single-tenant data app — bearer + OAuth-shape auth, deploy via kbagent / keboola-git / hosted MCP tools
@@ -106,15 +106,17 @@ An AI-friendly interface to Keboola Connection projects via the `kbagent` CLI �
 
 **Location**: [`./plugins/keboola-cli`](./plugins/keboola-cli)
 
-A project management and review toolkit for Keboola projects. Includes CLI sync commands and a 10-agent review team that audits SQL quality, security, performance, financial logic, data quality, and template readiness.
+A project management and review toolkit for Keboola projects. Includes CLI sync commands and `/kbc-review`, which audits SQL quality, configurations, security, performance, financial logic, data quality, and template readiness and writes one severity-ranked report.
 
 **Features:**
-- 🤖 **Agents**: 10 specialized review agents (SQL, Config, DWH Architecture, Data Quality, Financial Logic, Semantic Layer, Security, Performance, Template Readiness, Consolidator) + config analyzer
+- 🔍 **Project review**: `/kbc-review [dimension ...]` with per-dimension checklists: `sql-quality`, `configurations`, `data-model`, `data-quality`, `financial-logic`, `semantic-layer`, `security`, `performance`, `template-readiness`, `data-flow`
+- 🧭 **Producer/consumer map**: `/kbc-review` maps which config produces and reads each table, and flags two configs writing the same output
+- 🤖 **Agent**: read-only config analyzer
 - ⚡ **Commands**: `/kbc-init`, `/kbc-pull`, `/kbc-push`, `/kbc-diff`, `/kbc-review`
-- 🔌 **MCP Server**: Keboola integration for live project analysis
+- 🔌 **Live data**: uses the Keboola MCP server you connect for your project's stack; ships no pinned server
 - 📊 **Financial Intelligence**: Multi-ERP awareness (NetSuite, SAP, Oracle, D365, QuickBooks, Xero), SaaS metrics, budget variance
 - 🔒 **Security Audit**: Credential scanning, PII detection, GDPR/CCPA compliance checks
-- 🦆 **DuckDB Transformation**: SQL dialect, block orchestration, dynamic backends, Snowflake migration, best practices
+- 🦆 **DuckDB Transformation**: SQL dialect, block orchestration, dynamic backends, Snowflake migration
 
 **[→ View Keboola CLI Plugin Documentation](./plugins/keboola-cli/README.md)**
 
@@ -176,11 +178,14 @@ Semantic layer tools for Keboola — inspect, validate, and build models via the
 **Features:**
 - ⚡ **Commands**: `/sl-show`, `/sl-validate`, `/sl-build`
 - 🗣️ **Conversational CRUD**: add/edit/remove entities by just asking — the `semantic-layer` skill handles it
-- 🔑 **kbagent-free**: show, validate, and all CRUD require only a Storage API token
-- 🔄 **Cascade rename**: editing a metric name auto-updates all constraint references, with rollback on failure
+- 🛠️ **kbagent-driven**: uses `kbagent --json semantic-layer …` when kbagent is installed (browser-login projects included)
+- 🔑 **Works without kbagent too**: show, validate, CRUD and push run on the tested `scripts/metastore.py` with only a Storage API token
+- 🎯 **Real FQNs**: a dataset's `fqn` is its table's Storage location, so linked buckets and BigQuery work
+- 📦 **One push path**: `metastore.py bundle` + `kbagent semantic-layer import` push `/sl-build` and powerbi-to-sl models, glossary and constraints included
+- 🔄 **Cascade rename**: editing a metric name updates it in place (`PATCH`) and updates every constraint that references it
 - ✅ **Deep validation**: phantom field and type-mismatch checks against actual Snowflake schemas
 - 🏗️ **Greenfield wizard**: `sl-build` does full schema discovery → SQL analysis → generate → validate → push
-- 🌐 **Multi-cloud**: supports GCP, AWS, and Azure stacks
+- 🌐 **Multi-cloud**: supports GCP, AWS, and Azure stacks; an unknown host fails instead of falling back to a default stack
 
 **[→ View sl-toolkit Plugin Documentation](./plugins/sl-toolkit/README.md)**
 

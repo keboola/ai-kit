@@ -44,5 +44,5 @@ is published here but lives in another repo:
 
 - Scripts must detect their own location using `SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"` and derive `SKILL_DIR="$(dirname "$SCRIPT_DIR")"`
 - Scripts run from the user's **project root**, never from the skill directory
-- SKILL.md must include a "Working Directory Context" section stating this clearly
+- A SKILL.md whose skill ships a `scripts/` directory must include a "Working Directory Context" section stating this clearly (enforced by Tier 0)
 - Scripts that need a git repo should validate with `git rev-parse --is-inside-work-tree`

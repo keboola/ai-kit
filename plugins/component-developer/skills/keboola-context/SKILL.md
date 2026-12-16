@@ -1,13 +1,6 @@
 ---
 name: keboola-context
-description: >
-  Keboola platform context — automatically load this whenever working on any Keboola Python
-  component task (developing, testing, debugging, reviewing, schema design). Contains
-  platform-level knowledge about how the Keboola Connection platform executes components,
-  manages configuration, handles state, and runs jobs. This is not about code patterns —
-  it is about platform behaviour that affects how code should be written and tested.
-  Always pull this before making decisions about config structure, row handling, state,
-  parallelism, or test data layout.
+description: "Use when a Keboola Python component task depends on how the platform runs components rather than on the code: how config.json and input tables reach the container (KBC_DATADIR layout), what happens to the state file and outputs when a job fails or is retried, configuration rows and per-row state, row parallelism, test data layout for row-based components, or querying Keboola telemetry (connection details, key tables, stack names, anonymization). Not a general guide to writing components (develop-component)."
 ---
 
 # Keboola Platform Context

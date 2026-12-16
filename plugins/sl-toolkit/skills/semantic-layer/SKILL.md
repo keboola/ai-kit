@@ -1,13 +1,6 @@
 ---
 name: semantic-layer
-description: >-
-  Semantic layer reference for Keboola. Auto-loads when the user mentions:
-  semantic layer, semantic model, SL, metastore, semantic-metric, semantic-dataset,
-  semantic-relationship, semantic-glossary, semantic-constraint,
-  inspect model, validate model, threshold constraints, metric sql, model entities,
-  add dataset, create metric, update metric, delete metric, remove constraint.
-  Provides API reference, payload shapes, CRUD procedures, validation rules, and
-  operational gotchas so Claude can work with the metastore directly.
+description: "Use when creating, inspecting, validating or changing a Keboola semantic layer model in the metastore: semantic datasets, metrics (metric SQL), relationships, glossary terms and threshold constraints. Covers the metastore API, payload shapes, CRUD and validation rules. Not for row/column-level security (rls-policies), for migrating a Power BI model (powerbi-to-sl), or for querying an existing semantic layer from a data app (semantic-layer-usage)."
 ---
 
 # Semantic Layer — Reference
@@ -15,139 +8,78 @@ description: >-
 Use the commands in this plugin for structured operations:
 `/sl-show` · `/sl-validate` · `/sl-build`
 
-For **add / edit / remove** operations, work conversationally — this skill provides
-the full CRUD procedures below. No slash command needed.
+For **add / edit / remove** operations, work conversationally (below). No slash command needed.
+
+## Working Directory Context
+
+Run every command from the **user's project root**. `scripts/metastore.py` is called as
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/semantic-layer/scripts/metastore.py" …` (written `MS`
+below). It writes only where you point it (`--out`), never into the skill directory.
 
 ---
+
+## Two clients, one rule
+
+| kbagent installed (`command -v kbagent`) | No kbagent |
+|---|---|
+| `kbagent --json semantic-layer …` (alias `sl`) does every metastore call. `MS` only does local work: `validate --file`, `schemas`, `bundle`. | `MS` calls the metastore itself with `KBC_TOKEN` + `KBC_STACK_URL`. |
+
+Never mix them for one task, and never read kbagent's config file for a token: kbagent never
+prints one, and it holds browser-login projects that have no Storage token at all.
 
 ## Auth & Setup
 
-Resolve `TOKEN`, `STACK`, and `METASTORE` using this fallback chain — stop at the first that works:
+**With kbagent.** List projects with `kbagent --json project list` and pass `--project ALIAS`
+to every command. Use the alias the user names, the only one if there is one, otherwise ask.
+**Never auto-select among several.** A user with only a Storage API token can still use
+kbagent without registering it: prefix each command with
+`KBAGENT_PROJECT_FROM_ENV=1 KBC_TOKEN=… KBC_STORAGE_API_URL=https://connection…` and pass
+`--project __env__`.
 
-**1. Environment variables** (no kbagent needed):
-```python
-import re, os
-token     = os.environ.get('KBC_TOKEN', '')
-stack_url = os.environ.get('KBC_STACK_URL') or os.environ.get('KBC_URL', '')
-if token and stack_url:
-    m      = re.search(r'connection\.([\w-]+)\.(gcp|aws|azure)\.keboola\.com', stack_url)
-    region = m.group(1) if m else 'us-east4'
-    cloud  = m.group(2) if m else 'gcp'
-    TOKEN     = token
-    STACK     = f'https://connection.{region}.{cloud}.keboola.com'
-    METASTORE = f'https://metastore.{region}.{cloud}.keboola.com'
-```
+**Without kbagent.** Set `KBC_TOKEN` + `KBC_STACK_URL` (or `KBC_URL`); if they are missing, ask
+the user for a **Storage API token** (Keboola UI → Settings → API Tokens) and the
+**connection URL** (e.g. `connection.eu-central-1.keboola.com`). `MS whoami` prints the stack,
+the metastore URL and the project id. The metastore host is the connection host with
+`connection.` swapped for `metastore.` on every cloud (`connection.keboola.com` →
+`metastore.keboola.com`); any other host is an error, not a guess.
 
-**2. kbagent config file** (if kbagent is installed):
-```python
-import json, re, os
-cfg_path = os.path.expanduser('~/Library/Application Support/keboola-agent-cli/config.json')
-if os.path.exists(cfg_path):
-    cfg = json.load(open(cfg_path))
-    for alias in sorted(cfg['projects']): print(alias)  # list for user to pick
-    p      = cfg['projects'][PROJECT]   # PROJECT = alias chosen by user from list above
-    m      = re.search(r'connection\.([\w-]+)\.(gcp|aws|azure)\.keboola\.com', p['stack_url'])
-    region = m.group(1) if m else 'us-east4'
-    cloud  = m.group(2) if m else 'gcp'
-    TOKEN     = p['token']
-    STACK     = f'https://connection.{region}.{cloud}.keboola.com'
-    METASTORE = f'https://metastore.{region}.{cloud}.keboola.com'
-```
-
-**3. Ask the user** (fallback when neither above works):
-Ask for:
-- **Storage API token** — Keboola UI → Settings → API Tokens
-- **Connection URL** — e.g. `connection.europe-west3.gcp.keboola.com`
-
-Derive STACK and METASTORE from the region and cloud in the connection URL.
-
-Once resolved: `H = {'X-StorageAPI-Token': TOKEN, 'Content-Type': 'application/json'}`
-
-> kbagent is **not required** for CRUD operations or `/sl-show`/`/sl-validate`.
-> It is only needed for `/sl-build` (schema + SQL discovery) and `/sl-validate --deep`
-> (phantom-field checks against Snowflake).
+`/sl-build` discovery (tables, columns, SQL, value probes) needs kbagent.
 
 ---
 
-## API Primitives
+## Commands
 
-```python
-import urllib.request, json
+`kbagent` rows read `kbagent --json semantic-layer <cmd> --project ALIAS`; `--model` takes a
+model name or UUID and may be left out when the project has one model. Each prints kbagent's
+JSON envelope (`status`, `data`, or `error`).
 
-def api_get(path):
-    req = urllib.request.Request(f"{METASTORE}{path}", headers={'X-StorageAPI-Token': TOKEN})
-    return json.loads(urllib.request.urlopen(req, timeout=15).read()).get('data', [])
+| Task | With kbagent | Without kbagent (`MS`) |
+|---|---|---|
+| List models | `model list` | `models` |
+| All items of a model | `show --model M [--type metric\|dataset\|relationship\|glossary\|constraint]` | `show --model UUID [--type …]` |
+| Validate a model | `validate --model M [--deep]` | `validate --model UUID` |
+| Validate a local model file | `MS validate --file MODEL [--schemas SCHEMAS.json]` | same |
+| Columns + `sql_path` of tables | `MS schemas [TABLE_ID…] [--file MODEL] --project ALIAS --out SCHEMAS.json` | — |
+| Create a model | `model create --name N --sql-dialect Snowflake\|BigQuery [--description D]` | `create-model --name N --dialect …` |
+| Push a model file or directory | `MS bundle --file MODEL --schemas SCHEMAS.json --out IMPORT.json`, then `import --model M --file IMPORT.json [--dry-run] [--overwrite]` | `push --file MODEL [--model UUID]` |
+| Add one item | see **Add an entity** | `create <type> --model UUID --data JSON\|@file` |
+| Edit an item | `edit <type> --name NAME --new-… [--yes]` (glossary: `--term T --new-term`/`--new-definition`) | `update <type> <id-or-name> --model UUID --data JSON --dry-run`, then without `--dry-run` |
+| Remove an item | `remove <type> --name NAME --yes` (glossary: `--term T`), after the user confirms | `delete <type> <id-or-name> --model UUID --dry-run`, then without |
+| Back up everything | `export --model M -o FILE` | `snapshot --out DIR` |
 
-def api_post(path, body):
-    req = urllib.request.Request(
-        f"{METASTORE}{path}", json.dumps(body).encode(), H, method='POST')
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read())
+`MODEL` is a `/sl-build` model file (`{"name", "description", "sql_dialect", "datasets": [...],
+"metrics": [...], "relationships": [...], "glossary": [...], "constraints": [...]}`) or a
+powerbi-to-sl output directory (`semantic-model.json` plus one folder per type). `<type>` is
+`dataset`, `metric`, `relationship`, `glossary` or `constraint`.
 
-def api_patch(path, body):
-    req = urllib.request.Request(
-        f"{METASTORE}{path}", json.dumps(body).encode(), H, method='PATCH')
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read())
+`MS` exits 1 on bad input, 2 on an API or environment error (also when some pushed items
+failed; the JSON lists them) and 3 when `validate` found errors. kbagent's `import` reports
+`created`, `skipped`, `overwritten` and `failed` per type; any `failed` entry is a failure.
 
-def api_delete(path):
-    req = urllib.request.Request(f"{METASTORE}{path}", headers=H, method='DELETE')
-    urllib.request.urlopen(req, timeout=15)
-
-def db_name():
-    """Resolve Snowflake DB for the current project: KEBOOLA_<projectId>.
-    Caches to /tmp/sl_db_name.txt for the run. Falls back to 'KEBOOLA' on failure."""
-    import sys
-    cache = '/tmp/sl_db_name.txt'
-    if os.path.exists(cache):
-        return open(cache).read().strip()
-    try:
-        req = urllib.request.Request(f"{STACK}/v2/storage/tokens/verify",
-                                      headers={'X-StorageApi-Token': TOKEN})
-        pid = json.loads(urllib.request.urlopen(req, timeout=15).read())['owner']['id']
-        name = f'KEBOOLA_{pid}'
-    except Exception as e:
-        print(f"⚠ db_name resolve failed ({e}); falling back to KEBOOLA", file=sys.stderr)
-        name = 'KEBOOLA'
-    open(cache, 'w').write(name)
-    return name
-```
-
-**Endpoints:**
-```
-GET    /api/v1/repository/{type}       → {"data": [...]}
-POST   /api/v1/repository/{type}       → {"data": {item}}
-PATCH  /api/v1/repository/{type}/{id}  → {"data": {item}}   # in-place update
-DELETE /api/v1/repository/{type}/{id}
-```
-
-**Types:** `semantic-model` · `semantic-dataset` · `semantic-metric` ·
-`semantic-relationship` · `semantic-glossary` · `semantic-constraint`
-
-**Filtering by model:** use `i.get('attributes', {}).get('modelUUID') == UUID`
-on the returned list — the `?modelId` query param is unreliable.
-
-**POST envelope (all types except semantic-model):**
-```json
-{
-  "name": "<item name or term>",
-  "data": { ...item fields..., "modelUUID": "<UUID>" },
-  "branch": "main",
-  "schemaVersion": "1.0.0",
-  "scope": "project"
-}
-```
-
-**POST envelope for semantic-model:**
-```json
-{
-  "name": "<model name>",
-  "data": { "name": "<model name>", "description": "...", "sql_dialect": "Snowflake" },
-  "branch": "main",
-  "schemaVersion": "1.0.0",
-  "scope": "project"
-}
-```
+`MS push` and `MS create` wrap each item in the metastore's POST envelope (`name`, `data` with
+`modelUUID`, `branch: main`, `schemaVersion: 1.0.0`, `scope: project`) and filter list results
+by `modelUUID` themselves, because the `?modelId` query parameter is unreliable. `--data` takes
+the item fields below, not the envelope.
 
 ---
 
@@ -171,18 +103,13 @@ on the returned list — the `?modelId` query param is unreliable.
 }
 ```
 
-**FQN** — split tableId on last dot only; first segment is the project-specific Snowflake DB:
-```python
-def fqn(tid, db):
-    t = tid.split('.')
-    return f'"{db}"."{".".join(t[:-1])}"."{t[-1]}"'
-# fqn("out.c-gold.FACT_REVENUE", db_name())
-# → "KEBOOLA_293"."out.c-gold"."FACT_REVENUE"
-```
-Resolve the DB once per run via `db_name()` (defined in API Primitives above) — it queries
-the storage token-verify endpoint and caches `KEBOOLA_<projectId>` to `/tmp/sl_db_name.txt`.
-**Never hardcode `KEBOOLA`** — real projects use `KEBOOLA_<projectId>` (e.g. `KEBOOLA_293`)
-and a bare `KEBOOLA` reference will fail at Snowflake query time.
+**FQN** — the table's warehouse location, built from its bucket's Storage `backendPath`:
+`"<DB>"."<schema>"."<table>"` on Snowflake, `` `<dataset>`.`<table>` `` on BigQuery (with the GCP
+project in front when Storage reports one). A **linked bucket** points at the source project's
+database, so never build the FQN from the project id. kbagent's `storage table-detail` (and so
+`MS schemas`) returns it as `sql_path`; `MS bundle` and `MS push` fill `fqn` in from it and
+refuse a table that has none. `kbagent semantic-layer validate --deep` reports a stored `fqn`
+that no longer matches (`FQN_MISMATCH`).
 
 **Field roles:**
 - `PK_*/FK_*` → `key`
@@ -255,7 +182,7 @@ and a bare `KEBOOLA` reference will fail at Snowflake query time.
   "name": "net_margin_critical",
   "constraintType": "range",
   "metrics": ["Net Profit Margin"],
-  "ruleExpression": { "bounds": { "min": -2.0, "max": 0.05 } },
+  "rule": "Net Profit Margin >= -2.0 AND Net Profit Margin <= 0.05",
   "severity": "error"
 }
 ```
@@ -263,7 +190,12 @@ and a bare `KEBOOLA` reference will fail at Snowflake query time.
 - Encode 4-level health bands in the **name suffix**: `_critical` / `_warning` / `_healthy` / `_review`
 - Downstream pipelines parse the suffix; `severity` is secondary
 - `metrics[]` must contain **exact metric names** — any mismatch creates orphan FKs in DIM_METRIC_THRESHOLD
-- `bounds`: omit `max` for open-ended upper bound (store as NULL downstream, never as 0)
+- `rule` is a **string** expression over the metric names (`profit <= revenue`). The metastore
+  rejects any key it does not know, so an object such as `ruleExpression: {bounds: …}` fails
+  with a bare `422 Validation failed`. For an open-ended range write only the lower bound
+  (`Net Profit Margin >= 0.15`), never an upper bound of 0
+- `constraintType`: `inequality`, `equality`, `range`, `composition`, `exclusion`, `temporal` or
+  `conditional`; `name` matches `^[a-z][a-z0-9_]*$`
 
 ---
 
@@ -280,6 +212,7 @@ When checking a model, flag these as errors:
 - **SUM ON PCT** — `SUM(...)` where column name contains `PCT`
 - **DUPLICATES** — duplicate `name` within datasets/metrics/relationships, or `term` in glossary
 - **CONSTRAINT ORPHAN** — constraint `metrics[]` entry has no matching semantic-metric name
+- **CONSTRAINT RULE** — constraint has no `rule` string (checked by `MS validate --file`)
 
 Warn (non-blocking):
 - Constraint name lacks `_critical/_warning/_healthy/_review` suffix
@@ -288,100 +221,39 @@ Warn (non-blocking):
 
 ## CRUD Operations
 
-Use these procedures when the user asks to add, edit, or remove model entities conversationally.
-Always resolve TOKEN, METASTORE, and MODEL_UUID first (see Auth & Setup above).
+Resolve the project and model first. Before any write, back the model up (`export` /
+`MS snapshot`).
 
 ### Add an entity
 
-Build the payload using the shapes above. Show the user the payload before POSTing.
-**All CRUD blocks assume `api_get`/`api_post`/`api_delete` from API Primitives are defined.**
-
-```python
-import urllib.error
-
-TYPE = 'semantic-metric'   # replace with actual type
-ITEM = { }                 # replace with actual payload
-
-body = {
-    "name": ITEM.get('name') or ITEM.get('term'),
-    "data": {**ITEM, "modelUUID": MODEL_UUID},
-    "branch": "main", "schemaVersion": "1.0.0", "scope": "project"
-}
-try:
-    r = api_post(f"/api/v1/repository/{TYPE}", body)
-    print(f"✓ Created {r['data']['id']}")
-except urllib.error.HTTPError as e:
-    print(f"✗ {e.code}: {e.read().decode()[:300]}")
-```
-
-**Before adding a constraint** — verify every name in `metrics[]` is an existing semantic-metric
-or the constraint will create orphan FKs in downstream DIM_METRIC_THRESHOLD tables.
+Build the payload from the shapes above and show it to the user. With kbagent, put it in a
+small model file (for example `{"datasets": [ … ]}`) and push it like a full model: `MS bundle`,
+then `import` into the existing model. kbagent's single-item `add` commands take only flags
+(no dataset `fields`), so they do not fit hand-built payloads. Without kbagent, use `MS create`.
+For a constraint, every name in `metrics[]` must be an existing semantic-metric (`MS validate
+--file` and `MS create` check it): a missing name becomes an orphan FK in downstream
+`DIM_METRIC_THRESHOLD`.
 
 ### Edit an entity
 
-**Edit in place with `PATCH`.** Send only the fields that change — the object keeps its UUID and
-gains a revision, so history is preserved and anything referencing it by UUID stays valid.
-Always show the diff to the user and get confirmation before proceeding.
+Show the user the plan first: the current values, the changes and, for a metric rename, the
+constraints it will update and the `CODE_METRIC` change. Run the write only after they confirm.
 
-```python
-import urllib.error, re
+- With kbagent: `edit <type> --name NAME --new-…` (a glossary term: `--term T` with
+  `--new-term` / `--new-definition`) updates in place; a metric rename also
+  updates every constraint that names it (`--yes` skips its prompt, so pass it only after the
+  user confirmed). To change fields `edit` has no flag for (a dataset's `fields`, for example),
+  `export` the model, change the item in a model file, and `import --overwrite` it.
+- Without kbagent: `MS update … --dry-run` prints that plan; run it again without `--dry-run`.
 
-# 1. Fetch and find item
-TYPE = 'semantic-metric'   # replace with actual type
-all_items = api_get(f"/api/v1/repository/{TYPE}")
-items  = [i for i in all_items if i.get('attributes', {}).get('modelUUID') == MODEL_UUID]
-target = next((i for i in items
-               if i['attributes'].get('name','').lower() == TARGET_NAME.lower()), None)
-if not target:
-    print("Not found. Available:", [i['attributes'].get('name') for i in items])
+A metric rename updates the constraints' `metrics[]`, **not their `rule` text**, which still
+names the old metric. Show those rules in the plan and, after the rename, update each one
+(`edit constraint --name C --new-rule "…"` / `MS update constraint C --data '{"rule": "…"}'`).
 
-# 2. Decide the change (a partial patch — not the whole object)
-OLD_NAME = target['attributes'].get('name', '')
-CHANGES  = {}                       # e.g. {'sql': '<new sql>'} or {'name': 'Total Revenue'}
-NEW_NAME = CHANGES.get('name', OLD_NAME)
-
-# 3. If renaming a metric — find constraints to cascade-update
-is_rename = TYPE == 'semantic-metric' and NEW_NAME != OLD_NAME
-affected_constraints = []
-if is_rename:
-    all_c = api_get("/api/v1/repository/semantic-constraint")
-    affected_constraints = [
-        c for c in all_c
-        if c.get('attributes', {}).get('modelUUID') == MODEL_UUID
-        and OLD_NAME in (c.get('attributes', {}).get('metrics') or [])
-    ]
-    old_code = re.sub(r"[^A-Z0-9]+", "_", OLD_NAME.upper())
-    new_code = re.sub(r"[^A-Z0-9]+", "_", NEW_NAME.upper())
-    print(f"CODE_METRIC: {old_code} → {new_code}  ⚠ update any pipeline SQL joining on this key")
-    if affected_constraints:
-        print(f"Constraints to auto-update: {[c['attributes']['name'] for c in affected_constraints]}")
-
-# 4. PATCH in place. Include `name` at the envelope top level only when it changed,
-#    so the metastore's own `meta.name` stays in sync with the payload.
-body = {"data": CHANGES}
-if is_rename or 'term' in CHANGES:
-    body["name"] = CHANGES.get('name') or CHANGES.get('term')
-try:
-    r = api_patch(f"/api/v1/repository/{TYPE}/{target['id']}", body)
-    print(f"✓ Updated {r['data']['id']} (revision {r['data'].get('meta', {}).get('revision')})")
-except urllib.error.HTTPError as e:
-    # Nothing was deleted, so there is nothing to roll back — the object is untouched.
-    print(f"✗ PATCH failed ({e.code}): {e.read().decode()[:300]}")
-    raise
-
-# 5. Cascade constraint updates on rename — also in place
-for c in affected_constraints:
-    metrics = [NEW_NAME if m == OLD_NAME else m for m in (c['attributes'].get('metrics') or [])]
-    try:
-        api_patch(f"/api/v1/repository/semantic-constraint/{c['id']}", {"data": {"metrics": metrics}})
-        print(f"  ✓ Constraint updated: {c['attributes']['name']}")
-    except urllib.error.HTTPError as e:
-        print(f"  ✗ {c['attributes']['name']}: {e.code}")
-```
-
-> **Do not edit by DELETE + POST.** It destroys the object's UUID and revision history, breaks
-> anything referencing it by UUID, and opens a window where the layer is missing an object if the
-> POST fails. `PATCH` has none of those problems.
+Both send an in-place update: the object keeps its UUID and gains a revision, so history
+survives and references by UUID stay valid. **Do not edit by DELETE + POST**: it mints a new
+UUID, resets revision history, breaks references to the old UUID and leaves the layer missing
+the object if the POST fails.
 
 > **⚠ Dataset/relationship renames** are not cascaded. Renaming a dataset's *semantic name* is
 > safe. Changing its `tableId` breaks all metrics and relationships pointing to it — coordinate
@@ -389,26 +261,9 @@ for c in affected_constraints:
 
 ### Remove an entity
 
-Always confirm with the user before deleting. For metrics, check constraint references first.
-
-```python
-TYPE = 'semantic-metric'   # replace with actual type
-# (find target same as Edit step 1 above)
-
-# Check constraint references before deleting a metric
-if TYPE == 'semantic-metric':
-    all_c = api_get("/api/v1/repository/semantic-constraint")
-    refs = [c['attributes']['name'] for c in all_c
-            if target['attributes']['name'] in (c.get('attributes', {}).get('metrics') or [])]
-    if refs:
-        print(f"⚠ Constraints referencing this metric: {refs}")
-        print("Deleting will create orphan entries in downstream DIM_METRIC_THRESHOLD.")
-        # Ask user to confirm before continuing
-
-# Delete
-api_delete(f"/api/v1/repository/{TYPE}/{target['id']}")
-print(f"✓ Deleted: {target['attributes'].get('name')}")
-```
+For a metric, list the constraints that name it first (`show --type constraint`, or `MS
+delete … --dry-run`). Tell the user, and delete only after they confirm (`remove … --yes` /
+`MS delete` without `--dry-run`).
 
 ---
 
@@ -428,18 +283,8 @@ surface only as a generic "Validation failed", so they are easy to misdiagnose. 
 project's real backend from the stack rather than assuming Snowflake.
 
 **modelUUID differs per project** — dev and prod have different UUIDs for the same
-logical model. When promoting, fetch the target project's model list to find its UUID,
-then replace `modelUUID` on each item before POSTing.
+logical model. `kbagent semantic-layer promote --from-project A --to-project B` copies a model
+and rewrites `modelUUID`; `import --model` does the same for a file.
 
-**Snapshot before destructive changes:**
-```python
-for t in ['semantic-metric','semantic-dataset','semantic-glossary',
-          'semantic-constraint','semantic-relationship']:
-    json.dump(api_get(f'/api/v1/repository/{t}'),
-              open(f'/tmp/sl_backup_{t}.json','w'), indent=2)
-```
-
-**Edit with PATCH, never DELETE + POST** — `PATCH /api/v1/repository/{type}/{id}` updates in place,
-preserving the object's UUID and bumping its revision. Deleting and re-posting mints a new UUID,
-resets revision history, breaks anything referencing the old UUID, and can leave the layer missing
-an object if the POST fails.
+**Back up before destructive changes** — `kbagent … export` or `MS snapshot --out DIR` saves
+every item; the metastore has no undo.

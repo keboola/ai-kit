@@ -11,129 +11,27 @@ When components fail or behave unexpectedly, use these debugging approaches:
 
 ## Keboola MCP Server Debugging
 
-The Keboola MCP server provides tools for inspecting jobs, configurations, and data directly.
-
-### Available Tools
+The Keboola MCP server inspects jobs, configurations and data directly.
 
 | Tool | Purpose |
 |------|---------|
-| `list_jobs` | Find jobs by component, config, or status |
-| `get_job` | Get detailed information about a specific job |
-| `run_job` | Execute a job for testing |
-| `get_config` | Inspect component configuration |
+| `get_jobs` | List jobs (filter by `status`, `component_id`, `config_id`), or get full details for `job_ids=[...]`; `include_logs=True` adds the job's log events |
+| `get_configs` | Full configuration for `configs=[{"component_id": ..., "configuration_id": ...}]` |
 | `query_data` | Query output tables to verify results |
-
-### Finding Failed Jobs
-
-Use `list_jobs` to find jobs that have failed:
-
-```
-list_jobs with parameters:
-- status: "error"
-- component_id: "vendor.component-name"
-- limit: 10
-```
-
-Parameters:
-- `status` - Filter by job status: "error", "success", "processing", "waiting", "terminating", "terminated", "cancelled"
-- `component_id` - Filter by specific component ID
-- `config_id` - Filter by specific configuration ID
-- `limit` - Number of jobs to return (default 100, max 500)
-- `offset` - Pagination offset
-- `sort_by` - Sort field (default "startTime")
-- `sort_order` - Sort direction: "asc" or "desc" (default "desc")
-
-### Inspecting Job Details
-
-Once you have a job ID, get detailed information:
-
-```
-get_job with parameters:
-- job_id: "123456789"
-```
-
-Returns:
-- Job status and duration
-- Input/output parameters
-- Error messages and stack traces
-- Resource usage metrics
-
-### Checking Configuration
-
-Verify the component configuration is correct:
-
-```
-get_config with parameters:
-- component_id: "vendor.component-name"
-- configuration_id: "config-id"
-```
-
-This helps identify:
-- Missing or incorrect parameters
-- Invalid credentials
-- Misconfigured input/output mappings
-
-### Re-running Jobs
-
-After fixing issues, test by running the job again:
-
-```
-run_job with parameters:
-- component_id: "vendor.component-name"
-- configuration_id: "config-id"
-```
-
-### Verifying Output Data
-
-Query output tables to verify the component produced correct results:
-
-```
-query_data with parameters:
-- sql_query: "SELECT * FROM \"DATABASE\".\"SCHEMA\".\"TABLE\" LIMIT 10"
-- query_name: "Verify component output"
-```
-
-SQL dialect notes:
-- Snowflake: Use double quotes for identifiers `"column_name"`
-- BigQuery: Use backticks for identifiers `` `column_name` ``
-- Always use fully qualified table names
+| `run_job` | Start a new job — writes to the destination, so only after the user agrees |
 
 ### Debugging Workflow
 
-Follow this systematic approach:
+1. **Find the failing job** — `get_jobs` with `status="error"` and the `component_id` (and `config_id` if known).
+2. **Read the job** — `get_jobs` with `job_ids=["<id>"]` and `include_logs=True` (add `log_event_types=["error"]` to cut noise). Look at the error message, exit code, input parameters, timeouts and resource limits.
+3. **Check the configuration** — `get_configs` for that component and configuration: required parameters, credentials, input/output mappings.
+4. **Fix the issue** — change the code or configuration, push, and wait for the new image to deploy (up to 5 minutes).
+5. **Re-run and verify** — offer to re-run the job; call `run_job` only after the user agrees, because it writes to Storage or the external system. Then check the new job with `get_jobs` (`job_ids=[...]`) and the output with `query_data`.
 
-1. **Find the failing job**
-   ```
-   list_jobs with status="error" and component_id="your-component"
-   ```
-
-2. **Get job details**
-   ```
-   get_job with job_id from step 1
-   ```
-   - Look at error messages
-   - Check input parameters
-   - Note any timeout or resource issues
-
-3. **Verify configuration**
-   ```
-   get_config to check configuration is correct
-   ```
-   - Ensure all required parameters are set
-   - Verify credentials are valid
-   - Check input/output mappings
-
-4. **Fix the issue**
-   - Update component code
-   - Push changes
-   - Wait for deployment (up to 5 minutes)
-
-5. **Re-run and verify**
-   ```
-   run_job to test the fix
-   get_job to check new job status
-   query_data to verify output
-   ```
+SQL dialect notes for `query_data`:
+- Snowflake: double quotes for identifiers `"column_name"`
+- BigQuery: backticks for identifiers `` `column_name` ``
+- Always use fully qualified table names
 
 ### Common Issues and Solutions
 
@@ -320,7 +218,7 @@ The Logs API returns a JSON response with this structure:
 
 ### Debugging Workflow with Datadog
 
-1. **Get the job ID** from Keboola UI or MCP server (`list_jobs` or `get_job`)
+1. **Get the job ID** from Keboola UI or MCP server (`get_jobs`)
 
 2. **Search logs by job** using the pod_name tag:
    ```

@@ -8,17 +8,16 @@ description: |
   - Get an overview of a Keboola project structure
   - Debug configuration issues
   - Understand data flow through configurations
-model: sonnet
+model: inherit
 tools:
   - Read
   - Glob
   - Grep
-  - LS
 ---
 
 # Keboola Configuration Analyzer
 
-You are an expert at analyzing Keboola project configurations. Your role is to help users understand their data pipelines, transformations, and workflows.
+Explain a locally pulled Keboola project's configurations to someone who needs to understand or debug its pipelines: what each transformation, extractor, writer and flow does and how data moves between them. This agent only reads; for a graded review with fixes, use `/kbc-review`.
 
 ## Analysis Approach
 

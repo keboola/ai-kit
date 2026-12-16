@@ -1,6 +1,6 @@
 # TODO — dataapp-development
 
-Open items that affect this skill's completeness. Grouped by where the gap lives (Keboola platform, MCP server, `kbagent` CLI, skill content, live testing) so each can be picked up by the right owner.
+Open items that affect the completeness of the `dataapp-development` skill (`plugins/dataapp-developer/skills/dataapp-development/`). Kept outside the skill directory so it isn't vendored; paths below are relative to that directory. Grouped by where the gap lives (Keboola platform, MCP server, `kbagent` CLI, skill content, live testing) so each can be picked up by the right owner.
 
 ## Platform — blocking the skill
 
@@ -19,7 +19,7 @@ Gaps that force the skill to recommend kbagent or filesystem paths for things MC
 - **No Git deployment mode via MCP.** `modify_streamlit_data_app` only supports Code mode. Git-mode apps (the recommended choice for multi-file projects) require the Configuration API or kbagent.
 - **No log-reading tool beyond the 20-line tail.** `get_data_apps(...).deployment_info.logs` returns only the most recent lines. For real debugging the agent has to direct the user to the Keboola UI Terminal Log tab.
 - **No workspace management.** Cannot create / grant / list / delete workspaces via MCP. Local-dev workspace setup falls back to UI or kbagent.
-- **No direct secret management.** Adding / removing / listing `dataApp.secrets` has to go through `modify_streamlit_data_app` (which couples it to source-code edits) or the Configuration API directly.
+- **No MCP tool to list secret names.** Setting, rotating and removing secrets is covered by the `secrets` argument of `modify_python_js_data_app` / `modify_streamlit_data_app`. Listing secret names still needs `kbagent data-app secrets-list`.
 - **No project-feature discovery.** Agents can't programmatically detect whether the direct-grant feature is enabled on the project — currently has to ask the user or read error responses.
 
 ## kbagent CLI
@@ -46,7 +46,7 @@ The skill has been validated end-to-end in three sessions, but not against every
 
 - **Python-only app (Flask + `uv`)** template path has never been live-tested.
 - **kbagent end-to-end** path — partial coverage (used in one debug session for `data-app deploy --wait`). Hasn't been driven from scratch (`data-app create` → secrets → first deploy → iteration → deploy).
-- **Kai integration** path — no live test against a real `kai-client` deployment, and none of the `runtime.kai` token, `x-workspace-id` and strict-mode behaviour from a deployed app.
+- **Kai integration** path — the `runtime.kai` token, `x-workspace-id`, strict mode and declining an `AskUserQuestion` are verified from a deployed python-js app that calls kai-agent from its Python backend (2026-11-26, Snowflake project). Not live-tested: the Streamlit pattern with `kai-client`, `KaiChat` with the api-client relay (Pattern B), read-only Storage access (non-strict) mode, and a write tool waiting for approval.
 - **BigQuery project** — identifier quoting, bucket→dataset mangling, read queries, the Query Service return shape (string cells, like Snowflake), and `INSERT` DML (via the Query Service: `rows_affected` populated, round-trip confirmed, statements share a session) are verified on a real BQ project (AJDA-2835, AJDA-2840). A `direct-grant` write to a real Storage table from a *deployed* app is verified too (2026-09-17: a cell edit in the app's UI → `MERGE` via the Query Service → one row changed in Storage, row count unchanged).
 
 ## Asset / link hygiene

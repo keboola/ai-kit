@@ -202,7 +202,7 @@ df = query_data('SELECT * FROM "KBC_REGION_PROJID"."in.c-main"."customers" LIMIT
 st.dataframe(df)
 ```
 
-**On Snowflake, always use the full fully-qualified name** — `"<DATABASE>"."<BUCKET>"."<TABLE>"`. Get the exact string from `mcp__keboola__get_table`'s `fully_qualified_name` field (or the equivalent `fqn` field returned by other MCP tools). The database prefix is required: without it, the session default database only sees in-project tables, so any Data Catalog (cross-project linked) tables fail to resolve. Data apps always run in the production branch, so the FQN you get from MCP against main is the right one for the deployed app.
+**On Snowflake, always use the full fully-qualified name** — `"<DATABASE>"."<BUCKET>"."<TABLE>"`. Get the exact string from `mcp__keboola__get_tables`' `fully_qualified_name` field (with the table in `table_ids`) (or the equivalent `fqn` field returned by other MCP tools). The database prefix is required: without it, the session default database only sees in-project tables, so any Data Catalog (cross-project linked) tables fail to resolve. A null `fully_qualified_name` means the table cannot be queried from this project — on BigQuery that is every alias table linked from another project; say so instead of building an FQN by hand. Data apps always run in the production branch, so the FQN you get from MCP against main is the right one for the deployed app.
 
 On **BigQuery** the identifier syntax and dataset names differ — backticks, and the bucket's `in`/`out` stage stays inside the single mangled dataset name (e.g. `in_c_main`), never a separate segment. See "BigQuery SQL dialect" below before writing any query.
 
@@ -305,7 +305,7 @@ SELECT * FROM `out_c_Test_Data___Customers_Products_Orders`.`customers` LIMIT 10
 
 Only the **dataset** (bucket) name is mangled — the **table** name keeps its original form. A table named `cashier-data` stays `cashier-data`; it just needs backticks because of the hyphen.
 
-**Find the exact names without deriving them by hand.** Open the table in **Storage** → **Overview** tab; it shows the **Dataset Name** (the bucket's BigQuery dataset, e.g. `in_c_shared_bucket`) and the **Table Name** to use in your queries. If the app needs to discover names dynamically at runtime, query `INFORMATION_SCHEMA.SCHEMATA` to list the datasets the workspace can see (not on a workspace governed by row-level security, which refuses it; see "Row-level security" below). (`mcp__keboola__get_table`'s `fully_qualified_name`/`fqn` is Snowflake-style — on BigQuery, prefer Storage → Overview or translate by the two rules above.)
+**Find the exact names without deriving them by hand.** Open the table in **Storage** → **Overview** tab; it shows the **Dataset Name** (the bucket's BigQuery dataset, e.g. `in_c_shared_bucket`) and the **Table Name** to use in your queries. If the app needs to discover names dynamically at runtime, query `INFORMATION_SCHEMA.SCHEMATA` to list the datasets the workspace can see (not on a workspace governed by row-level security, which refuses it; see "Row-level security" below). (`mcp__keboola__get_tables`' `fully_qualified_name`/`fqn` is Snowflake-style — on BigQuery, prefer Storage → Overview or translate by the two rules above.)
 
 ### Alternative: Storage API workspace-query endpoint (BigQuery)
 
@@ -745,7 +745,7 @@ Refused:
 
 **An existing Node app.** An app built before `@keboola/api-client/sdk/dataAppServer` queries with only its Storage token, so once row-level security is on, every query it makes is refused (403 `Row-level security does not allow this query`) even for a signed-in user. Move it over:
 
-1. `@keboola/api-client` `^53.0.0` in `package.json`, `server/kbcQuery.ts` from the template, the two `app.use` lines in `server/index.ts`; delete an old `server/userToken.ts`.
+1. `@keboola/api-client` at the template's version in `package.json`, `server/kbcQuery.ts` from the template, the two `app.use` lines in `server/index.ts`; delete an old `server/userToken.ts`.
 2. Check what the old `runQuery` returned. Apps from the template since 2026-10-12 got the same typed records with lower-case keys, so their callers stay as they are. Older apps got string cells (or had no `kbcQuery.ts` and call Query Service themselves): convert those callers, and drop casts such as `Number(row.TOTAL)` the SDK now does.
 3. Key any server cache by `currentUserKey()` and move queries made at startup or in a timer into the request.
 4. Preview on a draft as usual. A draft gets no `rlsPolicies` from prod, so it shows the data but not the filtering; the filtering applies after promote.
@@ -763,7 +763,9 @@ On a workspace without row-level security the app answers as before.
             "rules": [{"groups": ["*"], "condition": {"column": "owner_email", "op": "eq", "value": {"$identity": "email"}}}]}}
   ```
 
-- The app names the policy IDs in its config, `runtime.workspace.rlsPolicies: ["<id>", …]`: one for every table it queries, including a transformation's output tables; a table without one reads as empty. The config is refused unless the app also has an OAuth/OIDC login on every path, so set both in one config change, then redeploy; the redeploy gives the app a new governed workspace.
+  `dialect` is optional (`snowflake` or `bigquery`); on a BigQuery project use `"bigquery"`, or leave it out.
+- Row-level security for an app works only on a project whose default backend is Snowflake or BigQuery, and the project needs the **Row-Level and Column-Level Security** feature (`row-level-security`): during the free public beta (until 28 February 2027) a project admin turns it on in Project settings → Features (search for the label, not the name).
+- The app names the policy IDs in its config, `runtime.workspace.rlsPolicies: ["<id>", …]`: one for every table it queries, including a transformation's output tables; a table without one reads as empty. The app deploy is refused (HTTP 400) unless the project has the `row-level-security` feature and the app has an OAuth/OIDC login on every path, so set the login and the list in one config change, then redeploy; the redeploy gives the app a new governed workspace. Saving the config alone checks neither: the refusal comes only at the deploy.
 - Only the prod app is governed. A draft gets no `rlsPolicies`, so the filtering shows only after promote, with a real login.
 
 **Streamlit** needs `keboola-streamlit` 0.4.0 or newer to keep the token valid, see [streamlit-apps.md](streamlit-apps.md) §Row-level security.

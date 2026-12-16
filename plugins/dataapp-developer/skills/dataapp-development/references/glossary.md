@@ -13,7 +13,7 @@ Source: https://github.com/keboola/mcp-server
 The MCP server that exposes Keboola tools to agents. Provides:
 
 - **Data app lifecycle:** `modify_streamlit_data_app` (Streamlit), `modify_python_js_data_app` + `create_python_js_data_app_git_credential` + `create_python_js_data_app_draft` / `delete_python_js_data_app_draft` / `get_data_app_preview_link` (Python/JS, git-backed — see `references/python-js-prod-and-drafts.md`), `deploy_data_app`, `get_data_apps`.
-- **Data validation:** `get_project_info`, `get_table`, `query_data`, `search`.
+- **Data validation:** `get_project_info`, `get_tables`, `query_data`, `search`.
 - **Docs lookup:** `docs_query` — searches the Keboola Connection documentation. Prefer this over guessing from memory.
 - **Config management:** `get_components`, `find_component_id`, `get_configs`, `create_config`, `update_config`, `add_config_row`, `update_config_row`, `run_sync_action`.
 - **Storage / flows / OAuth:** `get_buckets`, `get_tables`, `get_flows`, `modify_flow`, `create_oauth_url`, `get_jobs`, `run_job`.
@@ -60,9 +60,9 @@ Useful sub-docs in that repo:
 
 Source: https://github.com/keboola/kai-client
 
-Python async client for the Keboola AI Assistant (Kai). Provides SSE streaming, session management, tool-approval flow, and a `kai` CLI; it talks to the `kai-agent` backend by default. JS apps integrate by proxying HTTP requests to the same `/api/chat` endpoint — no separate JS package needed.
+Python async client for the Keboola AI Assistant (Kai). Provides SSE streaming, session management, tool-approval flow, and a `kai` CLI; it talks to the `kai-agent` backend by default. JS apps use `@keboola/kai-app-chat` (`<KaiChat />`) with the Kai relay in `@keboola/api-client` instead.
 
-The repo also ships its own skill plugin (`plugins/kai-dataapp/skills/{kai-js, kai-streamlit}`) covering deeper integration patterns (full chat UI, history, voting, tool-approval UX).
+The repo also ships its own skill plugin (`plugins/kai-dataapp/skills/kai-streamlit`) for deeper Streamlit patterns.
 
 Install (Python apps):
 
@@ -76,7 +76,7 @@ See `references/kai-integration.md` for turning Kai on (`runtime.kai.enabled`), 
 
 Python SDK: https://github.com/keboola/query-service-api-python-sdk
 
-JS/TS: `@keboola/api-client`'s `queryService` client + `queryService` SDK (https://github.com/keboola/ui, `packages/api-client`) — the formerly-standalone `query-service-api-js-sdk` repo is retired; `executeQuery`/`waitForJob`/pagination now live in `createQueryServiceSdk` (`@keboola/api-client/sdk/queryService`), composed on top of the plain `queryService` client (`@keboola/api-client/queryService`).
+JS/TS: `@keboola/api-client`'s `queryService` client + `queryService` SDK (https://github.com/keboola/ui, `packages/api-client`) — the formerly-standalone `query-service-api-js-sdk` repo is retired. Call shape: [storage-access.md](storage-access.md) §Query Service SDK call shape.
 
 Used when the app writes back to Storage tables via the Query Service (apps with Storage access on, `runtime.workspace.enabled: true`). Provides authenticated `execute_query` against a permission-scoped workspace.
 

@@ -20,28 +20,23 @@ labels instead of from the definition the tools already gave you.
 ## The one rule
 
 Before you embed any SQL into app, transformation, or report code, confirm the
-real column names against Keboola MCP — e.g. `get_table` on the dataset's
-`tableId` — and use the metric's SQL verbatim rather than reinventing it. If
+real column names against Keboola MCP — e.g. `get_tables` with the dataset's
+`tableId` in `table_ids` — and use the metric's SQL verbatim rather than reinventing it. If
 `search_semantic_context` returns nothing relevant, there is no model to
 consult: say so and work against raw Storage. How you batch those checks is up
 to you.
 
-## Worked example — the failure this skill prevents
+## Example
 
-A user asked Kai to build a dashboard from the semantic layer over
-`out.c-nyc-aggregations-duckdb.rpt_*` tables. Kai read the semantic context but
-wrote the dashboard SQL from the **semantic display names**, never confirming
-the physical columns. They didn't match the `rpt_*` schema, so every query
-failed: the dashboard rendered empty even though the container was "running",
-and Kai reported success without verifying.
-
-What grounds it instead:
+A dashboard over the `out.c-nyc-aggregations-duckdb.rpt_*` tables, built from
+the semantic layer. The display names don't match the `rpt_*` columns, so SQL
+written from them fails and the dashboard renders empty. Ground it like this:
 
 ```text
 search_semantic_context(patterns=["nyc trips", "daily revenue"])
   → metric "daily_revenue", dataset with tableId out.c-nyc-aggregations-duckdb.rpt_daily
 get_semantic_context(...)  → metric SQL + dataset tableId + fqn (the physical mapping)
-get_table(table_id="out.c-nyc-aggregations-duckdb.rpt_daily")
+get_tables(table_ids=["out.c-nyc-aggregations-duckdb.rpt_daily"])
   → real columns: pickup_date, fare_total, trip_count  (NOT the display labels)
 ```
 

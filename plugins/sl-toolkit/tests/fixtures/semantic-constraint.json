@@ -3,8 +3,10 @@
   "data": {
     "name": "net_margin_critical",
     "constraintType": "range",
-    "metrics": ["Net Profit Margin"],
-    "ruleExpression": {"bounds": {"min": -2.0, "max": 0.05}},
+    "metrics": [
+      "Net Profit Margin"
+    ],
+    "rule": "Net Profit Margin >= -2.0 AND Net Profit Margin <= 0.05",
     "severity": "error",
     "modelUUID": "00000000-0000-0000-0000-000000000001"
   },

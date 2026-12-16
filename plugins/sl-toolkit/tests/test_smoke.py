@@ -4,6 +4,7 @@ These tests would have caught the sql_dialect/sqlDialect divergence from PR #72:
 the model schema explicitly forbids snake_case spellings via `not.anyOf`.
 """
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -57,12 +58,10 @@ def test_constraint_severity_suffix():
     assert name.endswith(suffixes), f"Constraint name '{name}' lacks severity suffix"
 
 
-def test_dataset_fqn_uses_projectid_db():
-    """FQN must reference KEBOOLA_<id>, not bare KEBOOLA (regression: M6)."""
+def test_dataset_fqn_is_a_quoted_three_part_path():
+    """FQN is the table's warehouse location ("DB"."schema"."table" on Snowflake), never bare
+    KEBOOLA (regression: M6)."""
     fixture = load(FIXTURES / "semantic-dataset.json")
     fqn     = fixture["data"]["fqn"]
-    assert fqn.startswith('"KEBOOLA_'), (
-        f"Dataset fqn must use KEBOOLA_<projectId> (e.g. KEBOOLA_293), got: {fqn}. "
-        "Bare 'KEBOOLA' will fail at Snowflake query time in projects where the DB is "
-        "named KEBOOLA_<projectId> (which is most real projects)."
-    )
+    assert re.fullmatch(r'"[^"]+"\."[^"]+"\."[^"]+"', fqn), fqn
+    assert not fqn.startswith('"KEBOOLA".'), f"Bare 'KEBOOLA' fails at query time: {fqn}"

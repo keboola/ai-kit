@@ -9,6 +9,7 @@ There are three deployment paths, distinguished by what the agent has access to:
 - Path A — Claude Desktop / web (MCP-only)
 - Path B — Claude Code / local agent with filesystem + MCP
 - Path C — CLI agent (kbagent)
+- Start or restart an app from a flow
 - How to choose
 
 ## Pick one path per session — don't mix
@@ -67,9 +68,11 @@ Available tools:
 - `get_data_apps([cfg_id])` — returns the latest 20 log lines for debugging, and for a Python/JS prod app its `drafts: [...]` and `legacy_drafts: [...]`.
 - `modify_python_js_data_app` — creates a Python/JS prod app (with a Keboola-managed git repo) or updates an app's metadata and config. **Read [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) before calling it** — an empty `configuration_id` creates a second app.
 - `create_python_js_data_app_draft`, `delete_python_js_data_app_draft`, `get_data_app_preview_link` — a draft of a Python/JS prod app on a pushed branch, its removal, and a link to look at it.
-  With `git_repository="https://github.com/<org>/<repo>"` and `git_auth="organization"` it instead creates a prod app on the customer's private GitHub repo, read through the organization's GitHub connection: no managed repo, no PAT. Drafts and previews work as on a managed repo when prod deploys from `main`. With a `configuration_id` it rebinds an app that is already on an external repo: rebind only when `get_data_apps` shows `is_managed_git_repo: false`. It refuses an app on a Keboola-managed repo, which covers every app created from the Apps page or by Kai. There, a new app needs the user's yes, and your reply has to say why. See [github-organization-auth.md](github-organization-auth.md).
+  With `git_repository="https://github.com/<org>/<repo>"` and `git_auth="organization"` it instead creates a prod app on the customer's private GitHub repo, read through the organization's GitHub connection: no managed repo, no PAT. Drafts and previews work as on a managed repo when prod deploys from `main`. With a `configuration_id` it changes the repository, `git_auth` or `branch` of an existing app through the change call. To move an app off a Keboola-managed repo, which covers every app created from the Apps page or by Kai, use `change_data_app_git_repository` after the code is copied. A new app needs the user's yes, and your reply has to say why. See [github-organization-auth.md](github-organization-auth.md).
 - `create_python_js_data_app_git_credential(configuration_id)` — mints a push `git_clone_url` for a prod app: a one-time secret on a managed repo, or a token that expires in about an hour (`expires_at`) on an org-auth repo.
-- `query_data`, `get_table`, `get_project_info` — for validating data before writing code.
+- `change_data_app_git_repository(configuration_id, target, repository, branch, entrypoint, auth_type, username, password, ssh_key)` — moves an existing Python/JS or Streamlit app to another repository (`entrypoint` is for Streamlit only; Python/JS refuses it): `target` is `managed` or `external`, `auth_type` is `organization`, `password`, `ssh_key` or `none`. It does not copy code and does not deploy, and it is refused while drafts are open. Before every call, also a branch-only or auth-only change, check with `check_data_app_git_repository` (read-only, same arguments, returns `can_change` and `blockers`; an app on an external repo keeps its auth type unless the user asks for another); if `can_change` is false, tell the user only the blockers, their fixes and that nothing changed, and stop. Copy the code first, then deploy after. Steps: [github-organization-auth.md](github-organization-auth.md).
+- `secrets` argument of `modify_python_js_data_app` / `modify_streamlit_data_app` — sets, rotates and removes app secrets, on create or update: `secrets={"NAME": "value"}` sets or replaces, `{"NAME": null}` removes, names left out are kept. To change only secrets, update with Python/JS `name=''`, `description=''` (e.g. `modify_python_js_data_app(name='', description='', configuration_id=PROD, secrets={"NAME": "value"})`); Streamlit additionally `source_code=''`, `packages=[]`. Then `deploy_data_app` so the app gets them. Python/JS: set them on the prod app ([python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §Secrets and drafts). Values are never returned and there is no MCP tool to list or read them. The reserved names `KBC_TOKEN`, `KBC_URL`, `WORKSPACE_ID`, `BRANCH_ID` are refused. Never ask the user to paste a value into chat when the client offers a secure input; never echo or print a value. Details: [streamlit-apps.md](streamlit-apps.md) §Secrets.
+- `query_data`, `get_tables`, `get_project_info` — for validating data before writing code.
 
 After `modify_streamlit_data_app`, ALWAYS call `deploy_data_app(action="deploy")` — without this, changes do not take effect. The existing running app keeps serving the previous code.
 
@@ -133,6 +136,8 @@ For **Python/JS** apps:
 - Edit locally, push to the draft branch (the draft serves it in seconds), then publish: merge into `main` and `deploy_data_app` via MCP or `kbagent data-app deploy`. Both MCP and kbagent drive the same tools here.
 - A customer-provided private GitHub repo: connect it with organization auth before asking for a PAT or SSH key — [github-organization-auth.md](github-organization-auth.md). Through the MCP, such an app on `main` takes the draft flow with a short-lived push token.
 
+Secrets, both types: the MCP `secrets` argument as in Path A, then `deploy_data_app`.
+
 Best fit for:
 
 - Iterating on existing apps with complex changes.
@@ -142,7 +147,7 @@ Best fit for:
 
 **Typical loop:**
 
-1. Validate data with `query_data` / `get_table` (MCP).
+1. Validate data with `query_data` / `get_tables` (MCP).
 2. Edit code locally with Read/Edit/Write.
 3. Push to the draft branch (Python/JS) or paste via `modify_streamlit_data_app` (Streamlit Code mode).
 4. Streamlit: `deploy_data_app(action="deploy", ...)` via MCP, or `kbagent data-app deploy --wait` if Path C. Python/JS: no deploy; the draft serves the push.
@@ -155,7 +160,7 @@ Best fit for:
 Full lifecycle via the `kbagent data-app` command group. Use this when:
 
 - You're working in an agentic CLI environment without MCP (or in addition to MCP).
-- You need fine-grained control over secrets, deployment versions, simpleAuth passwords.
+- You need fine-grained control over deployment versions, simpleAuth passwords, or want to list secret names. Setting and removing secrets doesn't need this path: the MCP `secrets` argument does it (Path A).
 - You want to validate the repo before burning a deploy cycle.
 - You want the fast local-iteration loop (`streamlit run` against real workspace creds) and you can handle CLI errors when they happen.
 
@@ -169,6 +174,7 @@ Commands:
 | Create new app from git repo    | `kbagent data-app create ...`                                                                      |
 | Create app with a Keboola-managed repo | `kbagent data-app create --project P --name "My App" --slug my-app --type python-js --use-managed-git-repo --no-deploy` |
 | Git credential for a managed repo | `kbagent data-app git-credentials-create --project P --app-id N --type http_token --permissions readWrite --yes` (never print it)|
+| Move an app to another repo | `kbagent data-app git-change --project P --app-id N --git-repo URL --git-branch main --git-auth organization` (add `--dry-run` to inspect, `--deploy` to deploy right after the change, also when nothing changed; without it nothing is deployed; `--managed` instead of `--git-repo` to go back to managed). Copy the code and close drafts first |
 | Redeploy latest code            | `kbagent data-app deploy --project P --app-id N --wait`                                            |
 | Wake auto-suspended app         | `kbagent data-app start --app-id N`                                                                |
 | Suspend                         | `kbagent data-app stop --app-id N`                                                                 |
@@ -177,6 +183,8 @@ Commands:
 | List secrets (metadata only)    | `kbagent data-app secrets-list --app-id N`                                                         |
 | Remove a secret                 | `kbagent data-app secrets-remove --app-id N --key '#KEY' --yes`                                    |
 | Delete app                      | `kbagent data-app delete --app-id N --yes`                                                         |
+
+With MCP available, set and remove secrets with the MCP `secrets` argument (Path A); the kbagent `secrets-set` / `secrets-remove` rows are the alternative. `secrets-list` is the only way to list secret names: MCP has no list tool.
 
 Typical create flow:
 
@@ -198,7 +206,7 @@ kbagent data-app password --app-id N    # if basic-auth
     --git-repo https://github.com/<org>/<repo> --git-auth organization --git-branch main --type python-js --wait
   ```
 
-  It needs the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization ([how](https://help.keboola.com/management/organization/#connect-github)). It takes https GitHub/GHE URLs only. kbagent has no draft command: drafts and previews of such an app go through the MCP. `create` deploys as part of the call, so no separate deploy is needed. To move an existing app on an external repo (PAT or SSH key) over, run `kbagent data-app git-auth-set --app-id N --git-auth organization`, then `data-app deploy --wait`. It refuses an app on a Keboola-managed repo. A missing organization connection only fails at deploy, so confirm it before you create. `create --wait` then deletes the new app unless `--keep-on-failure` is passed. Prerequisites, limits and errors: [github-organization-auth.md](github-organization-auth.md).
+  It needs the Keboola GitHub App installed on the GitHub organization and that organization connected to the Keboola organization, both done by someone who is a Keboola organization admin and an owner of the GitHub organization ([how](https://help.keboola.com/management/organization/#connect-github)). It takes https GitHub/GHE URLs only. kbagent has no draft command: drafts and previews of such an app go through the MCP. `create` deploys as part of the call, so no separate deploy is needed. To move an existing app on an external repo (PAT or SSH key) over, run `kbagent data-app git-change --app-id N --git-repo URL --git-auth organization --deploy`. The same command moves an app off the managed repo, after the code is copied. A missing organization connection only fails at deploy, so confirm it before you create. `create --wait` then deletes the new app unless `--keep-on-failure` is passed. Prerequisites, limits and errors: [github-organization-auth.md](github-organization-auth.md).
 
 - When org auth doesn't fit (GitLab or another host, the organization isn't connected), `--git-pat-env GITHUB_PAT_DATAAPP` is the preferred PAT auth — the plaintext token never appears in argv:
 
@@ -207,7 +215,7 @@ kbagent data-app password --app-id N    # if basic-auth
   kbagent data-app create --project P --git-repo URL --git-username myuser --git-pat-env GITHUB_PAT_DATAAPP ...
   ```
 
-- For Storage config fields (size, auto-suspend, git block), use `kbagent config update` then `kbagent data-app deploy`:
+- For Storage config fields (size, auto-suspend), use `kbagent config update` then `kbagent data-app deploy`. Never use it on the Git section: that goes through `kbagent data-app git-change` or `git-auth-set` (see the table above, and [github-organization-auth.md](github-organization-auth.md)):
 
   ```bash
   kbagent config update --component-id keboola.data-apps --config-id ID --set 'runtime.backend.size="medium"' --merge
@@ -217,6 +225,31 @@ kbagent data-app password --app-id N    # if basic-auth
   The deployment record's `configVersion` does NOT auto-advance when Storage advances. You must redeploy to pick up the new config.
 
 - Detailed gotchas (per-project KMS encryption, transient `state == stopped` during initial deploy, auto-injected `parameters.id`) live in the kbagent skill's `references/data-app-workflow.md`. Don't duplicate them here — link there if needed.
+
+---
+
+## Start or restart an app from a flow
+
+To start or restart an app on a schedule or after other jobs, add a task with the `keboola.data-app-control` component to a flow. `appId` is the app's ID. You find it as **App ID** in the app's **App Info** panel; it is the same value as `parameters.id` in the app's `keboola.data-apps` config. The task has no `configId`:
+
+```json
+{
+  "type": "job",
+  "componentId": "keboola.data-app-control",
+  "configData": {
+    "parameters": {
+      "appId": "<App ID>"
+    }
+  },
+  "mode": "run"
+}
+```
+
+By default (`forceRestart` true) the task restarts the app's currently deployed version in place, or starts it if it is not running. The restart keeps the same code and the same configuration version. The task never builds new code and never deploys a new configuration version, so new code or saved settings need `kbagent data-app deploy` / `deploy_data_app` first. Add `"forceRestart": false` to `configData.parameters` to only start a stopped or sleeping app and leave a running one alone.
+
+The job waits until the new container serves. A failed restart leaves the app stopped. An app with no production deployment fails the job, unless a deployment is being promoted: then the job waits for it. Deploy the app first.
+
+**Do not run `keboola.data-apps` as a job or add it as a flow task.** The `keboola.data-apps` configs only store app settings. Start, stop and deploy an app with the data-app tools (`deploy_data_app`, `kbagent data-app ...`), or with the flow task above. Reading and updating these configs (`config detail`, `config update --component-id keboola.data-apps`) is fine.
 
 ---
 
@@ -237,7 +270,7 @@ If both Path B and Path C are available, prefer Path B for one-off changes and P
 - You're building a Python or JS (non-Streamlit) app -> any path with git; read [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) first.
 - You want to iterate on a Streamlit dashboard with screenshots -> Path B.
 - You're scripting deploys in CI -> Path C.
-- You need to set or rotate secrets -> Path C.
+- You need to set, rotate or remove secrets -> the MCP `secrets` argument (Path A / B), then `deploy_data_app`. Path C (`kbagent data-app secrets-set`) is the alternative, and the way to list secret names.
 - The app's code is in a private GitHub repo -> organization auth on any path with git, before a PAT ([github-organization-auth.md](github-organization-auth.md)).
 
 See [streamlit-apps.md](streamlit-apps.md) and [python-js-apps.md](python-js-apps.md) for the per-type build details once you've picked a path. For Python/JS, [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) decides which app you build into.

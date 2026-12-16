@@ -1,36 +1,29 @@
 ---
 name: powerbi-to-sl
-description: >-
-  Use this skill to migrate an existing Microsoft Power BI semantic model into
-  a Keboola semantic layer model. Accepts two input shapes: (1) TMDL folder
-  extracted with the Microsoft Power BI Modeling MCP server in `--readonly`
-  mode (canonical, captures DAX + Power Query M expressions verbatim);
-  (2) per-table JSON produced by older `get_semantic_model` calls (missing
-  M steps). Maps Power BI tables → Keboola semantic-dataset, measures →
-  semantic-metric (DAX preserved verbatim, flagged for SQL translation),
-  relationships → semantic-relationship. Produces JSON files ready to push
-  to the Keboola metastore via `sl-toolkit` or the REST API.
-  Use for: migrate PowerBI semantic model, convert Power BI to Keboola SL,
-  translate TMDL, import PowerBI tables, powerbi-to-sl, pbi-migration,
-  brownfield semantic layer. Trigger when the user has PowerBI artifacts
-  (TMDL folder, `*_semantic_layer.json`, `.bim`, `.pbip`) and wants them as
-  a Keboola semantic layer.
+description: "Use when migrating an existing Microsoft Power BI semantic model into a Keboola semantic layer: the user has Power BI artifacts (a TMDL folder exported with the Power BI Modeling MCP server, *_semantic_layer.json, .bim or .pbip) and wants Keboola semantic datasets, metrics and relationships. Maps tables, DAX measures (kept verbatim and flagged for SQL translation) and relationships to JSON ready to push with sl-toolkit. Not for editing a Keboola semantic layer that already exists (semantic-layer)."
 ---
 
 # powerbi-to-sl — Power BI → Keboola Semantic Layer Migration
 
 Read existing PowerBI artifacts → map to Keboola SL payloads → write JSON
-files → user confirms → push via `sl-toolkit` or direct REST. Companion to
+files → user confirms → push with `sl-toolkit`. Companion to
 `sl-toolkit` (greenfield); this is the brownfield path.
+
+## Working Directory Context
+
+Run everything from the **user's project root**. `scripts/migrate.py` lives in the plugin
+directory (`${CLAUDE_PLUGIN_ROOT}`) and writes only to the
+`--output` directory you pass, by default `./out/` in the user's project.
 
 ---
 
 ## Step 0 — Identify input
 
-Ask the user where the PowerBI artifacts are, then auto-detect format:
+Ask the user for the path to the PowerBI artifacts (AskUserQuestion, or a plain question in
+chat; the shell is non-interactive, so `read -p` cannot prompt). Then detect the format,
+with the path they gave in place of `<INPUT_DIR>`:
 
 ```bash
-INPUT_DIR="$(read -p 'Path to PowerBI artifacts: ' x; echo "$x")"
 python3 -c "
 import os, sys
 p = sys.argv[1]
@@ -39,7 +32,7 @@ jsons = [f for f in os.listdir(p) if f.endswith('_semantic_layer.json')] if os.p
 if tmdl: print('tmdl')
 elif jsons: print('per-table-json')
 else: print('unknown')
-" "$INPUT_DIR"
+" "<INPUT_DIR>"
 ```
 
 If `unknown`, ask the user to clarify, or have them run Microsoft's Power BI
@@ -64,8 +57,8 @@ Persist answers as `BUCKET_PREFIX`, `MODEL_NAME`, `MODEL_DISPLAY`, `DIALECT`.
 ## Step 2 — Run the migrator
 
 ```bash
-python3 scripts/migrate.py \
-  --input "$INPUT_DIR" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/migrate.py" \
+  --input "<INPUT_DIR>" \
   --input-format "$FORMAT" \
   --bucket-prefix "$BUCKET_PREFIX" \
   --model-name "$MODEL_NAME" \
@@ -137,43 +130,33 @@ JSON schemas.
 
 ## Step 5 — Push (optional, gated on user confirmation)
 
-Confirm with the user before any write. Two paths:
+Confirm with the user before any write. The push needs the `sl-toolkit` plugin: load its
+`semantic-layer` skill, which defines `MS` (its `scripts/metastore.py`) and the project
+choice (**Auth & Setup**). Push `./out/` as a whole with the skill's **Push a model file or
+directory** row; it reads the directory as it is, so add `semantic-glossary/` or
+`semantic-constraint/` folders (one JSON object per file) first if the user wants glossary
+terms or constraints in the model.
 
-**Path A — via `sl-toolkit`** (preferred if that plugin is installed; it
-owns the canonical generate–validate–push pipeline):
+With kbagent:
 
-> "Hand off to `sl-toolkit`? It owns the canonical push pipeline for any
-> SL model. Or push directly to the metastore REST API?"
-
-If `sl-toolkit` chosen, invoke its push step with `--source ./out/`.
-
-**Path B — direct REST** (when `sl-toolkit` is not available):
-
-```python
-import json, os, urllib.request, glob
-from concurrent.futures import ThreadPoolExecutor
-TOKEN = os.environ['KBC_STORAGE_TOKEN']
-METASTORE = os.environ['KBC_METASTORE_URL']  # e.g. https://metastore.us-east4.gcp.keboola.com
-
-def post(kind, payload):
-    req = urllib.request.Request(
-        f'{METASTORE}/api/v1/repository/semantic-{kind}',
-        data=json.dumps(payload).encode(),
-        headers={'X-StorageAPI-Token': TOKEN, 'Content-Type': 'application/json'},
-        method='POST')
-    return urllib.request.urlopen(req, timeout=30).read()
-
-# Model first — get the UUID, propagate to children
-model_uuid = json.loads(post('model', json.load(open('./out/semantic-model.json'))))['data']['id']
-for kind in ['dataset','metric','relationship']:
-    payloads = []
-    for f in glob.glob(f'./out/semantic-{kind}/*.json'):
-        p = json.load(open(f))
-        p['modelUUID'] = model_uuid
-        payloads.append(p)
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        list(ex.map(lambda p: post(kind, p), payloads))
+```bash
+# Column details and sql_path of every table the datasets point at
+MS schemas --file ./out/ --project "$PROJECT" --out ./out/schemas.json
+MS bundle --file ./out/ --schemas ./out/schemas.json --out ./out/import.json
+kbagent --json semantic-layer model create --project "$PROJECT" --name "$MODEL_NAME" \
+  --sql-dialect "<model.sql_dialect bundle printed>"   # MODEL = data.model.id
+kbagent --json semantic-layer import --project "$PROJECT" --model "$MODEL" --file ./out/import.json
 ```
+
+Without kbagent (`KBC_TOKEN` + `KBC_STACK_URL` set): `MS push --file ./out/`.
+
+Each dataset's `fqn` becomes its table's real warehouse location (the bucket's Storage
+`backendPath`), replacing the placeholder the migrator writes. A table that does not exist in
+Storage under `<BUCKET_PREFIX>.<table>` stops the push before anything is written. The migrator
+slugifies table names (`Sales Orders` → `sales-orders`), so compare the ids with
+`kbagent --json storage tables` first. To fix one, change it everywhere in `./out/`: the
+dataset's `tableId`, the metrics' `dataset` and the relationships' `from` / `to`. A dialect that
+does not match the tables' backend stops it too. Report the per-type created / skipped / failed counts.
 
 ---
 
@@ -227,7 +210,7 @@ for kind in ['dataset','metric','relationship']:
 | Input        | Keboola storage + SQL transformations | TMDL folder or per-table JSON     |
 | Generation   | LLM-driven from schema + KPIs         | Mechanical structural translation |
 | Validation   | Auto-fix + LLM critique               | jsonschema validate + WARNINGS    |
-| Push         | Owns push pipeline                    | Hands off to `sl-toolkit` push    |
+| Push         | Owns push pipeline                    | Pushes `./out/` with `sl-toolkit` |
 
 When both are installed, this skill *produces* SL payloads and *delegates*
 push to `sl-toolkit`. Reuse, not overlap.

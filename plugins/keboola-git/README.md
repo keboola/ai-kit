@@ -47,6 +47,7 @@ Bidirectional copy of a data app's source between GitHub and Keboola git.
 - Push credentials are one-time secrets: held in a shell variable only, never committed or logged; rotate (re-mint) if exposed.
 - Never force-push. The repo's default branch (`main`) cannot be deleted; a draft branch can.
 - Reverse copies default to a user-owned scratch repo + feature branch; shared-repo pushes require confirmation.
+- Since 1.2.5 the skill no longer pre-approves every tool (`allowed-tools: ['*']` was removed): kbagent and git calls follow your own permission settings.
 
 ## Related
 
