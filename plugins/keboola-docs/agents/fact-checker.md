@@ -1,7 +1,6 @@
 ---
 name: fact-checker
 description: "Read-only fact-checker for new or rewritten docs pages: compares them with their previous version (git history, the developers-docs remote) and with platform sources (keboola GitHub repos, API specs). Use on every migrated or substantively rewritten page before its PR."
-model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, WebFetch
 ---

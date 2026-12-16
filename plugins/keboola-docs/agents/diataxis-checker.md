@@ -1,7 +1,6 @@
 ---
 name: diataxis-checker
 description: "Read-only judge of a keboola/connection-docs page's Diátaxis type and shape. Use after the docs-diataxis-check script, on the pages it reported: one type or not, lede and overview weight, the reader's words in the title. Returns PASS or FIX per page with rule ids; type findings are evidence."
-model: opus
 tools: Read, Grep, Glob, Bash
 ---
 

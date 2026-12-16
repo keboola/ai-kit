@@ -1,6 +1,6 @@
 ---
 name: docs-link-redirect-check
-description: "Use after rewriting, merging, moving or deleting help.keboola.com pages and before review: checks that retired URLs redirect to real pages without chains, changed pages have no broken links, anchors or media, and nothing still points at a retired slug. Triggers: \"проверь ссылки/редиректы\", \"битые ссылки\", \"link check\"."
+description: "Use right after rewriting, merging, moving or deleting help.keboola.com pages, before review: checks that retired URLs redirect to real pages without chains, changed pages have no broken links, anchors or media, and nothing still points at a retired slug. Triggers: \"проверь ссылки/редиректы\", \"битые ссылки\", \"link check\". Not for the page's type and shape (docs-diataxis-check)."
 ---
 
 # Link & redirect check after a rewrite

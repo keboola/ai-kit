@@ -1,7 +1,6 @@
 ---
 name: checker
 description: "Independent read-only checker of finished clips, GIFs, screenshots and docs-page changes. Use before reporting such work as done: it reads the user's own words from the transcript, checks every request and standing rule, measures clips and reads them frame by frame, and returns PASS or FIX."
-model: opus
 tools: Read, Grep, Glob, Bash
 ---
 

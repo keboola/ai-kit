@@ -5,6 +5,14 @@ description: "Use when someone needs screen videos of a Keboola chat assistant (
 
 # Recording chatbot demos
 
+## Working Directory Context
+
+Run every step from your own working folder, never from the skill directory. `scripts/…` below means
+`$SKILL_DIR/scripts/…`, with `$SKILL_DIR` = `${CLAUDE_PLUGIN_ROOT}/skills/recording-chatbot-demos`.
+Paths you pass (`app.json`, `prompts.json`, `--out`) are read from the working folder. The two `.mjs`
+scripts load Playwright from `node_modules/` in the working folder; set `PLAYWRIGHT_PATH` to use another
+install.
+
 A person types a prompt, the assistant thinks, writes and finishes, and the viewer reads the whole
 answer. Nothing else is in the video: no captions, no badges, no zoom. Takes are never spliced
 together, though cutting still frames inside one take is fine. Speed-ups stay gentle because the

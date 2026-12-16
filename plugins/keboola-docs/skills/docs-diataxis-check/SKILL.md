@@ -1,6 +1,6 @@
 ---
 name: docs-diataxis-check
-description: "Use before handing off a keboola/connection-docs page, or when asked whether a page is one Diátaxis type with the house shape (lede, type marker, Next, Goal/Result, length) and no leaking VERIFY markers. Runs the rule script, then the diataxis-checker agent. Triggers: \"проверь по диатаксису\", \"diátaxis check\", \"frankenstein page\"."
+description: "Use when a keboola/connection-docs page is about to be handed off, or when asked whether a page is one Diátaxis type with the house shape (lede, type marker, Next, Goal/Result, length) and no leaking VERIFY markers. Runs the rule script, then the diataxis-checker agent. Triggers: \"проверь по диатаксису\", \"diátaxis check\", \"frankenstein page\". Not for links, redirects or anchors (docs-link-redirect-check)."
 ---
 
 # Diátaxis page check

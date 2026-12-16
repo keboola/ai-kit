@@ -1,7 +1,6 @@
 ---
 name: guide-tester
 description: "Walks a new or reworked tutorial or how-to end to end and reports whether a person (live in Keboola when a session exists, else a cold read) and an AI agent (copy-pasteable, complete) can follow it. Use after authoring or migrating a guide. Never edits docs."
-model: opus
 effort: high
 tools: Read, Grep, Glob, WebFetch, Bash, ToolSearch
 ---

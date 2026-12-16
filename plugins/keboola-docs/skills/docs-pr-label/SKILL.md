@@ -1,6 +1,6 @@
 ---
 name: docs-pr-label
-description: "Use after opening or updating a keboola/connection-docs pull request, or when asked to label PRs: adds the section and site-tooling labels that its ticket and changed files call for. A hook runs it after every gh pr create."
+description: "Use right after opening or updating a keboola/connection-docs pull request, or when asked to label PRs: adds the section and site-tooling labels that its ticket and changed files call for. A hook runs it after every gh pr create. Not for opening the pull request itself (docs-ship)."
 ---
 
 # Label a docs PR

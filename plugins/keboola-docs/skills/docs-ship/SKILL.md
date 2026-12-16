@@ -1,6 +1,6 @@
 ---
 name: docs-ship
-description: "Use only after the author says ok (\"ок\", \"ship it\", \"открывай PR\") to a docs-page, docs-update or docs-retire commit: pushes the branch and opens the keboola/connection-docs pull request from the handoff, as a draft when something is unverified. Never merges and never touches someone else's PR."
+description: "Use when the author has said ok (\"ок\", \"ship it\", \"открывай PR\") to a docs-page, docs-update or docs-retire commit: pushes the branch and opens the keboola/connection-docs pull request from the handoff, as a draft when something is unverified. Only after that ok. Never merges and never touches someone else's PR. Not for labels on an open PR (docs-pr-label)."
 ---
 
 # docs-ship: push and open the PR, on "ok" only
