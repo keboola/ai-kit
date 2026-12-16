@@ -329,6 +329,14 @@ const MOVED = {
   'repos/keboola/components/contents/.github/workflows/publish.yml': b64('jobs:\n  publish:\n    uses: keboola/component-ci/.github/workflows/monorepo-publish.yml@master\n    with:\n      PUBLISH_ENABLED: true\n'),
 };
 
+test('facts: an empty configuration description is not a gap (the skill never writes it)', () => {
+  const { facts, stderr } = factsRun(MOVED);
+  assert.ok(facts, stderr);
+  assert.equal(facts.copy.configurationDescription, '');
+  assert.deepEqual(facts.gaps, []);
+  assert.ok(facts.gate.reasons.some((r) => /No empty copy field/.test(r)), JSON.stringify(facts.gate.reasons));
+});
+
 test('facts: a moved component resolves to its monorepo folder and reads the publish caller', () => {
   const { facts, stderr } = factsRun(MOVED);
   assert.ok(facts, stderr);

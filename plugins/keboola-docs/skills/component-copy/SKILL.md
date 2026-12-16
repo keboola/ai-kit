@@ -41,7 +41,7 @@ collapsed box on the component's and each configuration's page, and images rende
 
 **Behaviour:** gather facts with scripts → draft into a proposal directory → lint →
 **stop for the operator's approval of the diff** → only then branch, commit, open a draft PR.
-Nothing is pushed anywhere on the skill's own judgement. Matyáš Jirát owns the copy shape
+Nothing is pushed anywhere on the skill's own judgement. The component copy owner owns the copy shape
 (PRDCT-587) and the review path is manual first, bot later (PRDCT-590): **classification and
 drafting are evidence, the call is the owner's.**
 
@@ -210,7 +210,7 @@ blocks `after-functional.json` (2 paths).
 
 Show, per file: what the portal has now, what you propose, and why (which template line, which
 rule). Then **stop**. Do not open a PR, do not create a branch, do not "prepare" the push.
-The operator (the person running the skill) approves each component's diff; Matyáš reviews
+The operator (the person running the skill) approves each component's diff; the component copy owner reviews
 the PR manually until PRDCT-590's bot exists.
 
 ### 5. Apply, only after an explicit yes
@@ -345,7 +345,7 @@ Factory owner's call.
 - Inventing a plausible capability sentence. If the README does not say it, it goes in as
   `VERIFY(owner)` or not at all.
 - "Cleaning up" a schema and moving a functional key — `enum`, `required`, `default`, `type`.
-- Opening a PR while the gate is soft, i.e. before Matyáš has confirmed the bucket set or this
+- Opening a PR while the gate is soft, i.e. before the component copy owner has confirmed the bucket set or this
   one component. One shape cannot fit the fleet, so the owner signs off before anything ships.
 - Treating a repo with `component_config/` but no `update_developer_portal_properties` job as
   publishable. Say in the PR that the path is unverified.

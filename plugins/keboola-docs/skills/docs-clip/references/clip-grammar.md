@@ -1,6 +1,6 @@
 # Clip grammar: which moving picture a page gets, and how it is captioned
 
-Written 2026-10-14 after Nikita rejected a flat full-page recording with caption chips in the
+Written 2026-10-14 after the docs owner rejected a flat full-page recording with caption chips in the
 bottom-left corner on the Apps "Pause and start" page. The house has three working forms; this
 file names them, says when each one applies, and sets the caption and zoom rules they share.
 
@@ -8,7 +8,7 @@ file names them, says when each one applies, and sets the caption and zoom rules
 
 | Reader needs to… | Form | House example | Budget |
 |---|---|---|---|
-| **See what a control does** that a ringed still cannot carry (a hover-only control, a tooltip, a toggle, a transient state; a plain click on a button, a ⋮ menu item or a tab is a still with a ring instead, Nikita 2026-11-30) | **States clip** (still called a states GIF in this file): 2–7 stills (2 for a toggle or a confirmation), long holds joined by soft dissolves, the ring fading in before each click, no words in the picture; the sentence above it and the alt text carry the words. On a page it is a **30 fps MP4 loop** (`<video autoplay loop muted playsinline poster>`): as smooth as video at ~110 KB for a full screen, where a GIF that smooth was 720 KB (Nikita, 2026-10-22). A real GIF is only for Slack and PRs | `getting-started/automate/add-task.gif` (73 KB, 7.8 s, 960×510), `load/forecast-row-code-editor.gif` (19 KB), the `extend/component/ui-options/ui-examples/*.gif` family | ≤ 250 KB, 3–9 s, 30 fps, frames ≤ 760 px wide; the whole screen unless the author picks the action area at STOP 2; `scripts/capture-states.mjs` → `scripts/ring-frames.py` → `scripts/states-to-gif.sh <out>.mp4` (writes `<out>-poster.png`) |
+| **See what a control does** that a ringed still cannot carry (a hover-only control, a tooltip, a toggle, a transient state; a plain click on a button, a ⋮ menu item or a tab is a still with a ring instead, the docs owner 2026-11-30) | **States clip** (still called a states GIF in this file): 2–7 stills (2 for a toggle or a confirmation), long holds joined by soft dissolves, the ring fading in before each click, no words in the picture; the sentence above it and the alt text carry the words. On a page it is a **30 fps MP4 loop** (`<video autoplay loop muted playsinline poster>`): as smooth as video at ~110 KB for a full screen, where a GIF that smooth was 720 KB (the docs owner, 2026-10-22). A real GIF is only for Slack and PRs | `getting-started/automate/add-task.gif` (73 KB, 7.8 s, 960×510), `load/forecast-row-code-editor.gif` (19 KB), the `extend/component/ui-options/ui-examples/*.gif` family | ≤ 250 KB, 3–9 s, 30 fps, frames ≤ 760 px wide; the whole screen unless the author picks the action area at STOP 2; `scripts/capture-states.mjs` → `scripts/ring-frames.py` → `scripts/states-to-gif.sh <out>.mp4` (writes `<out>-poster.png`) |
 | **Follow a flow across screens** (open Kai, paste, approve, something is created) | **Narrated recording**: real capture at 2x, camera "full screen → cue → zoom 1.6x → return", outline ring before each click, a hollow-ring pointer, captions in a **band above the frame**, numbered steps, every speed-up labelled ("sped up 10×"), step dots | `getting-started/with-kai` where-kai clip (`~/docs-ops/remotion/where-kai`, take 8, 26 s) | ≤ 30 s, ≤ 1 MB, MP4 + poster. The caption band and the eased camera need Remotion, which the plugin does not ship (docs-clip `SKILL.md`, "Remotion"): until a licence is confirmed, the compositor with the outline ring and no words in the picture |
 | **Understand an idea or a range** (what you can build, how Keboola works) | **Explainer**: typography and cards on the Keboola canvas, a line that draws itself, product stills on cards, phrases that change; no screen recording at all | `getting-started/hub-explainer.mp4` (10 s), `data-apps/apps-range.mp4` (22 s ring of five apps) | ≤ 10 s on a hub, ≤ 30 s elsewhere, ≤ 1 MB, `scripts/explainer.html` recorded with `record-composite.mjs`, `explainer-look.md` |
 
@@ -81,7 +81,7 @@ probing: Keboola's inline script holds session tokens (G7).
 - Words go **outside the frame**: a band above the screen (where-kai: 80 px, white, Inter 600,
   27 px navy, numbered blue circle for a step, a light-blue pill for a speed-up), or nowhere (a
   states GIF). A caption laid over the page hides what the reader is being asked to look at and
-  reads as a video-editor's overlay, which is the look Nikita turned down on 2026-10-14.
+  reads as a video-editor's overlay, which is the look the docs owner turned down on 2026-10-14.
 - The compositor's `chip` overlay (bottom-left, dark pill) is **retired for new clips**. It stays
   in `compositor.html` only so old clips can be re-rendered.
 - One caption per beat, one line, ≤ 54 characters, shown only while the screen is still: "type,
@@ -93,7 +93,7 @@ probing: Keboola's inline script holds session tokens (G7).
 
 A states GIF has no pointer, so the frame before each click carries a **ring**: a rounded
 outline in Keboola blue (3 px, radius 10, a soft 70-alpha glow 4 px outside, 4–6 px of padding
-around the control) on the control the reader is about to click. Nikita asked for it on
+around the control) on the control the reader is about to click. The docs owner asked for it on
 2026-10-14 ("показывать курсором куда тыкаешь"). The sequence then reads: ring on the
 control → the state it opens with a ring on the next control → … → the final state without a
 ring. Draw rings on the 1x frames (Pillow, `uv run --with pillow`), never by hand in a screenshot
@@ -102,7 +102,7 @@ tool, and keep the ringed and unringed copies apart so the GIF can be rebuilt.
 ## Zoom and pointer
 
 - "Full screen, cue, zoom, return": one or two seconds of the whole screen so the reader knows
-  where they are, the ring lands on the target, the camera eases to 1.6x (Nikita, 2026-10-09:
+  where they are, the ring lands on the target, the camera eases to 1.6x (the docs owner, 2026-10-09:
   1.45x was not enough), the action happens, the camera pulls back before the next beat. Keep a
   landmark (the page title, the tab row) inside the zoomed frame.
 - Do not zoom when the control is readable at 1x in the 713-px column, or when the surrounding

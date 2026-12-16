@@ -23,7 +23,7 @@ Rules and gotchas learned on the Apps and Getting Started reshoots (2026-09/10).
 A shot has two jobs: show the reader where to click, and stay true when the UI changes. On main on
 2026-11-30, 728 of the 1210 media files had not changed since the March migration.
 
-### Which form a UI step gets (Nikita, 2026-11-30)
+### Which form a UI step gets (the docs owner, 2026-11-30)
 
 Cheapest to keep correct first. Use the first that does the job; add the next only when it is not
 enough. Stripe and the Claude Console docs (checked 2026-11-30) use no images or video on their UI
@@ -44,16 +44,16 @@ pages: bold labels, a link straight to the screen, and an API path beside the cl
    Put it under the step that says to click. The dialog that opens needs no picture when the next
    step names its fields.
 5. **A clip only for what moves by itself**: Kai building, a job running, a draft updating. Not for
-   click → menu → dialog: in a clip the reader cannot tell when the click happens (Nikita,
+   click → menu → dialog: in a clip the reader cannot tell when the click happens (the docs owner,
    2026-11-30), and a still with a ring says it at once.
 
 A crop down to one menu or one table row, with no ring and no surroundings, shows what a control
-looks like, not where it is (the Storage pilot: a lone file row left Nikita asking what to click).
+looks like, not where it is (the Storage pilot: a lone file row left a reviewer asking what to click).
 
 **No UI task without a picture.** Levels 1 to 3 never replace the picture on a task the reader does
 by clicking: every such task keeps at least one ringed still, at the step where the reader most needs
 to find the control (the head of product wants a human approach, with screenshots for people, not
-bare text; Nikita, 2026-11-30). The cleanup removes pictures that are wrong, not Keboola, or leak
+bare text; the docs owner, 2026-11-30). The cleanup removes pictures that are wrong, not Keboola, or leak
 names, and then gives every task left without one a ringed still. Tasks done only through the API or
 in code need none.
 

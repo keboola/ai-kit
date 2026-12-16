@@ -20,13 +20,13 @@ Put the claim on the page only as far as you checked it. The marker carries the 
 | Part | Form |
 |---|---|
 | Syntax | `{/* VERIFY(Name): … */}` in .mdx, `<!-- VERIFY(Name): … -->` in .md |
-| Owner | A real person who can check it, never empty: `VERIFY(Nikita)`, `VERIFY(Michal Ševčík)` |
+| Owner | A real person who can check it, never empty: `VERIFY(Jana Novak)`, the PM or engineer who owns the fact (the name here is made up) |
 | Body | What is unchecked, what evidence exists, what would settle it |
 | Placement | On the line after the sentence it is about |
 
 ```mdx
 Storage Access must be on in the project; see [Storage access](#storage-access).
-{/* VERIFY(Nikita): whether a new free project has Storage Access on. Every run so far was in project 264; if a fresh project has it off, list it in Before you start. */}
+{/* VERIFY(Jana Novak): whether a new free project has Storage Access on. Every run so far was in project 264; if a fresh project has it off, list it in Before you start. */}
 ```
 
 The visible sentence above states only what is known. It does not say "is on by default".
@@ -46,7 +46,7 @@ Markers stay. Deleting them, or moving them into the PR description, loses the o
 
 ## Finding open markers
 
-`git grep -n "VERIFY(" upstream/main -- src/content/docs` lists every open check on main, and `git grep -n "VERIFY(Nikita)"` lists one owner's checks.
+`git grep -n "VERIFY(" upstream/main -- src/content/docs` lists every open check on main, and `git grep -n "VERIFY(Jana Novak)"` lists one owner's checks.
 
 ## Common mistakes
 

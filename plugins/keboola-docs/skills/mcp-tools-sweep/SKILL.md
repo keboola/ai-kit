@@ -46,7 +46,7 @@ No drift → report "no drift vs TOOLS.md @ <sha>" and stop. Otherwise: **additi
 
 ## Step 5 — Ship
 
-One worktree per PR: branch from the upstream `main`, name `PRDCT-580-<what>-sweep`, push to your fork. PR title must start `PRDCT-<id>:` (CI gate). PR body = sweep record: TOOLS.md sha + date, read-only counts (TOOLS.md vs page), exact delta, what was deliberately not touched, build/render proof. **Open the PR only if the user said to; never merge** — merging is Nikita's click.
+One worktree per PR: branch from the upstream `main`, name `PRDCT-580-<what>-sweep`, push to your fork. PR title must start `PRDCT-<id>:` (CI gate). PR body = sweep record: TOOLS.md sha + date, read-only counts (TOOLS.md vs page), exact delta, what was deliberately not touched, build/render proof. **Open the PR only if the user said to; never merge** — merging is the docs owner's click.
 
 ## Common mistakes
 

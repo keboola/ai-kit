@@ -126,7 +126,7 @@ const navPos = (url) => { for (const s of groupIndex.has(url) ? [groupIndex.get(
 const TYPE_RE = /\b(tutorial|how-to|reference|explanation|overview)(?:-hub)?(?:-type)?\s+page\b/i;
 const EXEMPT_NEXT = new Set(['reference', 'troubleshooting']);
 // Connector catalogs list their pages alphabetically, so the next connector is not a reading path
-// (Nikita, 2026-10-13): no Next footer needed (D5), no nav-order check on a Next that is there (D12).
+// (the docs owner, 2026-10-13): no Next footer needed (D5), no nav-order check on a Next that is there (D12).
 export const CATALOG_PREFIXES = ['/components/extractors/', '/components/writers/', '/components/applications/'];
 const inCatalog = (u) => CATALOG_PREFIXES.some((p) => u.startsWith(p));
 
@@ -188,7 +188,7 @@ function checkPage(file) {
   const exemptNext = EXEMPT_NEXT.has(typeForExempt ?? '') || /\/troubleshooting\/$/.test(url) || (pos?.last ?? false) || inCatalog(url);
   // A page with the course bar (Getting Started's <CourseLine>) already shows the next step there and
   // in Starlight's Prev/Next, so D5 does not apply: no Next is fine, and a closing **Next:** line may
-  // be a prose fork (Nikita, 2026-10-09).
+  // be a prose fork (the docs owner, 2026-10-09).
   const courseBar = isMdx && /<CourseLine\b/.test(text);
   let lastIdx = -1; for (let i = clean.length - 1; i >= 0; i--) if (clean[i].trim()) { lastIdx = i; break; }
   const nextIdx = courseBar ? -2 : clean.findIndex((l) => /^\*\*Next:\*\*/.test(l.trim()));
@@ -241,7 +241,7 @@ function checkPage(file) {
   if (counts.orderedLists && counts.tables) smells.push(`numbered steps (${counts.orderedLists}) + tables (${counts.tables})`);
   if (counts.tabs >= 3 && sections.length > counts.tabs) smells.push(`per-client tabs (${counts.tabs}) next to other sections`);
   if (counts.clickSentences >= 2 && (declared === 'reference' || declared === 'explanation')) smells.push(`${counts.clickSentences} click-here sentences on a ${declared} page`);
-  if (smells.length >= 2) add('D8', 'EVIDENCE', fmLines + 1, `mixed-type evidence (${smells.length} smells): ${smells.join('; ')}: the agent judges, the page map is Nikita's call`);
+  if (smells.length >= 2) add('D8', 'EVIDENCE', fmLines + 1, `mixed-type evidence (${smells.length} smells): ${smells.join('; ')}: the agent judges, the page map is the docs owner's call`);
   else if (smells.length === 1) add('D8', 'EVIDENCE', fmLines + 1, `1 of the 4 smells: ${smells[0]}`);
 
   // D10 overview as link directory
@@ -265,7 +265,7 @@ function checkPage(file) {
       if (bare && l.slice(0, m.index).trim() !== '') continue;
       const owner = m[2].startsWith('(') ? m[3].trim() : '';
       if (!owner) add('D9', 'FAIL', ln(i), `${m[1]} without an owner: write ${m[1]}(<the person who can confirm it>): …`);
-      else if (PLACEHOLDER.test(owner)) add('D9', 'FAIL', ln(i), `${m[1]}(${owner}) is a placeholder, not a person: name who can confirm it, e.g. ${m[1]}(Jordan Burger): …`);
+      else if (PLACEHOLDER.test(owner)) add('D9', 'FAIL', ln(i), `${m[1]}(${owner}) is a placeholder, not a person: name who can confirm it, e.g. ${m[1]}(<the PM of the feature>): …`);
     }
   });
   if (WANT_DIST && fs.existsSync(DIST)) {

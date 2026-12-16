@@ -9,7 +9,7 @@
 // spine. Repairing missing categories is PRDCT-588, not this.
 //
 // Classification is EVIDENCE, not a verdict — the bucket set is the owner's
-// call (Matyáš). Same rule as section-rework: never apply before approval.
+// call (the component copy owner). Same rule as section-rework: never apply before approval.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -123,7 +123,7 @@ const buckets = [...new Set(rows.map((r) => r.bucket))].sort().map((b) => ({
 }));
 
 // The owner's sign-off survives regeneration: a fresh --write must not silently
-// reset a map Matyáš already approved.
+// reset a map the component copy owner already approved.
 let prior = {};
 try { prior = JSON.parse(readFileSync(join(REFS, 'category-map.json'), 'utf8')); } catch { /* first run */ }
 // ...but only for the map he approved: if any component changed bucket or the

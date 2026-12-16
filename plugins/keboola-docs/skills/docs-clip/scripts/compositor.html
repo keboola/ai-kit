@@ -128,7 +128,7 @@
   }
 
   /* bright look (2026-09-24): no scrim; an outline marks the point and the camera eases in.
-     Nikita found the dimmed clip dark (mean luma 71 of 255 against 229 for its screenshots). */
+     The docs owner found the dimmed clip dark (mean luma 71 of 255 against 229 for its screenshots). */
   #cam {
     position: absolute; left: 0; top: 0; width: 100%; height: 100%;
     transform-origin: 0 0; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1);
@@ -231,7 +231,7 @@ const SCENES = {
       // x and y are the CENTRE of the cut-out, and the sizes are aligned to the
       // grid's own cell edges: columns start at 192 and run 107 wide, rows are 100
       // tall from 165. A box that lands mid-cell slices the text it is meant to be
-      // revealing, which is what every stop used to do (Nikita, 2026-09-15).
+      // revealing, which is what every stop used to do (the docs owner, 2026-09-15).
       { x: 152, y: 62, w: 280, h: 76, chip: 'The answer is one line: <b>two red café-days</b> this week' },
       { x: 213, y: 694, w: 378, h: 54, chip: '<b>Brno, Tuesday</b>: 85 cups per person, on a two-person roster' },
       { x: 678, y: 215, w: 100, h: 92, chip: 'A dash means the summer never had a day like it: <b>not</b> an error' },
@@ -288,8 +288,8 @@ if (sceneId) {
   (cam || stage).insertBefore(bg, (cam || stage).firstChild);
 
   // The guide is a spotlight, not a character: a cut-out rectangle over the
-  // point being made, everything else dimmed. Nikita asked for the mascot to go
-  // (2026-09-14) and Michal's "být sušší" points the same way.
+  // point being made, everything else dimmed. The docs owner asked for the mascot to go
+  // (2026-09-14) and a reviewer's "být sušší" points the same way.
   const spot = document.createElement('div');
   spot.className = 'spot';
   (cam || stage).appendChild(spot);
@@ -330,7 +330,7 @@ if (sceneId) {
 
   // The caption sits in whichever half the spotlight is not in. The grid's last
   // row is its bottom row, so a chip pinned to the bottom covered the café the
-  // whole clip is about (Nikita, 2026-09-15).
+  // whole clip is about (the docs owner, 2026-09-15).
   const placeChip = (centreY) => {
     const low = centreY != null && centreY > sc.h * 0.55;
     const inset = (sc.chipInset ?? 22) + 'px';
@@ -376,7 +376,7 @@ if (sceneId) {
       const tile = cards.children[hiIdx < 0 ? 0 : hiIdx];
       const r = tile.getBoundingClientRect();
       // Light the whole tile, never the token inside it: a cut-out sized to
-      // `S02` cut through the characters either side of it (Nikita, 2026-09-15).
+      // `S02` cut through the characters either side of it (the docs owner, 2026-09-15).
       placeSpot(r.left - 8, r.top - 8, r.width + 16, r.height + 16, false);
       spot.classList.add('on');
       placeChip(r.top + r.height / 2);

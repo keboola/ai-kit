@@ -3,7 +3,7 @@
 // In November 2026 the Component Factory moved most components into monorepos and
 // archived the old keboola/component-* repos (see the keboola/component-ci README,
 // "Monorepo workflows"). There are two: keboola/components and
-// keboola/components-private (both named in Matyáš Jirát's GitHub App request in
+// keboola/components-private (both named in the component copy owner's GitHub App request in
 // #ask-access, 2026-11-04). A component can now be in its own repo (repo root), in
 // a monorepo folder, or in both while a move is half done. component-facts.mjs
 // gathers the evidence through gh; the functions here only decide, so they can be

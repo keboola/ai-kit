@@ -6,7 +6,7 @@ description: "Use when a help.keboola.com how-to should show its 3 to 6 stages a
 # Stage strips for the Keboola docs
 
 A stage strip is the Getting Started hub picture (numbered blue dots on a line, a bold title and one
-line of text under each) drawn in HTML and CSS on a how-to page. Nikita asked for it on
+line of text under each) drawn in HTML and CSS on a how-to page. The docs owner asked for it on
 build-locally on 29 Sep 2026 and chose the static strip over an animated clip.
 
 ## Decide first

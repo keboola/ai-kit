@@ -24,7 +24,7 @@ sat in nav as an **18-line** duplicate stub — two "MCP Server" entries, no rea
 **Behaviour:** classify → **propose the page map and stop** → after approval, split, reshape,
 renumber the nav, verify. Within-page work (lede, headings, `Next` footer, type marker,
 frontmatter) is applied without asking; **creating/splitting/deleting pages and changing nav
-is gated on the owner's OK.** Jordan, 2026-07-30: *AI must not decide information
+is gated on the owner's OK.** The product lead, 2026-07-30: *AI must not decide information
 architecture* — automated classification is **evidence, not a verdict**.
 
 ## When to use
@@ -114,7 +114,7 @@ open a one-line PR against the other repo — but decide, don't discover it late
   real page.
 - Repoint inbound links: `git grep -n "<old-slug>" -- src/content/docs/ _data/navigation.yml`
   → update every hit. A split that leaves the old URL as a competing overview has **not**
-  been migrated (Jordan 07-30: the goal is de-duplication, not relocation).
+  been migrated (the product lead 07-30: the goal is de-duplication, not relocation).
 - Anchors count too: a split usually breaks `#heading` targets. After the rewrite, run
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/repoint-anchors.mjs" --page <old-slug> --dry-run`: it compares
   the page's headings before the split (the merge-base with main) with where each heading lives now,
@@ -236,7 +236,7 @@ Facts you cannot observe (limits, versions, policy, internals) → inline `VERIF
 product fact.
 
 **Ship:** one section = **one PR** to `upstream` (keboola/connection-docs), page-by-page
-commits; draft PR stays "In Progress"; never merge. Hand off in the `jordan-pr-handoff`
+commits; draft PR stays "In Progress"; never merge. Hand off in the PR handoff
 format — intro + per-PR block: PR link + `/files`, what changed, Vercel preview **deep-linked
 to the reworked slug**, repo path — and name the ONE open decision if step 2 left one.
 

@@ -14,7 +14,7 @@ The limit is 10.
 <!-- VERIFY: is the limit still 10? -->
 
 The other limit is 20.
-<!-- VERIFY(Nikita): checked in project 264 on 2026-10-08. -->
+<!-- VERIFY(Jana Novak): checked in project 264 on 2026-10-08. -->
 
 A third limit.
 <!-- VERIFY(owner): a placeholder is not a person. -->

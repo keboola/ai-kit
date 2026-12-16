@@ -6,11 +6,11 @@
 # Reads <dir>/rings.json ({order, rings, scale}) and writes to <dir>/ring-frames/ the frames of a smooth GIF at 1x: each
 # state appears, its ring fades in (~0.25 s), it holds, then it crossfades (~0.4 s) into the next
 # state; the last state crossfades back into the first, so the loop has no jump. Identical frames
-# cost almost nothing in H.264, so the page clip is a 30 fps MP4 loop (Nikita, 2026-10-22: a 5 fps
+# cost almost nothing in H.264, so the page clip is a 30 fps MP4 loop (the docs owner, 2026-10-22: a 5 fps
 # slideshow with hard cuts read as choppy; a GIF as smooth was 720 KB, the MP4 110 KB). Prints the
 # plan line to pass to states-to-gif.sh. For a GIF (Slack, a PR): --fps 10 --xfade 0.2 --ring-in 0.2.
 #
-# Frame (Nikita, 2026-10-22): the whole screen by default (--crop full). --crop action cuts every
+# Frame (the docs owner, 2026-10-22): the whole screen by default (--crop full). --crop action cuts every
 # frame to the part of the screen where the action happens; the author picks one at STOP 2. A plan's
 # top-level "crop": "full" | "action" | [x, y, w, h] does the same when --crop is not given.
 #

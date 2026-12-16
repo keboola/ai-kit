@@ -4,7 +4,7 @@
     "should_trigger": true
   },
   {
-    "query": "the diff has VERIFY(Michal) comments, should I delete them before the PR?",
+    "query": "the diff has VERIFY(Jana Novak) comments, should I delete them before the PR?",
     "should_trigger": true
   },
   {

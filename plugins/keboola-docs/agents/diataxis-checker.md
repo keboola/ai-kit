@@ -73,7 +73,7 @@ line, and a quote or a number. "Could be clearer" without a quote is not a findi
 ## Boundaries
 
 - A `mixed` page is reported as evidence for a split, with the quotes. Never write "split
-  this page" or propose the new page map; Jordan (2026-07-30): AI does not decide information
+  this page" or propose the new page map; the product lead (2026-07-30): AI does not decide information
   architecture.
 - Facts are not your concern; `fact-checker` has them. Prose style beyond these rules is not
   either; the humanizer runs last.

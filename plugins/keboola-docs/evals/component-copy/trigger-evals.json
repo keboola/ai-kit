@@ -1,6 +1,6 @@
 [
   {
-    "query": "the HubSpot v2 extractor has no configuration description, fill it in component_config",
+    "query": "the HubSpot v2 extractor has no long description, fill it in component_config",
     "should_trigger": true
   },
   {

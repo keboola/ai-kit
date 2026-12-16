@@ -146,7 +146,7 @@ test('D5: the last page of a section and a reference page may omit Next', () => 
 });
 
 test('D5: a page with the course bar (<CourseLine>) may omit Next or write it as a prose fork', () => {
-  // Getting Started, Nikita 2026-10-09: the course bar and the Prev/Next buttons already carry the
+  // Getting Started, the docs owner 2026-10-09: the course bar and the Prev/Next buttons already carry the
   // next step, so a third copy is the duplication the audit found
   assert.deepEqual(find(run([page('course-step.mdx')]).first, 'D5'), []);
   assert.deepEqual(find(run([page('course-fork.mdx')]).first, 'D5'), []);
@@ -365,6 +365,6 @@ test('D9: a VERIFY mentioned inside the type marker is not a marker; a placehold
     fs.writeFileSync(p, text.replace('## Set the guide up', `<!-- VERIFY(${owner}): check it -->\n\n## Set the guide up`));
     assert.equal(find(at(page('clean-howto.md')), 'D9').length, 1, owner);
   }
-  fs.writeFileSync(p, text.replace('## Set the guide up', '<!-- VERIFY(Jiří Soukup): check it -->\n\n## Set the guide up'));
+  fs.writeFileSync(p, text.replace('## Set the guide up', '<!-- VERIFY(Petr Svoboda): check it -->\n\n## Set the guide up'));
   assert.deepEqual(find(at(page('clean-howto.md')), 'D9'), []);
 });

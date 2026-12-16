@@ -129,7 +129,7 @@ Handoff block (goes into the commit body and later the PR body):
 ```
 Diátaxis: how-to · templates/how-to.mdx · check PASS · diataxis-checker PASS
 Media: public/data-apps/pause-menu.png (UI-locator, 2x, names cropped)
-VERIFY: VERIFY(Michal): the 15-minute default (data-apps/pause.md:41)
+VERIFY: VERIFY(Jana Novak): the 15-minute default (data-apps/pause.md:41)
 Open questions: none
 ```
 

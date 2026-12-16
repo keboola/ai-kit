@@ -116,7 +116,9 @@ const copy = {
   hasSchema: !!c.configurationSchema && Object.keys(c.configurationSchema).length > 0,
   hasRowSchema: !!c.configurationRowSchema && Object.keys(c.configurationRowSchema).length > 0,
 };
-const gaps = ['longDescription', 'configurationDescription'].filter((k) => !copy[k]);
+// Only the long description counts: this skill never writes configuration_description.md (lint-copy rejects it),
+// so an empty configuration description is not a gap it can fill.
+const gaps = ['longDescription'].filter((k) => !copy[k]);
 
 // --- bucket + the map gate -------------------------------------------------
 const map = JSON.parse(readFileSync(join(REFS, 'category-map.json'), 'utf8'));

@@ -4,7 +4,7 @@
 // (scripts/before-after.mjs: live site vs local build, screenshots of every changed spot) and tells
 // Claude to publish it as an Artifact, so the author gets the link without asking.
 //
-// WHY: Nikita asked (2026-11-12) for the report on every PR with visual changes, so no PR needs a
+// WHY: the docs owner asked (2026-11-12) for the report on every PR with visual changes, so no PR needs a
 // manual page-by-page check. A hook cannot publish an Artifact itself; it writes the file and hands
 // Claude the path in additionalContext.
 //

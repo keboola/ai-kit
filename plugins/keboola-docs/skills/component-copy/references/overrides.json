@@ -14,6 +14,6 @@
     "keboola.ex-storage":             { "bucket": "source/database",      "reason": "Keboola's own Storage — project-to-project transfer. Kept in database for now; ask whether platform-internal components deserve their own shape" },
     "keboola.wr-storage":             { "bucket": "destination/database", "reason": "Keboola's own Storage — project-to-project transfer. Kept in database for now; ask whether platform-internal components deserve their own shape" }
   },
-  "confirmedNote": "Per-component sign-off by the owner (Matyáš). A component listed here passes the soft gate in component-facts.mjs even while the whole map is reviewed=false, so the first PRs can go through his manual review one at a time. Shape: \"<id>\": {\"bucket\": \"source/saas-api\", \"by\": \"Matyáš\", \"on\": \"YYYY-MM-DD\"}.",
+  "confirmedNote": "Per-component sign-off by the component copy owner. A component listed here passes the soft gate in component-facts.mjs even while the whole map is reviewed=false, so the first PRs can go through his manual review one at a time. Shape: \"<id>\": {\"bucket\": \"source/saas-api\", \"by\": \"Matyáš\", \"on\": \"YYYY-MM-DD\"}.",
   "confirmed": {}
 }

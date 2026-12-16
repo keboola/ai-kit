@@ -8,7 +8,7 @@ description: "Use when someone needs screen videos of a Keboola chat assistant (
 A person types a prompt, the assistant thinks, writes and finishes, and the viewer reads the whole
 answer. Nothing else is in the video: no captions, no badges, no zoom. Takes are never spliced
 together, though cutting still frames inside one take is fine. Speed-ups stay gentle because the
-viewer can skip forward ("Agreed, it's too fast. Riley can skip forward or back", Jordan, 2026-10-15).
+viewer can skip forward ("Agreed, it's too fast. Riley can skip forward or back", the product lead, 2026-10-15).
 
 It works for any web chat with a composer, a Send button and a chat list. Each app gets a JSON config
 (`examples/kaide.json`); the keys are described at the top of `scripts/record-chat.mjs`. Notes for one

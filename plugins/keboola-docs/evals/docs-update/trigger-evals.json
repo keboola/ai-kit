@@ -8,7 +8,7 @@
     "should_trigger": true
   },
   {
-    "query": "Michal answered the VERIFY marker on the auto-sleep page, apply his answer",
+    "query": "the PM answered the VERIFY marker on the auto-sleep page, apply the answer",
     "should_trigger": true
   },
   {

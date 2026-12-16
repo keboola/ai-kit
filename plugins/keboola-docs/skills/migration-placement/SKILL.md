@@ -8,7 +8,7 @@ description: "Use when migrating a developers.keboola.com section into the help 
 ## Overview
 
 Migrating a dev page into help is **not** "move the file + fix the content." The failure
-mode (Jordan, 2026-07-30) is placing content at the **first name-matching spot** and
+mode (the product lead, 2026-07-30) is placing content at the **first name-matching spot** and
 **adding it alongside** an existing help page — creating duplicate/looping pages, which is
 the exact thing the page-by-page migration was chosen to avoid.
 
@@ -119,11 +119,11 @@ true siblings (Generic Extractor under `extractors/other/`); the same concept do
   the question in the report.
 - **A regroup (step 4b) is owner-gated — never self-applied.** It is bigger than one page and
   spans sections, so it changes **no** nav until the owner decides. Put a **before/after nav
-  subtree** in the situation report as a question for Jordan/Matias. (Single-page dedup/replace
+  subtree** in the situation report as a question for the product lead or the section's subject expert. (Single-page dedup/replace
   fixes above stay auto-applied.)
 
 ### 6. Situation report (the owner deliverable)
-A few sentences, per unit (follows the `jordan-pr-handoff` format — not a bare PR link):
+A few sentences, per unit (follows the PR handoff format — not a bare PR link):
 > **<Section> — PRDCT-### / #<PR>**
 > - Existing help state (the stub / duplicate).
 > - What the migration did wrong (the duplication / misplacement).
@@ -157,7 +157,7 @@ External Integrations.
 
 **Cross-cutting platform feature** (variables, data streams) → often independent of any single
 parent → **tough decision**; recommend a home, surface to owner (e.g. Variables sit under
-Transformations today but are used by components + flows too — Jordan questioned that home).
+Transformations today but are used by components + flows too — the product lead questioned that home).
 
 **API reference** → **no dedicated API section**; normally **linked out** to
 api.keboola.com / developers-docs. In-repo API-adjacent content lives under its product
@@ -195,7 +195,7 @@ regroup question — surface it, don't silently pick a side.
 - **Verify a component id against the live catalog before "fixing" it.** The `ex-generic-v2`
   scare: a guide-tester wanted `keboola.ex-generic-v2`; the live component index proved
   `ex-generic-v2` correct. Use Keboola MCP `find_component_id` / the component index, not memory.
-- **SME (Matias/Miro) review only after** your own placement/dedup pass — never before.
+- **SME (the section's subject experts) review only after** your own placement/dedup pass — never before.
 - **One canonical page per concept.** If you can't merge cleanly, redirect — don't ship two.
 - **Rank regroup candidates by link-references, not word counts.** Raw `git grep` word
   frequency produces false positives (`variables`→env-vars, `stream`→dynamodb-streams). Confirm
@@ -205,7 +205,7 @@ regroup question — surface it, don't silently pick a side.
 
 ## Common mistakes
 
-- Reporting a bare list of PR links instead of a per-section situation report (Jordan's ask).
+- Reporting a bare list of PR links instead of a per-section situation report (the product lead's ask).
 - Retitling/moving without a `redirect_from` → dead old URLs.
 - Editing `src/sidebar.mjs` by hand (it's generated) instead of `navigation.yml` + `gen:sidebar`.
 - Leaving a deleted slug still referenced by inbound links or a stale nav entry.

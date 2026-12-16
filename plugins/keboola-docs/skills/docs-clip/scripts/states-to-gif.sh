@@ -9,7 +9,7 @@
 #
 # Usage: states-to-gif.sh <out.mp4|out.gif> <fps> "<png>:<frames> <png>:<frames> ..." [crop=W:H:X:Y]
 #
-# For a docs page the output is an MP4 loop (Nikita, 2026-10-22): 30 fps with the dissolves
+# For a docs page the output is an MP4 loop (the docs owner, 2026-10-22): 30 fps with the dissolves
 # ring-frames.py draws, H.264, about 110 KB for a full 760 px screen, where a GIF with the same
 # smoothness was 720 KB. It plays like a GIF (<video autoplay loop muted playsinline poster>), and
 # <out>-poster.png (the first state with its ring) is written next to it for reduced motion.

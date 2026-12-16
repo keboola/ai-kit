@@ -22,7 +22,7 @@ project's `public/fonts/` (Raycast.app ships them); never load fonts from the ne
 
 ## Pacing (what the checker accepted)
 
-- A dot every ~0.67 s; the whole line draws in 3.0–3.9 s. Nikita, 2026-10-06: the first cut's line
+- A dot every ~0.67 s; the whole line draws in 3.0–3.9 s. The docs owner, 2026-10-06: the first cut's line
   was ~1.5x too fast.
 - Labels under a dot: one line, about 54 characters at most. A two-line label (79 chars) failed the
   checker: too much to read in 3.9 s.
@@ -30,7 +30,7 @@ project's `public/fonts/` (Raycast.app ships them); never load fonts from the ne
   what-if simulator?"): at least 1.7 s each. Four phrases in the same slot (1.2 s each) failed.
 - Every phrase is something the page also says, and every claim has a build behind it: "an
   approval form" was dropped because no build backed it (fact-checker).
-- Getting Started hero clip: 10 s at most (Michal Jeřábek, 2026-09-30). One screen of the app the
+- Getting Started hero clip: 10 s at most (the Getting Started owner, 2026-09-30). One screen of the app the
   guide really builds; other apps' screens do not belong in the hub clip.
 - Fade through white between scenes, not a cut to black.
 

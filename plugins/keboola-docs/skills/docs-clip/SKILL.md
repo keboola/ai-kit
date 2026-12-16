@@ -19,7 +19,7 @@ correct than a video. One clip per page, maximum. Stripe's docs, which people ho
 have almost none: the code beside the prose does the work.
 
 A click step (a button, a ⋮ menu and the item in it, a tab) is **not** a clip: in a clip the reader
-cannot tell when the click happens (Nikita, 2026-11-30). It gets one still with a ring on the
+cannot tell when the click happens (the docs owner, 2026-11-30). It gets one still with a ring on the
 control, captured from a plan; the order of forms is "Which form a UI step gets" in
 `${CLAUDE_PLUGIN_ROOT}/skills/capturing-keboola-ui-screenshots/references/keboola-ui-capture.md`.
 A states clip stays for what a still cannot carry: a hover-only control, a transient toast, a state
@@ -32,10 +32,10 @@ narrated recording placed under the step; a hub gets an explainer; words never s
 Hard rules, from the people who review this section:
 
 - **No mascot, no character, no arrows drawn by hand.** The guide is an outline and a caption,
-  nothing else (Nikita, 14 Sep 2026; Michal's "být sušší" points the same way).
+  nothing else (the docs owner, 14 Sep 2026; a reviewer's "být sušší" points the same way).
 - **Bright, never dimmed.** Use the compositor's `look: 'bright'`: a blue outline on the point, no
   scrim over the rest. The dimmed spotlight made the hub clip average a luma of 71 of 255 against
-  229 for its screenshots, and Nikita rejected it as dark (24 Sep 2026). Budget: mean luma at least
+  229 for its screenshots, and the docs owner rejected it as dark (24 Sep 2026). Budget: mean luma at least
   200 and no frame under 180, poster included, measured with
   `"${CLAUDE_PLUGIN_ROOT}/scripts/checker/clip_metrics.sh" <clip> <poster> <out>` (`--states` for a states clip,
   which holds it to 250 KB and 3–9 s), which also writes the contact sheet.
@@ -60,7 +60,7 @@ Hard rules, from the people who review this section:
 
 | Page | Budget | What it shows |
 |---|---|---|
-| Getting Started hub (hero clip) | **≤ 10 s** (Michal Jeřábek, 2026-09-30), ≤ 1 MB | results, not ingredients: one screen of the app the guide really builds, then a closing phrase; poster = the result frame. Explainer form, see `references/explainer-look.md` |
+| Getting Started hub (hero clip) | **≤ 10 s** (the Getting Started owner, 2026-09-30), ≤ 1 MB | results, not ingredients: one screen of the app the guide really builds, then a closing phrase; poster = the result frame. Explainer form, see `references/explainer-look.md` |
 | Getting Started task pages | one clip at most, usually none | the Prompt · UI · CLI/API block carries the step; a UI-locator screenshot per screen a step ends on. All GS shots from one project (264 or the author's Free BigQuery project) and one week |
 | Apps pages (`data-apps/`) | screenshots first; a clip only for something that moves (Kai building, a draft updating) | element-cropped UI-locator shots, `capturing-keboola-ui-screenshots` |
 | Any other page | ≤ 30 s, ≤ 1 MB | one clip per page at most |

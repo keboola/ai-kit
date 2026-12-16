@@ -1,6 +1,6 @@
 # Stops: how a proposal is shown and how the author answers
 
-Nikita, 2026-10-14, on the first docs-page run: "ничего не понятно где что написано… мб делать
+The docs owner, 2026-10-14, on the first docs-page run: "ничего не понятно где что написано… мб делать
 репорт или типо опросник". The two-column fixed-width block wrapped into a mess in the chat
 pane. The rule from now on:
 

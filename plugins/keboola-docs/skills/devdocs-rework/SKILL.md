@@ -153,7 +153,7 @@ nothing; flipping to READY costs a slot.
 
 ## Gate artifact — offer variants
 
-The owner picks the information architecture (Jordan, 2026-07-30). For a ported tree the
+The owner picks the information architecture (the product lead, 2026-07-30). For a ported tree the
 honest proposal is **two variants**, because "keep the tree, extract cookbooks" and "rebuild
 flat" are both defensible and cost very different amounts of review. Apps shipped exactly this
 way: variant A was #996, variant B was #1013, and B superseded A.
