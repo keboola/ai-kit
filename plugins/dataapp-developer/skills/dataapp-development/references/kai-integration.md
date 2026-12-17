@@ -107,7 +107,7 @@ What Kai reaches depends on the app's input mapping:
 In both cases Kai works as the deploying user, in a separate identity per app. Its chats are kept apart from that user's own Kai chats and do not show in the Keboola UI, but **every visitor of the app shares that identity**:
 - Keep each visitor's chat id in their own session, and do not offer a chat-history list — it would show every visitor's conversations.
 - Anyone who knows a chat id can open that chat.
-- Kai has no memory in the app: a chat with the Kai token neither saves nor loads Kai memory (personal or knowledge-base notes), whatever the client sends. With a project member's personal token (§Token and headers, rule 3) this does not apply: that is a normal chat of that member.
+- Kai has no memory in the app: a chat with the Kai token neither saves nor loads personal memories and cannot save knowledge-base notes, whatever the client sends. With a project member's personal token (§Token and headers, rule 3) this does not apply: that is a normal chat of that member.
 - With read-only Storage access Kai still reads the project's knowledge base (notes an admin approved in Settings → Kai → Knowledge base), so visitors can learn what those notes say. In strict mode Kai leaves the knowledge base out.
 
 ## Read-only tools (`toolRestrictions`)
@@ -295,7 +295,7 @@ Prefer the ready-made relay: `kbc.kai` also works without React, as any frontend
   }
   ```
 
-  The ready-made relay limits the text to 8,000 characters and drops anything else the browser sends (a model, a project, a branch).
+  The ready-made relay limits the text to 8,000 characters and also forwards two things in `message.metadata`: a `hidden` flag (hides a message from the chat, such as the "continue" sent on reconnect) and a short description of the visitor's page (a title cut to 200 characters and a text cut to 2,000, which Kai does not read yet). It drops everything else the browser sends (a model, a project, a branch); a minimal relay of your own needs neither of the two.
 - Put `toolRestrictions` in the first message of each chat (§Read-only tools).
 - Issue chat ids on the backend and remember which visitor (browser session) owns which; serve a chat only to the session that started it. The ready-made relay keeps them in a signed, HttpOnly cookie. Every visitor is the same Kai user, and anyone who knows a chat id can open that chat.
 - Forward only `approved: false` (§Tool approval).
