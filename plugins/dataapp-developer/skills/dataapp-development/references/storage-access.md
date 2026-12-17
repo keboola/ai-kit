@@ -378,6 +378,8 @@ On BigQuery, the SQL you send must use BigQuery quoting and dataset names — se
 **Write-back uses Writable Tables. Never put a Storage API token (or any `#…TOKEN` secret) into the
 app's secrets to write to Storage.** A token is a long-lived, broad credential; a Writable Table is a
 grant scoped to the named tables, which the platform makes to the app's workspace at deploy.
+Exception: an app that hosts the Keboola MCP server needs `#KBC_STORAGE_TOKEN` for its tools; follow
+the `mcp-data-app` skill.
 
 Writable tables live in the prod app's `storage` block, set like `storage_access` before the draft
 is created — see [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §2. Forgetting them on prod fails
@@ -397,7 +399,8 @@ chosen for this session (SKILL.md rule 7):
    - Check: `kbagent data-app writable-tables-list --project P --app-id ID` shows each entry's
      `exists` and `grantable`, plus the app's `storage_access_enabled` and `governed`.
    - Remove: `kbagent data-app writable-tables-remove --project P --app-id ID --table <id>`
-     (`--dry-run`; asks for confirmation unless `--yes`). It checks only the ID format, so it also
+     (`--dry-run`). Confirm the removal with the user, then pass `--yes`: with no terminal the
+     command refuses without `--yes` (`--json` also skips the prompt). It checks only the ID format, so it also
      removes an entry whose table was dropped. Deploy afterwards.
    - Needs a kbagent that has `data-app writable-tables-add` (check `kbagent data-app --help`;
      upgrade with `kbagent update`). If yours lacks it, use the MCP route or the UI. Still no token.
@@ -428,7 +431,10 @@ Prerequisites:
   deployed app" above.
 - **The destination table already exists.** The platform never creates it, and a missing table is
   skipped silently: the app deploys, and its writes fail. Create the table first.
-- **The bucket is writable.** A read-only, linked or external bucket cannot be granted.
+- **The bucket is writable.** A read-only, linked or external(-schema) bucket fails the whole deploy:
+  the app does not deploy at all, not only its writes. kbagent's `writable-tables-add` /
+  `create --writable-table` refuse it up front; the MCP and UI routes do not, so check the bucket
+  before adding it there.
 - **The app is not governed by row-level / column-level security (RLS/CLS).** A governed workspace
   refuses every write — §Row-level security, "Writes".
 - **Deploy after every change.** Grants are made at deploy; adding, removing or changing a writable
