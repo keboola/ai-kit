@@ -406,6 +406,7 @@ chosen for this session (SKILL.md rule 7):
      upgrade with `kbagent update`). If yours lacks it, use the MCP route or the UI. Still no token.
 2. **MCP:** `modify_python_js_data_app(storage={...})` on the prod app, then `deploy_data_app` —
    see [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §2. `storage` replaces the whole block.
+   Python/JS apps only: `modify_streamlit_data_app` has no `storage` argument, so for a Streamlit app use kbagent or the UI.
 3. **UI:** App configuration → Advanced Settings → Storage Access section → add writable tables.
 
 What these routes write into the app's configuration — shown so you can read a config, **not to
@@ -427,7 +428,7 @@ hand-edit it**: a `storage.output.tables[]` entry per table, with the table ID a
 Prerequisites:
 - **Storage access is on** (`runtime.workspace.enabled`). kbagent `data-app create` turns it on by
   default. For an existing app: `kbagent config update --project P --component-id keboola.data-apps --config-id <cfg> --merge --set 'runtime.workspace.enabled=true'`
-  then `kbagent data-app deploy`, or MCP `storage_access=True` — see "Enabling Storage access on a
+  then `kbagent data-app deploy`, or, for a Python/JS app, MCP `storage_access=True` — see "Enabling Storage access on a
   deployed app" above.
 - **The destination table already exists.** The platform never creates it, and a missing table is
   skipped silently: the app deploys, and its writes fail. Create the table first.
