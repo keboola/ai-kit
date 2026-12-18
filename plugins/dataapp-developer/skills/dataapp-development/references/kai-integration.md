@@ -7,10 +7,12 @@
 - Turn Kai on for the app (`runtime.kai.enabled`)
 - Token and headers
 - What Kai can reach in the app
+- Read-only tools (`toolRestrictions`)
 - Library
 - Service discovery
 - Pattern A — Streamlit embed
 - Pattern B — JS data-app embed (`KaiChat`)
+- Your own relay (no `KaiChat`)
 - Kai's text in a chat you draw yourself
 - Tool approval
 - Pre-built skills
@@ -100,12 +102,22 @@ What Kai reaches depends on the app's input mapping:
   - The grant is per bucket, not per table. Kai lists every table of such a bucket with its columns and row count, also the ones the app does not map, and the token itself can read their rows through the Storage API. Only Kai's SQL is limited to the mapped tables. Keep a table the app must not expose in a bucket the app does not map.
   - It gets only read tools: `query_data` (read-only SQL), `get_buckets`, `get_tables`, `get_project_info` and `docs_query`.
   - Kai can still ask the user a question (`AskUserQuestion`), which waits for a decision like a write (see §Tool approval).
-- **Read-only Storage access** (the default) — Kai's token reads every bucket that exists in the app's branch at deploy time, and its queries run in the app's workspace, which reads the whole project's Storage (also a bucket created after the deploy, which Kai's token does not list). Kai is still offered its write tools, which ask for approval (see §Tool approval), but Storage refuses them. Use strict mode to keep Kai to the app's own data and to the read tools.
+- **Read-only Storage access** (the default) — Kai's token reads every bucket that exists in the app's branch at deploy time, and its queries run in the app's workspace, which reads the whole project's Storage (also a bucket created after the deploy, which Kai's token does not list). Unless the chat request asks for read-only tools (see §Read-only tools), Kai is still offered its write tools, which ask for approval (see §Tool approval), but Storage refuses them. Use strict mode to keep Kai to the app's own data and to the read tools.
 
 In both cases Kai works as the deploying user, in a separate identity per app. Its chats are kept apart from that user's own Kai chats and do not show in the Keboola UI, but **every visitor of the app shares that identity**:
 - Keep each visitor's chat id in their own session, and do not offer a chat-history list — it would show every visitor's conversations.
 - Anyone who knows a chat id can open that chat.
-- Kai's memory is shared by all visitors of the app.
+- Kai has no memory in the app: a chat with the Kai token neither saves nor loads personal memories and cannot save knowledge-base notes, whatever the client sends. With a project member's personal token (§Token and headers, rule 3) this does not apply: that is a normal chat of that member.
+- With read-only Storage access Kai still reads the project's knowledge base (notes an admin approved in Settings → Kai → Knowledge base), so visitors can learn what those notes say. In strict mode Kai leaves the knowledge base out.
+
+## Read-only tools (`toolRestrictions`)
+
+The chat request (`POST {kai}/api/chat`, JSON body) can carry `"toolRestrictions": { "readOnlyMode": true }`. kai-agent then asks Keboola's MCP server for read-only tools for that chat. (`toolRestrictions` also takes `allowedTools` and `disallowedTools`, arrays of tool names.)
+
+- kai-agent does not turn it on by itself for the app's Kai token: the chat request must ask for it.
+- kai-agent takes `toolRestrictions` from the first message of a chat and keeps it for the whole chat; what later messages send is ignored. To change it, start a new chat.
+- JS: the relay (`kbc.kai`) sends `readOnlyMode: true` on every chat request. Nothing to do.
+- Python: kai-client 0.14.0 cannot send it (`send_message()` has no parameter for `toolRestrictions`). In a Streamlit or other Python app with read-only Storage access Kai is still offered its write tools; Storage refuses them (the token is read-only) and the app denies every approval (Pattern A). Use strict mode to keep such an app to read tools.
 
 ## Library
 
@@ -262,6 +274,33 @@ What the package docs don't say:
 - In the Python+Node template Python owns `/api/*`, and `KaiChat` needs this relay; there call Kai with kai-client from Python and draw your own chat.
 - No nginx change: the relay turns off buffering for its stream.
 - Local dev without `runtime.kai` may use a project member's token through the relay's personal-token option. Remove the option before you deploy (§Token and headers, rule 3).
+
+## Your own relay (no `KaiChat`)
+
+Prefer the ready-made relay: `kbc.kai` also works without React, as any frontend can talk to its routes (`node_modules/@keboola/api-client/docs/query-service.md` §Kai for the app's visitors lists them). Write your own only when the backend is not Node. It must do what the ready-made relay does:
+
+- Keep the token on the backend (§Token and headers); the browser talks only to the app.
+- Build the chat request yourself; never forward the browser's JSON as is. The body of `POST {kai}/api/chat`:
+
+  ```json
+  {
+    "id": "<chat id, a UUID the backend issued>",
+    "message": {
+      "id": "<message id, a UUID>",
+      "role": "user",
+      "parts": [{ "type": "text", "text": "<the visitor's text>" }]
+    },
+    "supportsApprovalRequestedEvent": true,
+    "toolRestrictions": { "readOnlyMode": true }
+  }
+  ```
+
+  The ready-made relay limits the text to 8,000 characters and also forwards two things in `message.metadata`: a `hidden` flag (hides a message from the chat, such as the "continue" sent on reconnect) and a short description of the visitor's page (a title cut to 200 characters and a text cut to 2,000, which Kai does not read yet). It drops everything else the browser sends (a model, a project, a branch); a minimal relay of your own needs neither of the two.
+- Put `toolRestrictions` in the first message of each chat (§Read-only tools).
+- Issue chat ids on the backend and remember which visitor (browser session) owns which; serve a chat only to the session that started it. The ready-made relay keeps them in a signed, HttpOnly cookie. Every visitor is the same Kai user, and anyone who knows a chat id can open that chat.
+- Forward only `approved: false` (§Tool approval).
+- Refuse requests from other origins.
+- The response is a server-sent event stream: pass it through without buffering (the ready-made relay sets `cache-control: no-cache` and `x-accel-buffering: no`).
 
 ## Kai's text in a chat you draw yourself
 

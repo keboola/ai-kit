@@ -20,19 +20,19 @@
     {
       "name": "dataapp-developer",
       "description": "Toolkit for building and deploying Keboola Apps (Streamlit and Python/JS) — full lifecycle: choosing app type, deployment paths, storage access, authentication, DuckDB caching, styling, dashboard patterns, optional Kai chat, and the validate-build-verify dev workflow; and hosting an MCP server as a data app.",
-      "version": "1.18.1",
+      "version": "1.18.3",
       "source": "./plugins/dataapp-developer",
       "category": "development"
     },
     {
       "name": "kbagent",
       "description": "AI-friendly interface to Keboola Connection projects — explore configs, jobs, lineage, sync configs as files, manage dev branches, and debug SQL in workspaces",
-      "version": "1.1.0",
+      "version": "1.5.0",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/keboola/cli.git",
         "path": "plugins/kbagent",
-        "ref": "v1.1.0"
+        "ref": "v1.5.0"
       },
       "category": "development"
     },
@@ -70,6 +70,13 @@
       "version": "3.2.0",
       "source": "./plugins/sl-toolkit",
       "category": "development"
+    },
+    {
+      "name": "keboola-docs",
+      "description": "For contributors to keboola/connection-docs (help.keboola.com): write, update, retire and ship pages by the Diátaxis rules, with a guided page workflow, rule, link and VERIFY checks, UI screenshots and clips, a commit gate and PR labels. Also component copy in component_config: write, update, retire and audit the catalog's descriptions.",
+      "version": "0.18.3",
+      "source": "./plugins/keboola-docs",
+      "category": "documentation"
     }
   ]
 }
