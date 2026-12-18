@@ -5,15 +5,11 @@ description: Use when building, modifying, deploying, or debugging Keboola Apps 
 
 # Keboola App Development
 
-This skill covers the full lifecycle of Keboola Apps (formerly "Data Apps"): choosing the right app type, building locally, deploying, and debugging. It supports both **Streamlit** apps and **Python/JS** apps, and three client paths (MCP-only, Claude Code with filesystem access, and `kbagent` CLI).
-
-The skill is a router — it does not contain all the guidance itself. The `references/` files load on demand based on the task at hand. Read the decision tree below, then load only the references you need.
-
-**A client with its own extras skill** (Kai in the Builder loads `dataapp-building-kai-extras`) follows that skill's reading list instead of this tree, and opens a reference here only when that skill points at it.
-
 ## Decision tree
 
-Answer these questions in order. Each answer routes to the right reference.
+For Keboola Apps (formerly Data Apps), follow the questions in order and load only the references you need.
+
+**Clients with an extras skill** (such as Kai in the Builder with `dataapp-building-kai-extras`) follow its reading list instead. Open only the references it names.
 
 ### 1. What is the task?
 
