@@ -430,6 +430,10 @@ Prerequisites:
   default. For an existing app: `kbagent config update --project P --component-id keboola.data-apps --config-id <cfg> --merge --set 'runtime.workspace.enabled=true'`
   then `kbagent data-app deploy`, or, for a Python/JS app, MCP `storage_access=True` — see "Enabling Storage access on a
   deployed app" above.
+- **The runtime is Streamlit 1.16+ or Python/JS 1.3+.** Check the pin: `runtime.image.version`, or
+  `parameters.imageVersion` on older apps; no pin means the default runtime, which is fine. Move a
+  pinned older app to a newer runtime first (e.g. the UI runtime selector), then deploy. The UI
+  enforces this; kbagent and MCP do not, so check it before adding writable tables through them.
 - **The destination table already exists.** The platform never creates it, and a missing table is
   skipped silently: the app deploys, and its writes fail. Create the table first.
 - **The bucket is writable.** A read-only, linked or external(-schema) bucket fails the whole deploy:
