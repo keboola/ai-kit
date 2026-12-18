@@ -49,10 +49,10 @@ From backend version 1.15.0 onward, the runtime exposes a Python version selecto
 
 Secrets reach a Streamlit app on Keboola through `st.secrets`, but how they get there depends on the deployment mode. There are three ways to set them and they behave differently.
 
-**1. MCP `secrets` argument (the default for an app deployed on Keboola).** `modify_streamlit_data_app(configuration_id=..., secrets={"NAME": "value"})`, on create or update:
+**1. MCP `secrets` argument (the default for an app deployed on Keboola).** Pass `secrets` on create or update. A secrets-only update: `modify_streamlit_data_app(name='', description='', source_code='', packages=[], authentication_type='default', configuration_id=..., secrets={"NAME": "value"})`. How it behaves:
 
 - `{"NAME": "value"}` sets or replaces; `{"NAME": null}` removes (removing a missing name does nothing). Names not in the call are kept; without `secrets` the stored secrets are untouched.
-- The app gets them on `deploy_data_app`. To change only secrets, update with `name=''`, `description=''`, `source_code=''` and `packages=[]`: the script, packages, slug, name and description are kept.
+- The app gets them on `deploy_data_app`. In the secrets-only update, the empty values keep the script, packages, slug, name and description, and `authentication_type='default'` keeps the auth.
 - The key is `NAME` or `#NAME` (the same secret); `NAME` must match `^[A-Za-z_][A-Za-z0-9_]*$`. Streamlit keeps the case: `#api_key` and `#API_KEY` are two secrets. Two keys naming the same secret in one call are refused.
 - The value is a non-empty string. `""` is refused (use `null` to remove), and so is the `[REDACTED]` placeholder config reads return. A `KBC::` cipher is stored as is.
 - Stored encrypted as `#NAME`. Values are never returned: the output lists names only (`secrets_set` / `secrets_removed`) and errors name keys, never values. No MCP tool lists or reads secrets; `kbagent data-app secrets-list` lists names.
