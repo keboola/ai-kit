@@ -30,6 +30,7 @@ ai-kit/
 │   ├── component-developer/ # Keboola Python component development
 │   ├── dataapp-developer/   # Data app development & deployment for Keboola
 │   ├── keboola-cli/         # Keboola project management and review
+│   ├── keboola-docs/        # help.keboola.com docs by Diátaxis: write, update, retire, ship
 │   ├── keboola-git/         # Keboola-managed Git (Forgejo) access for data apps
 │   ├── powerbi-to-sl/       # Migrate Power BI semantic models to Keboola
 │   ├── rls-toolkit/         # Row- and column-level security: guided policy setup for data apps
@@ -43,6 +44,15 @@ entry**: it is published by this marketplace but sourced from
 [`keboola/cli`](https://github.com/keboola/cli) (`plugins/kbagent`), pinned to a
 release tag. It installs like any other plugin here — there is no second
 marketplace to add.
+
+Every kbagent release (a `vX.Y.Z` tag on `keboola/cli`) runs
+`release-kbagent.yml`, whose `ai-kit-marketplace` job opens a PR here titled
+`chore(kbagent): publish vX.Y.Z` that moves the kbagent entry in
+`.claude-plugin/marketplace.json` to the new tag. Merging that PR is part of the
+kbagent release checklist (`keboola/cli` CONTRIBUTING.md, "Releasing a new
+version"). Until it merges, `/plugin install kbagent@keboola-claude-kit` keeps
+serving the previous version. If several of these PRs pile up, only the newest
+matters; close the older ones as superseded.
 
 ## Available Plugins
 
@@ -118,6 +128,22 @@ A project management and review toolkit for Keboola projects. Includes CLI sync 
 - 🦆 **DuckDB Transformation**: SQL dialect, block orchestration, dynamic backends, Snowflake migration
 
 **[→ View Keboola CLI Plugin Documentation](./plugins/keboola-cli/README.md)**
+
+### Keboola Docs Plugin
+
+**Location**: [`./plugins/keboola-docs`](./plugins/keboola-docs)
+
+Write, update, retire and ship pages on help.keboola.com (keboola/connection-docs) by the Diátaxis rules.
+
+**Features:**
+- 📝 **Page lifecycle**: `docs-page` (new page from a PRDCT id or a phrase, six templates), `docs-update`, `docs-retire` (redirects, nav, inbound links), `docs-ship` (PR only on "ok")
+- ✅ **Checks**: Diátaxis rules D1–D16 (script + judge agent), links and redirects, VERIFY markers, fact-checker and guide-tester agents
+- 🎬 **Media**: UI screenshots from your own Chrome over CDP, states GIFs with click rings, narrated clips and explainers, and `docs-visuals`, a catalog of the page elements the Apps and Getting Started sections use
+- 🚦 **Commit gate**: a hook that blocks commits with FAIL-tier findings, plus sidebar regeneration and PR labels
+- 🔍 **Before/after**: `docs-before-after` renders every changed spot of a docs branch, live site vs local build, with word diffs, as one Artifact page
+- 🧩 **Component copy**: `component-copy`, `component-update` and `component-retire` write, update and deprecate the copy a component shows in Keboola and its README's Prerequisites section, with a catalog audit and a linter that component CI can run
+
+**[→ View Keboola Docs Plugin Documentation](./plugins/keboola-docs/README.md)**
 
 ### Keboola Git Plugin
 
