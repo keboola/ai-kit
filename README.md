@@ -45,6 +45,15 @@ entry**: it is published by this marketplace but sourced from
 release tag. It installs like any other plugin here — there is no second
 marketplace to add.
 
+Every kbagent release (a `vX.Y.Z` tag on `keboola/cli`) runs
+`release-kbagent.yml`, whose `ai-kit-marketplace` job opens a PR here titled
+`chore(kbagent): publish vX.Y.Z` that moves the kbagent entry in
+`.claude-plugin/marketplace.json` to the new tag. Merging that PR is part of the
+kbagent release checklist (`keboola/cli` CONTRIBUTING.md, "Releasing a new
+version"). Until it merges, `/plugin install kbagent@keboola-claude-kit` keeps
+serving the previous version. If several of these PRs pile up, only the newest
+matters; close the older ones as superseded.
+
 ## Available Plugins
 
 ### Component Developer Plugin
