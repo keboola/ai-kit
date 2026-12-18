@@ -7,7 +7,7 @@
 - Getting the env vars for local development (`KBC_URL`, `KBC_TOKEN`, `WORKSPACE_ID`, `BRANCH_ID`)
 - Preferred default for read-only apps: DuckDB-cached RO
 - Direct RO workspace queries (Query Service SDK; BigQuery dialect + alternative Storage API endpoint)
-- Read-write direct access (Storage Access wrapper + SQL injection validation)
+- Read-write direct access (Writable Tables via kbagent / MCP / UI, never a Storage token; Storage Access wrapper + SQL injection validation)
 - Query Service return shape — cells come back as strings (both backends)
 - Input mapping — discouraged for new apps
 - The app user token — always with the Storage token, a credential provider, a rotating Storage token
@@ -375,30 +375,79 @@ Real-time read AND write to Keboola Storage. Works on **both Snowflake and BigQu
 
 On BigQuery, the SQL you send must use BigQuery quoting and dataset names — see "BigQuery SQL dialect" under "Direct RO workspace queries" above. Everything else (setup, workspace lifecycle, env vars, the SDK wrapper, SQL-injection validation) is identical across backends.
 
+**Write-back uses Writable Tables. Never put a Storage API token (or any `#…TOKEN` secret) into the
+app's secrets to write to Storage.** A token is a long-lived, broad credential; a Writable Table is a
+grant scoped to the named tables, which the platform makes to the app's workspace at deploy.
+Exception: an app that hosts the Keboola MCP server needs `#KBC_STORAGE_TOKEN` for its tools; follow
+the `mcp-data-app` skill.
+
 Writable tables live in the prod app's `storage` block, set like `storage_access` before the draft
 is created — see [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §2. Forgetting them on prod fails
 differently from forgetting Storage access: reads keep working and only the writes fail, because
 the workspace has no grant on the destination table.
 
 Setup (this is about **writable tables** — the app's own read-only workspace is the separate
-`storage_access` argument covered in "Enabling Storage access on a deployed app" above):
-- App configuration → Advanced Settings → Storage Access section → add writable tables.
-- Or programmatically: set `storage.output.tables[].destination` to the table ID and `unload_strategy: "direct-grant"`:
-  ```json
-  {
-    "storage": {
-      "output": {
-        "tables": [
-          { "destination": "out.c-data-app.records", "unload_strategy": "direct-grant" }
-        ]
-      }
+`storage_access` argument covered in "Enabling Storage access on a deployed app" above). Use the route of the Keboola path
+chosen for this session (SKILL.md rule 7):
+
+1. **kbagent.**
+   - Existing app: `kbagent data-app writable-tables-add --project P --app-id ID --table out.c-data-app.records`
+     (`--table` repeats; `--dry-run` previews), then `kbagent data-app deploy --project P --app-id ID --wait`.
+     The add does not deploy: its result says `deploy_required` and gives the next step. It refuses a
+     malformed table ID, a missing bucket or table, and a read-only, linked or external bucket.
+   - New app: `kbagent data-app create ... --writable-table out.c-data-app.records` (repeatable).
+   - Check: `kbagent data-app writable-tables-list --project P --app-id ID` shows each entry's
+     `exists` and `grantable`, plus the app's `storage_access_enabled` and `governed`.
+   - Remove: `kbagent data-app writable-tables-remove --project P --app-id ID --table <id>`
+     (`--dry-run`). Confirm the removal with the user, then pass `--yes`: with no terminal the
+     command refuses without `--yes` (`--json` also skips the prompt). It checks only the ID format, so it also
+     removes an entry whose table was dropped. Deploy afterwards.
+   - Needs a kbagent that has `data-app writable-tables-add` (check `kbagent data-app --help`;
+     upgrade with `kbagent update`). If yours lacks it, use the MCP route or the UI. Still no token.
+2. **MCP:** `modify_python_js_data_app(storage={...})` on the prod app, then `deploy_data_app` —
+   see [python-js-prod-and-drafts.md](python-js-prod-and-drafts.md) §2. `storage` replaces the whole block.
+   Python/JS apps only: `modify_streamlit_data_app` has no `storage` argument, so for a Streamlit app use kbagent or the UI.
+3. **UI:** App configuration → Advanced Settings → Storage Access section → add writable tables.
+
+What these routes write into the app's configuration — shown so you can read a config, **not to
+hand-edit it**: a `storage.output.tables[]` entry per table, with the table ID as `destination` and
+`unload_strategy: "direct-grant"`:
+
+```json
+{
+  "storage": {
+    "output": {
+      "tables": [
+        { "destination": "out.c-data-app.records", "unload_strategy": "direct-grant" }
+      ]
     }
   }
-  ```
+}
+```
+
+Prerequisites:
+- **Storage access is on** (`runtime.workspace.enabled`). kbagent `data-app create` turns it on by
+  default. For an existing app: `kbagent config update --project P --component-id keboola.data-apps --config-id <cfg> --merge --set 'runtime.workspace.enabled=true'`
+  then `kbagent data-app deploy`, or, for a Python/JS app, MCP `storage_access=True` — see "Enabling Storage access on a
+  deployed app" above.
+- **The runtime is Streamlit 1.16+ or Python/JS 1.3+.** Check the pin: `runtime.image.version`, or
+  `parameters.imageVersion` on older apps; no pin means the default runtime, which is fine. Move a
+  pinned older app to a newer runtime first (e.g. the UI runtime selector), then deploy. The UI
+  enforces this; kbagent and MCP do not, so check it before adding writable tables through them.
+- **The destination table already exists.** The platform never creates it, and a missing table is
+  skipped silently: the app deploys, and its writes fail. Create the table first.
+- **The bucket is writable.** A read-only, linked or external(-schema) bucket fails the whole deploy:
+  the app does not deploy at all, not only its writes. kbagent's `writable-tables-add` /
+  `create --writable-table` refuse it up front; the MCP and UI routes do not, so check the bucket
+  before adding it there.
+- **The app is not governed by row-level / column-level security (RLS/CLS).** A governed workspace
+  refuses every write — §Row-level security, "Writes".
+- **Deploy after every change.** Grants are made at deploy; adding, removing or changing a writable
+  table takes effect on the next deploy.
 
 **Bucket stage doesn't restrict writes.** The destination can be in any stage — `out.`, `in.`, or otherwise — as long as the workspace has write privileges on it. The `out.` examples here are convention; writing back into an `in.` bucket your workspace owns is equally valid. The `direct-grant` strategy is what makes the grant work; the bucket-name prefix is just a label.
 
-Workspace lifecycle: **managed by the platform**. The workspace is kept while the app sleeps and wakes. Each redeploy creates a new workspace, so read its ID at startup and never copy it into config or secrets. Permission changes take effect on the next redeploy.
+Workspace lifecycle: **managed by the platform**. The workspace is kept while the app sleeps and wakes. Each redeploy creates a new workspace, so read its ID at startup and never copy it into config or secrets.
 
 Env vars set when Storage Access is enabled:
 - `KBC_WORKSPACE_MANIFEST_PATH` — path to a JSON manifest with `workspaceId` and other metadata. **Preferred source for the workspace ID.**
